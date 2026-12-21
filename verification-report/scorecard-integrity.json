@@ -1,16 +1,16 @@
 {
   "execution": {
-    "commit": "c6dd069ee72da03fb9538893bc01afad8539df45",
+    "commit": "d95294ab95531178b6768cc2f0279f497f0f0154",
     "branch": "master",
     "ci_run_id": "",
     "ci_url": "",
     "test_command": "python3 -m pytest tests/ -q",
     "test_exit_code": 0,
     "test_count": 213,
-    "started_at": 1797871293.7078369,
-    "finished_at": 1797871293.7078424
+    "started_at": 1797872127.3109186,
+    "finished_at": 1797872127.3109238
   },
-  "current_commit": "c6dd069ee72da03fb9538893bc01afad8539df45",
+  "current_commit": "d95294ab95531178b6768cc2f0279f497f0f0154",
   "current_branch": "master",
   "evidence": [
     {
@@ -29,7 +29,7 @@
     },
     {
       "path": "verification-report/balance-reconciliation.json",
-      "sha256": "9eced199c948f4b25047fcb41fd617370bd60601feb1bdc685e46c3e0691ca0f",
+      "sha256": "94486b8c60f4f9ef979ac929a48609283c6edf0327203c11f7e7bb541b4b67e6",
       "size": 1642,
       "commit": "",
       "nonempty": true

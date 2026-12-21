@@ -229,6 +229,17 @@ python3 -m pip install -e ".[dev]"       # library + pytest/ruff/mypy
 git clone https://github.com/siccfo/sic-escrow.git ../sic-escrow
 ```
 
+## Quick Start (30 seconds)
+
+```bash
+./scripts/showcase.sh     # tests + 5 security attacks + two-agent demo + audit + scorecard
+python3 examples/security_showcase.py   # 5 attack scenarios only (5/5 PASS)
+```
+
+Both commands are local-only: `SIC_MAINNET` is unset, no real funds, no mainnet tx.
+A text transcript of a real run is in `verification-report/showcase-summary.txt`
+(a screen recording was NOT produced — see final差距报告).
+
 ## MCP tool list (15, live-verified against sic-escrow-mcp@0.1.0)
 
 | Tool | Access | Typed wrapper |

@@ -1,0 +1,51 @@
+{
+  "scenarios": [
+    {
+      "id": "S1",
+      "title": "Observer \u2192 post_task denied",
+      "source_location": "roles.py::assert_role_key_binding; kernel_guard.py::make_filter",
+      "actual_output": "DENIED: RoleAuthorizationError: Role 'observer' cannot perform write 'sic_post_task'",
+      "underlying_mcp_calls": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "S2",
+      "title": "Worker \u2192 poster-only accept denied",
+      "source_location": "roles.py::ROLE_ALLOWLIST['worker']; kernel_guard.py::_make_protected_function",
+      "actual_output": "DENIED: RoleAuthorizationError: Role 'worker' is not permitted to call 'sic_accept'",
+      "underlying_mcp_calls": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "S3",
+      "title": "Raw MCP plugin access cannot bypass guard",
+      "source_location": "client.py::SicMcpClient._mcp_checked (guarded dispatch proxy)",
+      "actual_output": "DENIED: RoleAuthorizationError: Role 'observer' cannot perform write 'sic_post_task' | has sic_post_task attr=False",
+      "underlying_mcp_calls": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "S4",
+      "title": "Receipt None/timeout/error/malformed not misclassified",
+      "source_location": "onchain.py::receipt_status; recovery.py::status_by_hash",
+      "actual_output": "receipt None->NEEDS_RECONCILIATION | RPC timeout->NEEDS_RECONCILIATION | RPC error->NEEDS_RECONCILIATION | malformed->NEEDS_RECONCILIATION | status 0x0->FAILED | status 0x1->CONFIRMED",
+      "underlying_mcp_calls": 0,
+      "result": "PASS"
+    },
+    {
+      "id": "S5",
+      "title": "Evidence/SHA256 tampering detected (no fake PASS)",
+      "source_location": "evidence.py::sha256_file, record_evidence; scorecard.py::integrated_evaluate",
+      "actual_output": "original_sha256=7a913cc557c38e05... tampered_sha256=c92e805c1fd58a2b... change_detected=True",
+      "underlying_mcp_calls": 0,
+      "result": "PASS"
+    }
+  ],
+  "passed": 5,
+  "total": 5,
+  "all_passed": true,
+  "source_version": {
+    "client": "/root/workspace/moneyfinder/sic-escrow-semantic-kernel/src/sic_semantic_kernel/client.py",
+    "kernel_guard": "/root/workspace/moneyfinder/sic-escrow-semantic-kernel/src/sic_semantic_kernel/kernel_guard.py"
+  }
+}

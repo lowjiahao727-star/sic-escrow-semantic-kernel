@@ -1,0 +1,61 @@
+
+== Environment ==
+Python 3.12.15
+v24.22.1
+forge Version: 1.11.0
+anvil Version: 1.11.0
+git HEAD: d95294ab95531178b6768cc2f0279f497f0f0154
+SIC_MAINNET unset; local Anvil only
+
+== 1/6 Unit + security + integration tests ==
+.....................................................................    [100%]
+213 passed in 19.36s
+
+== 2/6 Ruff + Mypy ==
+All checks passed!
+Success: no issues found in 19 source files
+
+== 3/6 Security attack showcase (5 scenarios) ==
+[PASS] S1 Observer → post_task denied
+    DENIED: RoleAuthorizationError: Role 'observer' cannot perform write 'sic_post_task'
+    MCP calls: 0 | source: roles.py::assert_role_key_binding; kernel_guard.py::make_filter
+[PASS] S2 Worker → poster-only accept denied
+    DENIED: RoleAuthorizationError: Role 'worker' is not permitted to call 'sic_accept'
+    MCP calls: 0 | source: roles.py::ROLE_ALLOWLIST['worker']; kernel_guard.py::_make_protected_function
+[PASS] S3 Raw MCP plugin access cannot bypass guard
+    DENIED: RoleAuthorizationError: Role 'observer' cannot perform write 'sic_post_task' | has sic_post_task attr=False
+    MCP calls: 0 | source: client.py::SicMcpClient._mcp_checked (guarded dispatch proxy)
+[PASS] S4 Receipt None/timeout/error/malformed not misclassified
+    receipt None->NEEDS_RECONCILIATION | RPC timeout->NEEDS_RECONCILIATION | RPC error->NEEDS_RECONCILIATION | malformed->NEEDS_RECONCILIATION | status 0x0->FAILED | status 0x1->CONFIRMED
+    MCP calls: 0 | source: onchain.py::receipt_status; recovery.py::status_by_hash
+[PASS] S5 Evidence/SHA256 tampering detected (no fake PASS)
+    original_sha256=7a913cc557c38e05... tampered_sha256=c92e805c1fd58a2b... change_detected=True
+    MCP calls: 0 | source: evidence.py::sha256_file, record_evidence; scorecard.py::integrated_evaluate
+
+SECURITY_SHOWCASE: 5/5 PASS -> /root/workspace/moneyfinder/sic-escrow-semantic-kernel/verification-report/showcase.json
+
+== 4/6 Local Anvil two-agent lifecycle (SK write tools) ==
+  1. SK poster sic_post_task -> task 1, tx 0x831ee9f647d345165a1aab04a695d68ddc240ce9ad6db87d3fa867358a3a6539
+  2. SK worker sic_claim -> tx 0x970e15f76dd30baca5e74a9e3bafd9a5de57db4e0e7486a4cbca4647ff56d3bc, status Assigned
+  3. SK worker sic_submit -> tx 0x6803989fd609cb89701cbfd56e5a26f7e19f3fb764ec00cea3c46325c31802de, status Submitted
+  4. SK poster sic_accept -> tx 0xa0a15219dda207d1c391691dc556214e4144bc6304da19bb8a672d25d3609c97, status Accepted
+  5. SK sic_read_task -> status Accepted, amount 0
+  SK_WRITES_PASS: post/claim/submit/accept all issued through Semantic Kernel MCP tools
+
+SK write-tools demo passed.
+
+== 5/6 SDK settlement + independent audit ==
+  ACCEPT_TX 0x11a4cdd7718dc9897d9134dd82d6813010765856e9ef73c5151f7e409b060084
+  DELTA poster -100.000000 worker 99.500000 fee 0.500000 escrow 0.000000
+  STATUS Accepted
+  SETTLE_PASS
+
+Integration demo passed.
+- Overall: **PASS**
+RECEIPTS_OK: True
+AUDIT_PASS
+
+== 6/6 Evidence-driven scorecard ==
+scorecard: 10/10 PASS
+
+== SHOWCASE_PASS — all stages executed locally; no mainnet transaction was sent. ==
