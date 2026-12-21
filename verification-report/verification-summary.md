@@ -29,7 +29,7 @@
 | Transaction recovery/idempotency | PASS | test_reliability.py |
 | Prompt-injection resistance | PASS | test_p1_security.py |
 | Secret protection (repr/exceptions/logs) | PASS | test_secret_scan.py |
-| CI (3.11/3.12/3.13 + E2E + lint/type) | PASS | ci-results.json |
+| CI (3.11/3.12/3.13 + E2E + lint/type) | PASS | ci-results.json: run 50831133941 all success |
 | Mainnet 1 USDC round trip | NOT RUN (no real funds permitted) | — |
 | Independent third-party security audit | NOT RUN (out of scope) | — |
 
