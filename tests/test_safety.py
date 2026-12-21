@@ -3,10 +3,16 @@
 import pytest
 
 from sic_semantic_kernel import (
-    SicSemanticKernelPlugin,
+    ALL_TOOLS,
+    READ_TOOLS,
+    WRITE_TOOLS,
     GuardError,
-    READ_TOOLS, WRITE_TOOLS, ALL_TOOLS,
-    assert_rpc_allowed, assert_tool_allowed, build_env, is_local_rpc, redact,
+    SicSemanticKernelPlugin,
+    assert_rpc_allowed,
+    assert_tool_allowed,
+    build_env,
+    is_local_rpc,
+    redact,
 )
 
 
@@ -22,23 +28,23 @@ def test_local_rpc_detection():
     assert not is_local_rpc("https://mainnet.base.org")
 
 
-def test_mainnet_refused_without_opt_in(monkeypatch):
+def test_mainnet_refused_without_opt_in(monkeypatch, local_addrs):
     monkeypatch.delenv("SIC_MAINNET", raising=False)
     with pytest.raises(GuardError, match="SIC_MAINNET"):
         assert_rpc_allowed("https://mainnet.base.org")
     with pytest.raises(GuardError):
-        SicSemanticKernelPlugin(rpc_url="https://mainnet.base.org")
+        SicSemanticKernelPlugin(rpc_url="https://mainnet.base.org", **local_addrs)
 
 
-def test_mainnet_allowed_with_opt_in(monkeypatch):
+def test_mainnet_allowed_with_opt_in(monkeypatch, local_addrs):
     monkeypatch.setenv("SIC_MAINNET", "true")
     assert_rpc_allowed("https://mainnet.base.org")
-    p = SicSemanticKernelPlugin(rpc_url="https://mainnet.base.org")
+    p = SicSemanticKernelPlugin(rpc_url="https://mainnet.base.org", **local_addrs)
     assert p.escrow.startswith("0x")
 
 
-def test_local_defaults_readonly():
-    p = SicSemanticKernelPlugin(rpc_url="http://127.0.0.1:18545")
+def test_local_defaults_readonly(local_addrs):
+    p = SicSemanticKernelPlugin(rpc_url="http://127.0.0.1:18545", **local_addrs)
     assert p.allow_writes is False
 
 

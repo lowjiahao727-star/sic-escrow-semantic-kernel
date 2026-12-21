@@ -24,15 +24,17 @@ def parse_json_tool(text: str) -> dict:
     try:
         return json.loads(text)
     except Exception:
-        m = re.search(r"\{.*\}", text, re.S)
+        m = re.search(r"\{.*\}", text, re.DOTALL)
         if m:
             return json.loads(m.group(0))
         raise RuntimeError(f"tool did not return JSON: {text[:200]}")
 
 
 async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> str:
-    """Call a guarded SIC tool through the loaded MCP plugin."""
+    """Call a guarded SIC tool. Role authorization happens before dispatch."""
+    from .roles import authorize
     assert_tool_allowed(tool, allow_writes=client.allow_writes)
+    authorize(client.role, tool)  # application-level, before any MCP call
     secrets = (client.private_key,) if client.private_key else ()
     return to_text(await getattr(client.mcp, tool)(**kwargs), secrets=secrets)
 

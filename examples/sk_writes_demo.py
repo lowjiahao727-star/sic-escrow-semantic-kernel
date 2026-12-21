@@ -93,16 +93,16 @@ def parse_json_tool(text: str) -> dict:
 async def main_async(usdc: str, escrow: str) -> list[str]:
     lines: list[str] = []
 
-    def make(key: str) -> SicSemanticKernelPlugin:
+    def make(key: str, role: str) -> SicSemanticKernelPlugin:
         os.environ.update({
             "SIC_RPC_URL": RPC, "SIC_ESCROW_ADDRESS": escrow, "SIC_USDC_ADDRESS": usdc,
             "SIC_MCP_ALLOW_WRITES": "true",
         })
         return SicSemanticKernelPlugin(rpc_url=RPC, escrow=escrow, usdc=usdc,
-                                       allow_writes=True, private_key=key)
+                                       allow_writes=True, private_key=key, role=role)
 
-    poster = make(POSTER_KEY)
-    worker = make(WORKER_KEY)
+    poster = make(POSTER_KEY, "poster")
+    worker = make(WORKER_KEY, "worker")
     await poster.connect()
     await worker.connect()
     try:

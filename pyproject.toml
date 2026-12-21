@@ -14,10 +14,16 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "ruff>=0.6", "mypy>=1.10"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff.lint]
+# BLE001: broad except is intentional at trust boundaries (URL parsing,
+# JSON parse of untrusted tool output) where we convert to a clean error.
+# PYI034: __aenter__ returns the concrete plugin type, not bare self.
+ignore = ["BLE001", "PYI034", "ISC004"]

@@ -1,11 +1,14 @@
 """Integration-path tests: guard -> call -> to_text -> redact, with a mock MCP."""
 
 import asyncio
+
 import pytest
 
 from sic_semantic_kernel import (
-    SicSemanticKernelPlugin, GuardError, is_local_rpc, assert_rpc_allowed,
-    redact,
+    GuardError,
+    SicSemanticKernelPlugin,
+    assert_rpc_allowed,
+    is_local_rpc,
 )
 from sic_semantic_kernel.tools import to_text
 
@@ -37,19 +40,19 @@ def test_to_text_keeps_tx_hash_and_redacts_secret():
     assert key not in out
 
 
-def test_call_path_read_only_blocks_write_without_connect():
-    p = SicSemanticKernelPlugin(rpc_url="http://127.0.0.1:18545")
+def test_call_path_read_only_blocks_write_without_connect(local_addrs):
+    p = SicSemanticKernelPlugin(rpc_url="http://127.0.0.1:18545", **local_addrs)
     with pytest.raises(GuardError, match="write tool"):
         asyncio.run(p.call("sic_post_task"))
 
 
-def test_call_path_unknown_tool_denied():
-    p = SicSemanticKernelPlugin(rpc_url="http://127.0.0.1:18545", allow_writes=True)
+def test_call_path_unknown_tool_denied(local_addrs):
+    p = SicSemanticKernelPlugin(rpc_url="http://127.0.0.1:18545", allow_writes=True, **local_addrs)
     with pytest.raises(GuardError, match="Unknown"):
         asyncio.run(p.call("sic_drop_all"))
 
 
-def test_register_with_kernel_asserts_connected():
-    p = SicSemanticKernelPlugin(rpc_url="http://127.0.0.1:18545")
+def test_register_with_kernel_asserts_connected(local_addrs):
+    p = SicSemanticKernelPlugin(rpc_url="http://127.0.0.1:18545", **local_addrs)
     with pytest.raises(RuntimeError, match="Not connected"):
         p.register_with_kernel()

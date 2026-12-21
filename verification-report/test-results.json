@@ -1,0 +1,13 @@
+{
+  "audit_passed": true,
+  "checks": {
+    "task_id_valid": true,
+    "parties_distinct": true,
+    "status_accepted": true,
+    "fee_matches_protocol": true,
+    "worker_net_matches": true,
+    "poster_spent_exact": true,
+    "escrow_drained": true,
+    "value_conserved": true
+  }
+}

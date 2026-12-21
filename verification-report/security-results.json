@@ -1,0 +1,38 @@
+{
+  "role_matrix": {
+    "observer": [
+      "sic_config",
+      "sic_list_tasks",
+      "sic_preview_resolve",
+      "sic_quote",
+      "sic_read_task"
+    ],
+    "poster": [
+      "sic_accept",
+      "sic_assign_worker",
+      "sic_cancel",
+      "sic_config",
+      "sic_dispute",
+      "sic_finalize",
+      "sic_list_tasks",
+      "sic_post_task",
+      "sic_preview_resolve",
+      "sic_quote",
+      "sic_read_task",
+      "sic_refund"
+    ],
+    "worker": [
+      "sic_claim",
+      "sic_config",
+      "sic_dispute",
+      "sic_list_tasks",
+      "sic_preview_resolve",
+      "sic_quote",
+      "sic_read_task",
+      "sic_submit"
+    ]
+  },
+  "unknown_tool_denied": true,
+  "mainnet_gate": "urlparse-based + eth_chainId probe",
+  "secret_redaction": "known-secrets only; tx hashes preserved"
+}

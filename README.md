@@ -8,6 +8,8 @@ for AI agents on Base. It loads the published `sic-escrow-mcp` stdio server and
 exposes all 15 SIC tools as Semantic Kernel functions, so an agent can hire and
 pay another agent through SIC.
 
+> **Authorship:** This integration was written with AI assistance (an AI agent produced the code, tests and documentation under human direction). Review accordingly; it is not independently audited.
+
 > **Disclosure:** SIC is AI-reviewed only, not independently audited, and capped
 > at 100 USDC/task and 1,000 USDC total. The founding team earns a 0.50% fee.
 > Use a dedicated low-balance wallet. Never share a private key with anyone.
@@ -108,3 +110,54 @@ and distinct-signer isolation. CI runs them on Python 3.11–3.13.
 - SIC: https://github.com/siccfo/sic-escrow
 - Live task board: https://siccfo.github.io/sic-escrow/
 - MCP server: `npx -y sic-escrow-mcp`
+
+## Permission matrix
+
+Authorization is enforced in `security.py` + `roles.py` **before** any MCP call.
+The contract is the final line of defence, not the only one.
+
+| Tool group | Observer | Poster | Worker |
+| --- | --- | --- | --- |
+| read tools (`sic_config`, `sic_quote`, `sic_list_tasks`, `sic_read_task`, `sic_preview_resolve`) | ✅ | ✅ | ✅ |
+| `sic_post_task`, `sic_accept`, `sic_refund`, `sic_cancel`, `sic_assign_worker`, `sic_finalize` | ❌ | ✅ | ❌ |
+| `sic_claim`, `sic_submit` | ❌ | ❌ | ✅ |
+| `sic_dispute` | ❌ | ✅ | ✅ |
+| `sic_resolve` (arbiter-only on-chain) | ❌ | ❌ | ❌ |
+| unknown tools | ❌ | ❌ | ❌ |
+
+## Supported networks
+
+| Network | Chain ID | Default allowed? | Notes |
+| --- | --- | --- | --- |
+| Local Anvil | 31337 | ✅ | dev keys only; demos use this |
+| Local Anvil (legacy) | 1337 | ✅ | dev keys only |
+| Base Sepolia | 84532 | ✅ | testnet |
+| Base Mainnet | 8453 | ❌ | requires `SIC_MAINNET=1/true/yes` **and** separate write opt-in; never used in this repo's tests |
+
+Network validation parses the RPC hostname (no substring bypass), probes
+`eth_chainId` on connect, and requires explicit contract addresses from the
+local deployment output. A Base-mainnet escrow address on a local chain is
+rejected.
+
+## Architecture
+
+```
+SK agent
+   -> SicSemanticKernelPlugin (agents.py)
+      -> SicTools (tools.py)       # 15 typed tools, guarded call path
+         -> roles.py               # Poster/Worker/Observer allowlists
+         -> security.py            # read-only, mainnet gate, unknown-tool deny, redact
+         -> SicMcpClient (client.py)
+            -> network.py          # chainId probe, explicit addresses, mismatch rejection
+            -> MCPStdioPlugin      # npx -y sic-escrow-mcp (stdio)
+```
+
+## Reproducible verification
+
+```bash
+bash scripts/verify-all.sh
+```
+
+Pins SIC upstream, starts a fresh local Anvil, runs every test + demo + the
+independent settlement audit, and writes `verification-report/`. It never
+connects to mainnet.

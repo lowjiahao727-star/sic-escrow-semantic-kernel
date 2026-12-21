@@ -59,16 +59,15 @@ def is_local_rpc(rpc_url: str) -> bool:
     if host in {"127.0.0.1", "localhost", "::1", "0.0.0.0"}:
         return True
     # Known testnet hosts (exact host or exact subdomain suffix).
-    if host == "sepolia.base.org" or host.endswith(".sepolia.base.org"):
-        return True
-    return False
+    return host == "sepolia.base.org" or host.endswith(".sepolia.base.org")
 
 
 def assert_rpc_allowed(rpc_url: str) -> None:
-    """Refuse a live RPC unless SIC_MAINNET=true is set."""
-    if not is_local_rpc(rpc_url) and os.getenv("SIC_MAINNET") != "true":
+    """Refuse a live RPC unless SIC_MAINNET opts in (1/true/yes, like upstream)."""
+    opted_in = os.getenv("SIC_MAINNET", "").strip().lower() in {"1", "true", "yes"}
+    if not is_local_rpc(rpc_url) and not opted_in:
         raise GuardError(
-            "Live network RPC refused unless SIC_MAINNET=true is set. "
+            "Live network RPC refused unless SIC_MAINNET is set (1/true/yes). "
             "SIC is unaudited; opt in deliberately."
         )
 
@@ -96,6 +95,9 @@ def build_env(
         "SIC_USDC_ADDRESS": usdc,
         "SIC_MCP_ALLOW_WRITES": "true" if allow_writes else "false",
     }
+    # Optional upstream spend cap (e.g. "100" for a 100 USDC audit demo).
+    if os.getenv("SIC_MCP_MAX_TASK_USDC"):
+        env["SIC_MCP_MAX_TASK_USDC"] = os.environ["SIC_MCP_MAX_TASK_USDC"].strip()
     key = private_key or os.getenv("SIC_PRIVATE_KEY")
     if allow_writes and key:
         env["SIC_PRIVATE_KEY"] = key

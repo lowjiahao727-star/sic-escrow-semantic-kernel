@@ -1,0 +1,10 @@
+{
+  "workflow": "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/workflows/ci.yml",
+  "last_successful_run": "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/50772304956",
+  "jobs": {
+    "3.11": "success",
+    "3.12": "success",
+    "3.13": "success"
+  },
+  "tests": 16
+}

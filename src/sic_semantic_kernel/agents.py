@@ -21,17 +21,29 @@ class SicSemanticKernelPlugin:
     usdc: str | None = None
     allow_writes: bool = False
     private_key: str | None = None
+    role: str = "observer"
+
+    def __repr__(self) -> str:
+        # Never leak the key through repr()/logging of this object.
+        return (f"SicSemanticKernelPlugin(rpc_url={self.rpc_url!r}, "
+                f"escrow={self.escrow!r}, usdc={self.usdc!r}, "
+                f"role={self.role!r}, allow_writes={self.allow_writes!r}, "
+                f"private_key=<redacted>)")
 
     def __post_init__(self) -> None:
-        from .client import BASE_ESCROW, BASE_USDC
-        self.escrow = self.escrow or BASE_ESCROW
-        self.usdc = self.usdc or BASE_USDC
+        # No silent mainnet defaults: contract addresses must be explicit.
+        if not self.escrow or not self.usdc:
+            raise ValueError(
+                "escrow and usdc addresses are required; pass the addresses "
+                "from the local deployment output (no silent mainnet defaults)."
+            )
         self._client = SicMcpClient(
             rpc_url=self.rpc_url,
             escrow=self.escrow,
             usdc=self.usdc,
             allow_writes=self.allow_writes,
             private_key=self.private_key,
+            role=self.role,
         )
         self.tools = SicTools(self._client)
 
@@ -41,7 +53,7 @@ class SicSemanticKernelPlugin:
     async def close(self) -> None:
         await self._client.close()
 
-    async def __aenter__(self) -> "SicSemanticKernelPlugin":
+    async def __aenter__(self) -> SicSemanticKernelPlugin:
         await self.connect()
         return self
 

@@ -7,10 +7,8 @@ from dataclasses import dataclass, field
 from semantic_kernel import Kernel
 from semantic_kernel.connectors.mcp import MCPStdioPlugin
 
-from .security import (
-    assert_rpc_allowed,
-    build_env,
-)
+from .network import NetworkConfig, NetworkInfo
+from .security import assert_rpc_allowed, build_env
 
 BASE_ESCROW = "0x6a156bb17046cb941b79ac7691b242163f98a472"
 BASE_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
@@ -24,14 +22,31 @@ class SicMcpClient:
     escrow: str = BASE_ESCROW
     usdc: str = BASE_USDC
     allow_writes: bool = False
-    private_key: str | None = None
+    private_key: str | None = field(default=None, repr=False)
+    role: str = "observer"
     kernel: Kernel = field(default_factory=Kernel)
     _mcp: MCPStdioPlugin | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self) -> None:
+        # Cheap, offline checks at construction. The real eth_chainId probe is
+        # deferred to connect() (spec: "validate RPC eth_chainId after
+        # connecting"), so unit tests never need a live Anvil.
         assert_rpc_allowed(self.rpc_url)
+        if not self.escrow or not self.usdc:
+            raise RuntimeError("escrow and usdc addresses are required (no silent defaults)")
+        self.network: NetworkInfo | None = None
+
+    def _validate_network(self) -> None:
+        # Full validation with a real eth_chainId probe + explicit addresses.
+        self.network = NetworkConfig(
+            rpc_url=self.rpc_url,
+            escrow=self.escrow,
+            usdc=self.usdc,
+            allow_writes=self.allow_writes,
+        ).validate()
 
     async def connect(self) -> None:
+        self._validate_network()
         self._mcp = MCPStdioPlugin(
             name="SIC",
             command="npx",

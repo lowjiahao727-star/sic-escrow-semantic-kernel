@@ -1,0 +1,19 @@
+"""C04: README must document install/run and link SIC, task board, npx."""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_readme_links_and_commands():
+    s = (ROOT / "README.md").read_text()
+    for needle in [
+        "pip install -e .",
+        "github.com/siccfo/sic-escrow",
+        "siccfo.github.io/sic-escrow",
+        "npx -y sic-escrow-mcp",
+        "examples/two_agent_demo.py --execute",
+        "examples/sk_writes_demo.py --execute",
+        "Permission matrix",
+        "Supported networks",
+    ]:
+        assert needle in s, f"README missing: {needle}"
