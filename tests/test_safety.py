@@ -55,3 +55,21 @@ def test_env_forwards_key_only_when_writes_enabled(monkeypatch):
     env = p._env()
     assert env["SIC_PRIVATE_KEY"] == "0xSECRET"
     assert env["SIC_MCP_ALLOW_WRITES"] == "true"
+
+
+def test_instance_key_isolated_from_environment(monkeypatch):
+    """Two SK plugin instances must keep distinct signer keys (two agents)."""
+    monkeypatch.setenv("SIC_PRIVATE_KEY", "0xENVKEY")
+    p1 = SicSemanticKernelPlugin(rpc_url="http://127.0.0.1:18545", allow_writes=True,
+                                 private_key="0xPOSTERKEY")
+    p2 = SicSemanticKernelPlugin(rpc_url="http://127.0.0.1:18545", allow_writes=True,
+                                 private_key="0xWORKERKEY")
+    assert p1._env()["SIC_PRIVATE_KEY"] == "0xPOSTERKEY"
+    assert p2._env()["SIC_PRIVATE_KEY"] == "0xWORKERKEY"
+    assert p1._env()["SIC_PRIVATE_KEY"] != p2._env()["SIC_PRIVATE_KEY"]
+
+
+def test_instance_key_forwarded_only_when_writes_enabled(monkeypatch):
+    monkeypatch.delenv("SIC_PRIVATE_KEY", raising=False)
+    p = SicSemanticKernelPlugin(rpc_url="http://127.0.0.1:18545", private_key="0xSECRET")
+    assert "SIC_PRIVATE_KEY" not in p._env()

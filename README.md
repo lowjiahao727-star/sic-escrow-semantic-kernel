@@ -78,8 +78,34 @@ SIC's own `DeployLocal.s.sol`, then:
 
 A captured real run is in [`demo/anvil-real-run.txt`](demo/anvil-real-run.txt).
 
+## Full two-agent flow through Semantic Kernel write tools
+
+`two_agent_demo.py` uses the SDK for settlement. To prove an agent can do the
+whole hire-and-pay flow *through Semantic Kernel itself*, run:
+
+```bash
+python3 demo/sk_writes_demo.py --execute
+```
+
+It starts local Anvil, deploys SIC with `DeployLocal.s.sol`, then uses **two SK
+plugin instances (poster signer + worker signer)** to issue every state-changing
+call through the MCP tools:
+
+1. `sic_post_task` (poster) -> task 1, tx hash
+2. `sic_claim` (worker) -> status `Assigned`
+3. `sic_submit` (worker) -> status `Submitted`
+4. `sic_accept` (poster) -> status `Accepted`, worker paid
+5. `sic_read_task` -> final state read back through SK
+
+Captured run: [`demo/sk-writes-real-run.txt`](demo/sk-writes-real-run.txt).
+Each plugin instance carries its own `private_key`; the SDK never sees it and it
+is never printed. The MCP server uses a single signer per process, hence the two
+instances for the two agents.
+
 ## Tests
 
 ```bash
 python3 -m pytest tests/ -q
 ```
+9 tests cover read-only default, mainnet gate, write blocking, no-key-leakage,
+and distinct-signer isolation between two plugin instances.

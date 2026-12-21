@@ -59,6 +59,7 @@ class SicSemanticKernelPlugin:
     escrow: str = BASE_ESCROW
     usdc: str = BASE_USDC
     allow_writes: bool = False
+    private_key: str | None = None
     kernel: Kernel = field(default_factory=Kernel)
     _mcp: MCPStdioPlugin | None = field(default=None, init=False, repr=False)
 
@@ -88,10 +89,13 @@ class SicSemanticKernelPlugin:
             "SIC_USDC_ADDRESS": self.usdc,
             "SIC_MCP_ALLOW_WRITES": "true" if self.allow_writes else "false",
         }
-        # Forward an operator-supplied key only when writes are enabled.
-        # It is passed to the MCP process via env, never printed or logged.
-        if self.allow_writes and os.getenv("SIC_PRIVATE_KEY"):
-            env["SIC_PRIVATE_KEY"] = os.environ["SIC_PRIVATE_KEY"]
+        # Forward a key only when writes are enabled. Prefer the instance's own
+        # key (allows two agents with distinct signers in one process); fall back
+        # to the environment. It is passed to the MCP process via env, never
+        # printed or logged.
+        key = self.private_key or os.getenv("SIC_PRIVATE_KEY")
+        if self.allow_writes and key:
+            env["SIC_PRIVATE_KEY"] = key
         return env
 
     async def connect(self) -> None:
