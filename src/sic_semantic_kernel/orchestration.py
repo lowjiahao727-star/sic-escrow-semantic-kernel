@@ -90,3 +90,86 @@ def reconcile_after_uncertain(
         ),
         unresolved=True,
     )
+
+
+# --- Transaction reliability (P1-6): classify outcomes, never blindly retry ---
+from enum import Enum
+
+
+class TxOutcome(str, Enum):
+    SUBMIT_FAILED = "submit_failed"      # never broadcast; safe to retry
+    CONFIRM_FAILED = "confirm_failed"    # broadcast but receipt failed/reverted
+    EXECUTION_FAILED = "execution_failed"  # reverted on-chain
+    UNCERTAIN = "uncertain"              # broadcast, response lost; DO NOT retry
+    CONFIRMED = "confirmed"              # receipt status 0x1
+
+
+@dataclass(frozen=True)
+class TxAttempt:
+    tool: str
+    tx_hash: str | None
+    outcome: TxOutcome
+    detail: str = ""
+    onchain_status: str | None = None
+
+    @property
+    def retry_safe(self) -> bool:
+        # Only a failure BEFORE broadcast is safe to retry. A lost response or
+        # a failed receipt may have changed state; retrying could double-pay.
+        return self.outcome == TxOutcome.SUBMIT_FAILED
+
+    def to_dict(self) -> dict:
+        return {
+            "tool": self.tool, "tx_hash": self.tx_hash,
+            "outcome": self.outcome.value, "detail": self.detail,
+            "onchain_status": self.onchain_status, "retry_safe": self.retry_safe,
+        }
+
+
+# Default retry policy: few attempts, short backoff; only applied when retry_safe.
+MAX_RETRIES = 2
+RETRY_BACKOFF_SECONDS = 1.0
+RPC_TIMEOUT_SECONDS = 10
+
+
+def classify_outcome(
+    *,
+    error: str | None,
+    tx_hash: str | None,
+    receipt_ok: bool | None,
+    onchain_status: str | None,
+) -> TxAttempt:
+    """Classify an uncertain tool result into a retry-safe or unsafe outcome.
+
+    - no tx_hash and an error => broadcast never happened => SUBMIT_FAILED.
+    - tx_hash + receipt_ok True => CONFIRMED.
+    - tx_hash + receipt_ok False => CONFIRM_FAILED (never auto-retry).
+    - tx_hash + receipt_ok None => UNCERTAIN (never auto-retry).
+    """
+    tool = "unknown"
+    if error and not tx_hash:
+        outcome = TxOutcome.SUBMIT_FAILED
+        detail = error[:200]
+    elif tx_hash and receipt_ok is True:
+        outcome = TxOutcome.CONFIRMED
+        detail = "receipt status 0x1"
+    elif tx_hash and receipt_ok is False:
+        outcome = TxOutcome.CONFIRM_FAILED
+        detail = "transaction reverted or receipt failed"
+    elif tx_hash and receipt_ok is None:
+        outcome = TxOutcome.UNCERTAIN
+        detail = "broadcast result lost; reconcile by tx hash"
+    else:
+        outcome = TxOutcome.SUBMIT_FAILED
+        detail = error or "no transaction and no error"
+    return TxAttempt(tool=tool, tx_hash=tx_hash, outcome=outcome,
+                     detail=detail, onchain_status=onchain_status)
+
+
+def retry_decision(attempt: TxAttempt) -> str:
+    """Return 'retry' only when safe; otherwise 'reconcile' or 'done'."""
+    if attempt.outcome == TxOutcome.CONFIRMED:
+        return "done"
+    if attempt.retry_safe:
+        return "retry"
+    return "reconcile"

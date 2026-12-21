@@ -111,9 +111,13 @@ class NetworkConfig:
     _prober: Callable[[str], int] = field(default=probe_chain_id, repr=False)
 
     def validate(self) -> NetworkInfo:
+        from urllib.parse import urlparse
+        parsed = urlparse(self.rpc_url)
         host = rpc_host(self.rpc_url)
-        if not host:
-            raise NetworkConfigError(f"Malformed RPC URL: {self.rpc_url!r}")
+        if not host or parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise NetworkConfigError(
+                f"Malformed RPC URL: only http(s) with a host are allowed, got {self.rpc_url!r}"
+            )
 
         # A non-local URL needs the mainnet opt-in before we even probe it, so a
         # localhost.evil.com proxy cannot slip through in "default safe" mode.

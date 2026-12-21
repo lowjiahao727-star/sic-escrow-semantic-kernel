@@ -17,7 +17,7 @@ tested in tests/test_roles.py.
 
 from __future__ import annotations
 
-from .security import ALL_TOOLS, READ_TOOLS, GuardError
+from .security import ALL_TOOLS, READ_TOOLS, WRITE_TOOLS, GuardError
 
 POSTER_TOOLS = frozenset({
     "sic_post_task", "sic_accept", "sic_refund", "sic_cancel",
@@ -29,13 +29,21 @@ WORKER_TOOLS = frozenset({
 # resolve is arbiter-only on-chain; no standard role grants it.
 OBSERVER_TOOLS: frozenset[str] = frozenset()
 
+# Arbiter: only dispute resolution. On-chain the arbiter address is fixed by
+# the deployment; at the application layer we grant only sic_resolve + reads.
+ARBITER_TOOLS = frozenset({"sic_resolve"})
+
 ROLE_ALLOWLIST = {
     "observer": frozenset(READ_TOOLS) | OBSERVER_TOOLS,
     "poster": frozenset(READ_TOOLS) | POSTER_TOOLS,
     "worker": frozenset(READ_TOOLS) | WORKER_TOOLS,
+    "arbiter": frozenset(READ_TOOLS) | ARBITER_TOOLS,
 }
 
 VALID_ROLES = frozenset(ROLE_ALLOWLIST)
+
+# Roles that are allowed to receive/forward a signing key (only for writes).
+KEY_BEARING_ROLES = frozenset({"poster", "worker", "arbiter"})
 
 
 class RoleAuthorizationError(GuardError):
@@ -66,3 +74,32 @@ def is_allowed(role: str, tool: str) -> bool:
 def role_matrix() -> dict[str, list[str]]:
     """Machine-readable permission matrix for docs/evidence."""
     return {role: sorted(tools) for role, tools in ROLE_ALLOWLIST.items()}
+
+
+class RoleKeyBindingError(RoleAuthorizationError):
+    """Raised when a write-capable role has no signing key bound."""
+
+
+def assert_role_key_binding(role: str, tool: str, *, allow_writes: bool,
+                            has_key: bool, mainnet_authorized: bool = False) -> None:
+    """Authoritative pre-dispatch check for a tool call.
+
+    - unknown role/tool denied,
+    - role allowlist enforced,
+    - observer never writes,
+    - write tools require allow_writes,
+    - write-capable roles require a bound signing key,
+    - mainnet writes require explicit authorization.
+    """
+    if role not in VALID_ROLES:
+        raise RoleAuthorizationError(f"Unknown role: {role}")
+    if tool not in ALL_TOOLS:
+        raise RoleAuthorizationError(f"Unknown tool denied: {tool}")
+    if tool in WRITE_TOOLS:
+        if role not in KEY_BEARING_ROLES:
+            raise RoleAuthorizationError(f"Role '{role}' cannot perform write '{tool}'")
+        if not allow_writes:
+            raise RoleAuthorizationError(f"Write tool '{tool}' requires allow_writes=True")
+        if not has_key:
+            raise RoleKeyBindingError(f"Write tool '{tool}' requires a bound signing key for '{role}'")
+    authorize(role, tool)

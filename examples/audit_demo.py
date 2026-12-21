@@ -90,7 +90,13 @@ def deploy():
     return usdc, escrow
 
 
-def parse(text: str) -> dict:
+def parse(text) -> dict:
+    # plugin.call() returns ToolResult; tolerate it and plain strings.
+    from sic_semantic_kernel.tools import ToolResult
+    if isinstance(text, ToolResult):
+        if text.data:
+            return text.data
+        text = text.raw
     try:
         return json.loads(text)
     except Exception:
@@ -129,10 +135,14 @@ async def run(usdc: str, escrow: str) -> dict:
         after = snap()
         task = parse(await poster.read_task(tid))
         status = task.get("statusName") or task.get("status")
-        fee_bps = int(task.get("feeBpsSnapshot", 50))
+        # No silent default: if the task view lacks a fee snapshot, pass None
+        # so audit_settlement() fails closed instead of assuming 50 bps.
+        raw_fee_bps = task.get("feeBpsSnapshot")
+        fee_bps = int(raw_fee_bps) if raw_fee_bps is not None else None
         hashes = tuple(h for h in (posted.get("tx"), claimed.get("tx"),
                                     submitted.get("tx"), accepted.get("tx")) if h)
-        receipts_ok = all(receipt_status(RPC, h) for h in hashes)
+        receipt_statuses = tuple(receipt_status(RPC, h) for h in hashes)
+        receipts_ok = all(receipt_statuses)
         facts = SettlementFacts(
             task_id=int(tid), poster=POSTER, worker=WORKER,
             amount_base=AMOUNT, fee_bps_snapshot=fee_bps, status_name=str(status),
@@ -141,6 +151,8 @@ async def run(usdc: str, escrow: str) -> dict:
             treasury_before=before["treasury"], treasury_after=after["treasury"],
             escrow_before=locked["escrow"], escrow_after=after["escrow"],
             tx_hashes=hashes,
+            receipt_statuses=receipt_statuses,
+            expected_steps=4,
         )
         result = audit_settlement(facts)
         # add receipt check into result report

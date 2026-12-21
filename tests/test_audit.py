@@ -22,7 +22,9 @@ def facts_100():
         worker_before=0, worker_after=99_500_000,
         treasury_before=0, treasury_after=500_000,
         escrow_before=100_000_000, escrow_after=0,
-        tx_hashes=("0x" + "ab" * 32,),
+        tx_hashes=tuple("0x" + format(i, "064x") for i in range(1, 5)),
+        receipt_statuses=(True, True, True, True),
+        expected_steps=4,
     )
 
 
@@ -81,3 +83,39 @@ def test_reports_are_complete():
     assert d["result"]["passed"] is True
     md = audit_to_markdown(facts_100(), r)
     assert "Settlement audit" in md and "PASS" in md
+
+
+def test_missing_fee_snapshot_fails():
+    with pytest.raises(ValueError, match="missing"):
+        audit_settlement(SettlementFacts(**{**facts_100().__dict__, "fee_bps_snapshot": None}))
+
+
+def test_float_amount_fails():
+    with pytest.raises(TypeError, match="integer"):
+        audit_settlement(SettlementFacts(**{**facts_100().__dict__, "amount_base": 100.5}))
+
+
+def test_missing_tx_hashes_fail():
+    r = audit_settlement(SettlementFacts(**{**facts_100().__dict__, "tx_hashes": (), "receipt_statuses": ()}))
+    assert not r.passed
+    assert "tx_hashes_present" in r.failures and "receipt_count_matches_steps" in r.failures
+
+
+def test_malformed_tx_hash_fails():
+    r = audit_settlement(SettlementFacts(**{**facts_100().__dict__, "tx_hashes": ("not-a-hash",) * 4}))
+    assert not r.passed and "tx_hashes_well_formed" in r.failures
+
+
+def test_failed_receipt_fails():
+    r = audit_settlement(SettlementFacts(**{**facts_100().__dict__, "receipt_statuses": (True, False, True, True)}))
+    assert not r.passed and "all_receipts_success" in r.failures
+
+
+def test_wrong_worker_payout_fails():
+    r = audit_settlement(SettlementFacts(**{**facts_100().__dict__, "worker_after": 99_000_000, "treasury_after": 500_000}))
+    assert not r.passed and "worker_net_matches" in r.failures
+
+
+def test_wrong_poster_spend_fails():
+    r = audit_settlement(SettlementFacts(**{**facts_100().__dict__, "poster_after": 9_895_000_000}))
+    assert not r.passed and "poster_spent_exact" in r.failures

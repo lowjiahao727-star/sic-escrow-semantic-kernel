@@ -88,8 +88,13 @@ def deploy() -> tuple[str, str]:
     return usdc, escrow
 
 
-def parse_json_tool(text: str) -> dict:
-    """SIC write tools return pretty JSON; extract it."""
+def parse_json_tool(text) -> dict:
+    """SIC write tools return pretty JSON; accept ToolResult or plain str."""
+    from sic_semantic_kernel.tools import ToolResult
+    if isinstance(text, ToolResult):
+        if text.data:
+            return text.data
+        text = text.raw
     try:
         return json.loads(text)
     except Exception:

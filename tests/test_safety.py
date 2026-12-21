@@ -67,8 +67,8 @@ def test_env_no_key_readonly(monkeypatch):
 
 def test_two_agents_distinct_keys(monkeypatch):
     monkeypatch.setenv("SIC_PRIVATE_KEY", "0xENV")
-    e1 = build_env("http://127.0.0.1:18545", "0xE", "0xU", allow_writes=True, private_key="0xPOSTER")
-    e2 = build_env("http://127.0.0.1:18545", "0xE", "0xU", allow_writes=True, private_key="0xWORKER")
+    e1 = build_env("http://127.0.0.1:18545", "0xE", "0xU", allow_writes=True, private_key="0xPOSTER", role="poster")
+    e2 = build_env("http://127.0.0.1:18545", "0xE", "0xU", allow_writes=True, private_key="0xWORKER", role="worker")
     assert e1["SIC_PRIVATE_KEY"] == "0xPOSTER"
     assert e2["SIC_PRIVATE_KEY"] == "0xWORKER"
     assert e1["SIC_PRIVATE_KEY"] != e2["SIC_PRIVATE_KEY"]

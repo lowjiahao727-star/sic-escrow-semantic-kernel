@@ -20,6 +20,14 @@ export SIC_REPO SIC_MCP_ALLOW_WRITES
 
 log() { printf '\n== %s ==\n' "$*"; }
 
+# Guarantee cleanup on any exit (success, failure, or interrupt): kill any demo
+# Anvil we may have left on the verification port. Demos also clean up in
+# their own finally blocks; this is defence in depth.
+cleanup() {
+  pkill -f "anvil --host 127.0.0.1 --port $PORT" 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
+
 log "0. dependency check"
 python3 --version
 node --version
@@ -68,6 +76,7 @@ log "6. independently audited settlement + evidence package"
 python3 examples/audit_demo.py --execute
 
 log "7. scorecard (code + test + evidence for every criterion)"
-python3 -m sic_semantic_kernel.scorecard >/dev/null 2>&1 || true
+# No `|| true`: a failing scorecard MUST fail the whole verification.
+python3 -m sic_semantic_kernel.scorecard
 
 log "VERIFY_ALL_PASS — all checks executed on local Anvil; no mainnet transaction was sent."

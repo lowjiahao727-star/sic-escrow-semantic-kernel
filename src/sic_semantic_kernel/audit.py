@@ -11,9 +11,12 @@ read from chain (task view, balances, receipts) and it reconciles independently.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
+
+_TX_HASH_RE = re.compile(r"^0x[0-9a-fA-F]{64}$")
 
 
 @dataclass(frozen=True)
@@ -22,7 +25,8 @@ class SettlementFacts:
     poster: str
     worker: str
     amount_base: int
-    fee_bps_snapshot: int
+    # None => fee snapshot was NOT obtained from chain; audit MUST fail.
+    fee_bps_snapshot: int | None
     status_name: str
     # balances in base units before -> after
     poster_before: int
@@ -33,8 +37,10 @@ class SettlementFacts:
     treasury_after: int
     escrow_before: int
     escrow_after: int
-    # optional tx hashes / receipt statuses
+    # tx hashes (post/claim/submit/accept) and their receipt statuses
     tx_hashes: tuple[str, ...] = ()
+    receipt_statuses: tuple[bool, ...] = ()
+    expected_steps: int = 4  # post -> claim -> submit -> accept
 
 
 @dataclass
@@ -53,10 +59,28 @@ def _low(a: str, b: str) -> bool:
 
 
 def audit_settlement(facts: SettlementFacts) -> AuditResult:
-    """Independently reconcile a settlement. No chain access, no side effects."""
-    if not (0 <= facts.fee_bps_snapshot <= 99):
-        raise ValueError(f"fee bps out of protocol range (0..99): {facts.fee_bps_snapshot}")
-    expected_fee = facts.amount_base * facts.fee_bps_snapshot // 10_000
+    """Independently reconcile a settlement. No chain access, no side effects.
+
+    Fails closed if the fee snapshot is missing, if any amount is a float, if
+    a tx hash is malformed, or if receipt count/status does not match the
+    expected lifecycle steps.
+    """
+    # Missing on-chain fee snapshot must fail (no silent default of 50 bps).
+    if facts.fee_bps_snapshot is None:
+        raise ValueError("fee_bps_snapshot is missing; cannot audit without on-chain value")
+    fee_bps = facts.fee_bps_snapshot
+    if not isinstance(fee_bps, int) or isinstance(fee_bps, bool):
+        raise TypeError("fee_bps_snapshot must be an integer")
+    if not (0 <= fee_bps <= 99):
+        raise ValueError(f"fee bps out of protocol range (0..99): {fee_bps}")
+    # All chain amounts must be integers (no floating-point money).
+    for name in ("amount_base", "poster_before", "poster_after", "worker_before",
+                 "worker_after", "treasury_before", "treasury_after",
+                 "escrow_before", "escrow_after"):
+        v = getattr(facts, name)
+        if not isinstance(v, int) or isinstance(v, bool):
+            raise TypeError(f"{name} must be an integer base-unit amount, got {type(v).__name__}")
+    expected_fee = facts.amount_base * fee_bps // 10_000
     expected_worker_net = facts.amount_base - expected_fee
 
     actual_fee = facts.treasury_after - facts.treasury_before
@@ -77,6 +101,13 @@ def audit_settlement(facts: SettlementFacts) -> AuditResult:
         "value_conserved": (
             actual_worker_net + actual_fee == poster_spent
             and facts.escrow_after == 0
+        ),
+        "tx_hashes_present": len(facts.tx_hashes) >= facts.expected_steps,
+        "tx_hashes_well_formed": all(_TX_HASH_RE.match(h) for h in facts.tx_hashes),
+        "receipt_count_matches_steps": len(facts.receipt_statuses) >= facts.expected_steps,
+        "all_receipts_success": (
+            len(facts.receipt_statuses) >= facts.expected_steps
+            and all(facts.receipt_statuses[: facts.expected_steps])
         ),
     }
     failures = [k for k, v in checks.items() if not v]

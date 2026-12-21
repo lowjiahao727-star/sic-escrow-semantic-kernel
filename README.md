@@ -26,17 +26,50 @@ Requires Python 3.11+ and, for the demos, [Foundry](https://book.getfoundry.sh/)
 
 ## Public API
 
+`SicSemanticKernelPlugin` requires an RPC URL **and explicit contract addresses**.
+There is no silent mainnet default. On a local Anvil, read the deployed addresses
+from SIC's official `DeployLocal.s.sol` broadcast output:
+
 ```python
+import asyncio, json
+from pathlib import Path
 from sic_semantic_kernel import SicSemanticKernelPlugin, hire_and_pay, redact
 
+RPC = "http://127.0.0.1:18545"
+# From: forge script script/DeployLocal.s.sol:DeployLocal --rpc-url $RPC --broadcast
+BROADCAST = Path("sic-escrow/broadcast/DeployLocal.s.sol/31337/run-latest.json")
+
+def deployed_addresses(broadcast: Path) -> tuple[str, str]:
+    txns = json.loads(broadcast.read_text())["transactions"]
+    creates = [t for t in txns if t.get("transactionType") == "CREATE"]
+    usdc = next(t["contractAddress"] for t in creates if t["contractName"] == "MockUSDC")
+    escrow = next(t["contractAddress"] for t in creates if t["contractName"] == "SICEscrow")
+    return escrow, usdc
+
 async def main():
-    async with SicSemanticKernelPlugin(rpc_url="http://127.0.0.1:18545") as sic:
-        print(sic.loaded_tools)   # all 15 sic-escrow-mcp tools
-        print(await sic.config()) # sic_config
+    escrow, usdc = deployed_addresses(BROADCAST)
+    # Observer: read-only. No private key is passed or forwarded to the subprocess.
+    async with SicSemanticKernelPlugin(rpc_url=RPC, escrow=escrow, usdc=usdc) as sic:
+        print(sic.loaded_tools)          # the 15 sic-escrow-mcp tools
+        print(await sic.config())        # sic_config (read-only)
+        print(await sic.list_tasks())    # sic_list_tasks (read-only)
+
+    # WRITE EXAMPLE (not executed here): a poster with an explicit role and a
+    # dedicated low-balance key. Writes require BOTH role permission and
+    # allow_writes=True. Never use a real/mainnet key.
+    # poster = SicSemanticKernelPlugin(
+    #     rpc_url=RPC, escrow=escrow, usdc=usdc,
+    #     role="poster", allow_writes=True,
+    #     private_key="0xYOUR_DEDICATED_ANVIL_DEV_KEY",  # placeholder only
+    # )
+    # async with poster:
+    #     await poster.post_task(amountUsdc="5", inSeconds="86400", spec="...")
+
+asyncio.run(main())
 ```
 
 `hire_and_pay(poster=..., worker=...)` runs the full poster→worker flow through
-both plugins.
+both plugins. See `examples/sk_writes_demo.py` for a runnable local-Anvil version.
 
 ## Layout
 
@@ -161,3 +194,85 @@ bash scripts/verify-all.sh
 Pins SIC upstream, starts a fresh local Anvil, runs every test + demo + the
 independent settlement audit, and writes `verification-report/`. It never
 connects to mainnet.
+
+## Requirements
+
+| Dependency | Version | Needed for |
+| --- | --- | --- |
+| Python | 3.11, 3.12 or 3.13 | library + all tests (`semantic-kernel>=1.48`) |
+| Node.js | 20+ | `sic-escrow-mcp` runs via `npx` at runtime (no global install) |
+| Foundry | 1.11.0 (`forge`, `anvil`, `cast`) | local Anvil demos and E2E only |
+| SIC upstream | commit `834b12def092c0008672f57defca35391e0a1e04` | pinned local deploy flow (`SIC_REPO`) |
+
+### Install steps
+
+```bash
+git clone https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel.git
+cd sic-escrow-semantic-kernel
+python3 -m pip install -e ".[dev]"       # library + pytest/ruff/mypy
+# Node 20+ must be on PATH; `npx -y sic-escrow-mcp@0.1.0` is fetched at runtime.
+# For demos only: curl -L https://foundry.paradigm.xyz | bash && foundryup
+git clone https://github.com/siccfo/sic-escrow.git ../sic-escrow
+```
+
+## MCP tool list (15, live-verified against sic-escrow-mcp@0.1.0)
+
+| Tool | Access | Typed wrapper |
+| --- | --- | --- |
+| `sic_config` | read | `config()` |
+| `sic_quote` | read | `quote(amount=..., amount_usdc=...)` |
+| `sic_list_tasks` | read | `list_tasks()` |
+| `sic_read_task` | read | `read_task(task_id)` |
+| `sic_preview_resolve` | read | `preview_resolve(task_id, worker_bps)` |
+| `sic_post_task` | write (poster) | `post_task(...)` |
+| `sic_assign_worker` | write (poster) | `assign_worker(task_id, worker)` |
+| `sic_claim` | write (worker) | `claim(task_id)` |
+| `sic_submit` | write (worker) | `submit(task_id, result)` |
+| `sic_accept` | write (poster) | `accept(task_id)` |
+| `sic_finalize` | write (poster) | `finalize(task_id)` |
+| `sic_dispute` | write (poster/worker) | `dispute(task_id, reason)` |
+| `sic_resolve` | write (arbiter) | `resolve(task_id, worker_share_bps)` |
+| `sic_refund` | write (poster) | `refund(task_id)` |
+| `sic_cancel` | write (poster) | `cancel(task_id)` |
+
+Note: `resolve` uses `workerShareBps` (integer) while `preview_resolve` uses
+`workerBps` (string) — the wrappers enforce the correct wire type.
+
+## Two-agent lifecycle
+
+`examples/sk_writes_demo.py` drives the whole flow through Semantic Kernel MCP
+tools using two plugin instances with distinct signers:
+
+```
+Poster agent: sic_post_task ──────────────────────┐
+Worker agent:            sic_claim → sic_submit   │
+Poster agent:                          sic_accept ┘
+             → status: Assigned → Submitted → Accepted
+             → worker +99.5 USDC, treasury +0.5 USDC, escrow 0
+```
+
+`examples/audit_demo.py` repeats the lifecycle while reading real on-chain
+balances and receipts and reconciling them with the independent audit module.
+
+## Verification report
+
+After `bash scripts/verify-all.sh`, machine-readable evidence is in
+`verification-report/`:
+
+`test-results.json`, `security-results.json`, `schema-validation.json`,
+`balance-reconciliation.json`, `settlement-audit.md`, `transaction-receipts.json`,
+`demo-transcript.txt`, `scorecard.json`, `summary.md`.
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+| --- | --- |
+| `escrow and usdc addresses are required` | Pass explicit addresses from the local `DeployLocal.s.sol` broadcast; no silent mainnet default. |
+| `Live network RPC refused unless SIC_MAINNET is set` | Expected safety gate; use local Anvil or set `SIC_MAINNET=true` intentionally. |
+| `Role 'observer' cannot perform write` | Construct with `role="poster"`/`"worker"`/`"arbiter"` **and** `allow_writes=True` and a bound key. |
+| `Write tool requires a bound signing key` | Pass a dedicated low-balance dev key; observer never receives keys. |
+| `Refusing task of X USDC ... SIC_MCP_MAX_TASK_USDC` | Set `SIC_MCP_MAX_TASK_USDC` to the intended cap before connecting. |
+| MCP schema mismatch error | Upstream `sic-escrow-mcp` changed; pin `0.1.0` and re-run `tests/test_mcp_schema.py`. |
+| `anvil not found` | Install Foundry 1.11.0; demos resolve `anvil` via PATH with a home fallback. |
+
+All demo failures exit non-zero. No mainnet transaction is ever sent by this repo.

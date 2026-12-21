@@ -1,0 +1,321 @@
+{
+  "pinned_package_version": "0.1.0",
+  "ok": true,
+  "expected_count": 15,
+  "actual_count": 15,
+  "tools_checked": [
+    {
+      "name": "sic_accept",
+      "ok": true,
+      "missing_fields": [],
+      "extra_fields": [],
+      "field_checks": [
+        {
+          "name": "taskId",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "sic_assign_worker",
+      "ok": true,
+      "missing_fields": [],
+      "extra_fields": [],
+      "field_checks": [
+        {
+          "name": "taskId",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        },
+        {
+          "name": "worker",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "sic_cancel",
+      "ok": true,
+      "missing_fields": [],
+      "extra_fields": [],
+      "field_checks": [
+        {
+          "name": "taskId",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "sic_claim",
+      "ok": true,
+      "missing_fields": [],
+      "extra_fields": [],
+      "field_checks": [
+        {
+          "name": "taskId",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "sic_config",
+      "ok": true,
+      "missing_fields": [],
+      "extra_fields": [],
+      "field_checks": []
+    },
+    {
+      "name": "sic_dispute",
+      "ok": true,
+      "missing_fields": [],
+      "extra_fields": [],
+      "field_checks": [
+        {
+          "name": "taskId",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        },
+        {
+          "name": "reason",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "sic_finalize",
+      "ok": true,
+      "missing_fields": [],
+      "extra_fields": [],
+      "field_checks": [
+        {
+          "name": "taskId",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "sic_list_tasks",
+      "ok": true,
+      "missing_fields": [],
+      "extra_fields": [],
+      "field_checks": []
+    },
+    {
+      "name": "sic_post_task",
+      "ok": true,
+      "missing_fields": [],
+      "extra_fields": [],
+      "field_checks": [
+        {
+          "name": "amount",
+          "expected_type": "string",
+          "expected_required": false,
+          "actual_type": "string",
+          "actual_required": false,
+          "ok": true
+        },
+        {
+          "name": "amountUsdc",
+          "expected_type": "string",
+          "expected_required": false,
+          "actual_type": "string",
+          "actual_required": false,
+          "ok": true
+        },
+        {
+          "name": "deadline",
+          "expected_type": "string",
+          "expected_required": false,
+          "actual_type": "string",
+          "actual_required": false,
+          "ok": true
+        },
+        {
+          "name": "inSeconds",
+          "expected_type": "string",
+          "expected_required": false,
+          "actual_type": "string",
+          "actual_required": false,
+          "ok": true
+        },
+        {
+          "name": "spec",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        },
+        {
+          "name": "worker",
+          "expected_type": "string",
+          "expected_required": false,
+          "actual_type": "string",
+          "actual_required": false,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "sic_preview_resolve",
+      "ok": true,
+      "missing_fields": [],
+      "extra_fields": [],
+      "field_checks": [
+        {
+          "name": "taskId",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        },
+        {
+          "name": "workerBps",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "sic_quote",
+      "ok": true,
+      "missing_fields": [],
+      "extra_fields": [],
+      "field_checks": [
+        {
+          "name": "amount",
+          "expected_type": "string",
+          "expected_required": false,
+          "actual_type": "string",
+          "actual_required": false,
+          "ok": true
+        },
+        {
+          "name": "amountUsdc",
+          "expected_type": "string",
+          "expected_required": false,
+          "actual_type": "string",
+          "actual_required": false,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "sic_read_task",
+      "ok": true,
+      "missing_fields": [],
+      "extra_fields": [],
+      "field_checks": [
+        {
+          "name": "taskId",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "sic_refund",
+      "ok": true,
+      "missing_fields": [],
+      "extra_fields": [],
+      "field_checks": [
+        {
+          "name": "taskId",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "sic_resolve",
+      "ok": true,
+      "missing_fields": [],
+      "extra_fields": [],
+      "field_checks": [
+        {
+          "name": "taskId",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        },
+        {
+          "name": "workerShareBps",
+          "expected_type": "integer",
+          "expected_required": true,
+          "actual_type": "integer",
+          "actual_required": true,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "name": "sic_submit",
+      "ok": true,
+      "missing_fields": [],
+      "extra_fields": [],
+      "field_checks": [
+        {
+          "name": "taskId",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        },
+        {
+          "name": "result",
+          "expected_type": "string",
+          "expected_required": true,
+          "actual_type": "string",
+          "actual_required": true,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "missing_tools": [],
+  "extra_tools": [],
+  "error": null
+}

@@ -15,5 +15,12 @@ def test_readme_links_and_commands():
         "examples/sk_writes_demo.py --execute",
         "Permission matrix",
         "Supported networks",
+        "MCP tool list",
+        "Two-agent lifecycle",
+        "Troubleshooting",
+        "Verification report",
+        "Requirements",
+        "Authorship",
+        "not independently audited",
     ]:
         assert needle in s, f"README missing: {needle}"

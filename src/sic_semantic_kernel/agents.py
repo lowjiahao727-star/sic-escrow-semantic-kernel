@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .client import SicMcpClient
-from .tools import SicTools, parse_json_tool
+from .tools import SicTools, ToolResult, parse_json_tool
 
 
 @dataclass
@@ -68,35 +68,30 @@ class SicSemanticKernelPlugin:
             return sorted(ALL_TOOLS)
         return sorted(t for t in ALL_TOOLS if hasattr(mcp, t))
 
-    @property
-    def mcp(self):
-        """The underlying MCPStdioPlugin (asserts connected)."""
-        return self._client.mcp
-
     def register_with_kernel(self):
         """Return the Kernel with the 15 SIC tools loaded for an SK agent."""
         return self._client.register_with_kernel()
 
-    async def call(self, tool: str, **kwargs: object) -> str:
+    async def call(self, tool: str, **kwargs: object) -> ToolResult:
         return await self.tools.call(tool, **kwargs)
 
     # Common agent-facing wrappers.
-    async def config(self) -> str:
+    async def config(self) -> ToolResult:
         return await self.tools.config()
 
-    async def read_task(self, task_id: int | str) -> str:
+    async def read_task(self, task_id: int | str) -> ToolResult:
         return await self.tools.read_task(task_id)
 
-    async def list_tasks(self) -> str:
+    async def list_tasks(self) -> ToolResult:
         return await self.tools.list_tasks()
 
-    async def post_task(self, **kwargs: object) -> str:
-        return await self.tools.post_task(**kwargs)
+    async def post_task(self, **kwargs: object) -> ToolResult:
+        return await self.tools.post_task(**kwargs)  # type: ignore[arg-type]
 
-    async def submit(self, task_id: int | str, result: str) -> str:
+    async def submit(self, task_id: int | str, result: str) -> ToolResult:
         return await self.tools.submit(task_id, result)
 
-    async def accept(self, task_id: int | str) -> str:
+    async def accept(self, task_id: int | str) -> ToolResult:
         return await self.tools.accept(task_id)
 
 
@@ -109,7 +104,7 @@ async def hire_and_pay(
     result: str = "Done; verified against the spec.",
 ) -> dict:
     """Run a full poster->worker hire-and-pay flow through both SK plugins."""
-    posted = parse_json_tool(await poster.post_task(amountUsdc=amount_usdc, inSeconds="86400", spec=spec))
+    posted = parse_json_tool(await poster.post_task(amount_usdc=amount_usdc, in_seconds="86400", spec=spec))
     task_id = str(posted["taskId"])
     claimed = parse_json_tool(await worker.call("sic_claim", taskId=task_id))
     submitted = parse_json_tool(await worker.submit(task_id, result))

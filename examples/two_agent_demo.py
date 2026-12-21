@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import tempfile
+from pathlib import Path
 import json
 import os
 import pathlib
@@ -109,10 +111,12 @@ async def sk_read_only_demo(usdc: str, escrow: str) -> list[str]:
         lines.append(f"SK plugin loaded {len(loaded)}/15 SIC tools via MCPStdioPlugin")
         assert len(loaded) == 15, f"expected 15 tools, got {len(loaded)}"
         cfg = await plugin.config()
-        lines.append(f"  sic_config -> {cfg[:120]}")
+        lines.append(f"  sic_config -> {str(cfg)[:120]}")
         # Write tools must be blocked in read-only mode.
         try:
-            await plugin.post_task()
+            # Use the generic guarded call so the role/key gate fires before
+            # wrapper parameter validation (observer must never reach a write).
+            await plugin.call("sic_post_task", amountUsdc="5", inSeconds="86400", spec="x")
         except PermissionError:
             lines.append("  PASS sic_post_task blocked in read-only mode")
         else:
@@ -153,11 +157,16 @@ def sdk_settle(usdc: str, escrow: str) -> list[str]:
       console.log(ok ? 'SETTLE_PASS' : 'SETTLE_FAIL');
       if (!ok) process.exit(1);
     """
+    # Temporary SDK script inside the upstream sdk/scripts dir so node
+    # resolves its node_modules. It is removed in finally (no lasting change).
     tmp = SIC_ROOT / "sdk" / "scripts" / "_sk_integration_demo.mts"
     tmp.write_text(js)
+    client_abs = (SIC_ROOT / "sdk" / "src" / "client.ts").resolve()
+    format_abs = (SIC_ROOT / "sdk" / "src" / "format.ts").resolve()
+    accounts_abs = (SIC_ROOT / "sdk" / "scripts" / "anvilAccounts.ts").resolve()
     try:
         proc = subprocess.run(
-            ["npx", "tsx", str(tmp)],
+            ["npx", "--prefix", str(SIC_ROOT / "sdk"), "tsx", str(tmp)],
             cwd=SIC_ROOT / "sdk",
             capture_output=True,
             text=True,
@@ -169,6 +178,7 @@ def sdk_settle(usdc: str, escrow: str) -> list[str]:
             raise RuntimeError(f"settlement failed:\n{out}")
         return [ln for ln in out.splitlines() if ln.startswith(("POST_TX", "CLAIM_TX", "SUBMIT_TX", "ACCEPT_TX", "DELTA", "STATUS", "SETTLE_PASS"))]
     finally:
+        # Guarantee no lasting modification to the upstream SIC checkout.
         tmp.unlink(missing_ok=True)
 
 

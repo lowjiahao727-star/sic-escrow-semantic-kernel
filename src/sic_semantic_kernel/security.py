@@ -87,8 +87,13 @@ def build_env(
     *,
     allow_writes: bool,
     private_key: str | None = None,
+    role: str = "observer",
 ) -> dict[str, str]:
-    """Build the MCP subprocess env, forwarding a key only for writes."""
+    """Build the MCP subprocess env.
+
+    Observer NEVER receives a key, even if allow_writes=True. A key is
+    forwarded only for write-capable roles with writes explicitly enabled.
+    """
     env = {
         "SIC_RPC_URL": rpc_url,
         "SIC_ESCROW_ADDRESS": escrow,
@@ -98,8 +103,10 @@ def build_env(
     # Optional upstream spend cap (e.g. "100" for a 100 USDC audit demo).
     if os.getenv("SIC_MCP_MAX_TASK_USDC"):
         env["SIC_MCP_MAX_TASK_USDC"] = os.environ["SIC_MCP_MAX_TASK_USDC"].strip()
+    from .roles import KEY_BEARING_ROLES
     key = private_key or os.getenv("SIC_PRIVATE_KEY")
-    if allow_writes and key:
+    # Observer cannot ever receive a key, regardless of allow_writes.
+    if allow_writes and role in KEY_BEARING_ROLES and key:
         env["SIC_PRIVATE_KEY"] = key
     return env
 

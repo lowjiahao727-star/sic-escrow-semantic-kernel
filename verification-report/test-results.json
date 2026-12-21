@@ -1,13 +1,27 @@
 {
-  "audit_passed": true,
-  "checks": {
-    "task_id_valid": true,
-    "parties_distinct": true,
-    "status_accepted": true,
-    "fee_matches_protocol": true,
-    "worker_net_matches": true,
-    "poster_spent_exact": true,
-    "escrow_drained": true,
-    "value_conserved": true
-  }
+  "command": "python3 -m pytest tests/ -q",
+  "exit_code": 0,
+  "passed": 131,
+  "failed": 0,
+  "tail": "131 passed in 13.54s",
+  "test_files": 16,
+  "categories": [
+    "safety",
+    "network",
+    "roles",
+    "p0_auth",
+    "p1_security",
+    "reliability",
+    "mcp_schema",
+    "tools_wrappers",
+    "audit",
+    "readme_examples",
+    "verify_failure",
+    "docs",
+    "integration",
+    "secret_scan",
+    "verify_script"
+  ],
+  "ruff": "clean",
+  "mypy": "clean"
 }

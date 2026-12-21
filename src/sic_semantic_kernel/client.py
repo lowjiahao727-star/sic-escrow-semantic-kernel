@@ -54,6 +54,7 @@ class SicMcpClient:
             env=build_env(
                 self.rpc_url, self.escrow, self.usdc,
                 allow_writes=self.allow_writes, private_key=self.private_key,
+                role=self.role,
             ),
             kernel=self.kernel,
         )
@@ -64,8 +65,9 @@ class SicMcpClient:
             await self._mcp.close()
             self._mcp = None
 
-    @property
-    def mcp(self) -> MCPStdioPlugin:
+    def _mcp_checked(self) -> MCPStdioPlugin:
+        """Internal dispatch handle. Do not expose to callers: bypassing
+        tools.call_tool() would skip role/key authorization."""
         if self._mcp is None:
             raise RuntimeError("Not connected; use 'async with' or call connect().")
         return self._mcp
@@ -77,5 +79,5 @@ class SicMcpClient:
         this returns the Kernel they were loaded into, so an SK agent can use
         them as its tool set.
         """
-        _ = self.mcp  # asserts connected
+        self._mcp_checked()  # asserts connected
         return self.kernel

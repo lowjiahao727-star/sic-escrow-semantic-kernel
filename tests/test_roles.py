@@ -41,8 +41,9 @@ def test_poster_allowed_tools():
             authorize("poster", tool)
 
 
-def test_resolve_denied_to_all_standard_roles():
-    for role in VALID_ROLES:
+def test_resolve_granted_only_to_arbiter():
+    assert is_allowed("arbiter", "sic_resolve")
+    for role in ("observer", "poster", "worker"):
         assert not is_allowed(role, "sic_resolve"), role
 
 
