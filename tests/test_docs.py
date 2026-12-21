@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_readme_links_and_commands():
-    s = (ROOT / "README.md").read_text()
+    s = (ROOT / "README.md").read_text(encoding="utf-8")
     for needle in [
         "pip install -e .",
         "github.com/siccfo/sic-escrow",

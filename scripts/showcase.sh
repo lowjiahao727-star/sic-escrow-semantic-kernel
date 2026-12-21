@@ -10,6 +10,12 @@ export SIC_MCP_ALLOW_WRITES=false
 unset SIC_MAINNET || true
 export PATH="$HOME/.foundry/bin:$PATH"
 SIC_REPO="${SIC_REPO:-$ROOT/../sic-escrow}"
+SIC_REF="${SIC_REF:-834b12def092c0008672f57defca35391e0a1e04}"
+if [ ! -d "$SIC_REPO/.git" ]; then
+  git clone -q https://github.com/siccfo/sic-escrow.git "$SIC_REPO"
+fi
+git -C "$SIC_REPO" fetch -q origin "$SIC_REF"
+git -C "$SIC_REPO" checkout -q --detach "$SIC_REF"
 export SIC_REPO
 
 SUMMARY="verification-report/showcase-summary.txt"

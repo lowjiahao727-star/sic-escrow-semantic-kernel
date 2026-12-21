@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def readme_rows() -> dict[str, dict[str, bool]]:
-    text = (ROOT / "README.md").read_text()
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
     rows: dict[str, dict[str, bool]] = {}
     for line in text.splitlines():
         if not line.startswith("| sic_"):

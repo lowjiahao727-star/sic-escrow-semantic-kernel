@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_verify_script_safety_and_steps():
-    s = (ROOT / "scripts/verify-all.sh").read_text()
+    s = (ROOT / "scripts/verify-all.sh").read_text(encoding="utf-8")
     for needle in [
         "SIC_REF", "git clone", "anvil", "chain-id", "eth_chainId",
         "forge script", "pytest tests/", "audit_demo.py --execute",

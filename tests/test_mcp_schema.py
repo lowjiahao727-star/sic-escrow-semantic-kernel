@@ -85,7 +85,7 @@ def test_preview_resolve_uses_workerBps_not_workerShareBps():
 def test_write_report_is_machine_readable(tmp_path):
     r = compare_tool_schemas(_real_tools_from_contract())
     p = write_report(r, tmp_path)
-    data = json.loads(p.read_text())
+    data = json.loads(p.read_text(encoding="utf-8"))
     assert data["ok"] is True
     assert data["pinned_package_version"] == "0.1.0"
     assert len(data["tools_checked"]) == 15

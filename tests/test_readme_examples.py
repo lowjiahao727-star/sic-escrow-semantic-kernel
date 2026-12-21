@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def readme() -> str:
-    return (ROOT / "README.md").read_text()
+    return (ROOT / "README.md").read_text(encoding="utf-8")
 
 
 def test_readme_uses_required_constructor_params():
@@ -69,7 +69,7 @@ def test_deployed_addresses_helper_from_readme_runs():
     f.write_text(json.dumps(data))
     try:
         def deployed_addresses(broadcast: Path) -> tuple[str, str]:
-            txns = json.loads(broadcast.read_text())["transactions"]
+            txns = json.loads(broadcast.read_text(encoding="utf-8"))["transactions"]
             creates = [t for t in txns if t.get("transactionType") == "CREATE"]
             usdc = next(t["contractAddress"] for t in creates if t["contractName"] == "MockUSDC")
             escrow = next(t["contractAddress"] for t in creates if t["contractName"] == "SICEscrow")

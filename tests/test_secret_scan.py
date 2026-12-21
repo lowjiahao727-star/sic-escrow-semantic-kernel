@@ -54,7 +54,7 @@ def test_captured_demo_transcripts_have_no_keys_but_have_tx_hashes():
     transcripts = list(demo_dir.glob("*real-run.txt")) + list((ROOT / "verification-report").glob("demo-transcript.txt"))
     assert transcripts, "no transcripts to scan"
     for t in transcripts:
-        s = t.read_text()
+        s = t.read_text(encoding="utf-8")
         for k in DEV_KEYS:
             assert k not in s, f"key leaked in {t.name}"
         assert "0x" in s, f"no public hash in {t.name}"

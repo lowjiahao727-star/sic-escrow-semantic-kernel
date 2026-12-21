@@ -11,6 +11,8 @@ Tests:
 from __future__ import annotations
 
 import subprocess
+import pytest
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,7 +20,7 @@ SCRIPT = ROOT / "scripts/verify-all.sh"
 
 
 def _script() -> str:
-    return SCRIPT.read_text()
+    return SCRIPT.read_text(encoding="utf-8")
 
 
 def test_no_failure_swallowing():
@@ -57,6 +59,7 @@ def test_cleanup_trap_present():
     assert "pkill" in s
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="bash trap is POSIX-only")
 def test_deliberate_failure_returns_nonzero():
     """Executed proof: a failing step under `set -euo pipefail` propagates."""
     script = """#!/usr/bin/env bash
