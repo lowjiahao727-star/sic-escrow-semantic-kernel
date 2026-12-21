@@ -23,6 +23,15 @@ import sys
 import time
 import urllib.request
 
+def _anvil_bin() -> str:
+    import shutil
+    found = shutil.which("anvil")
+    if found:
+        return found
+    home_bin = str(pathlib.Path.home() / ".foundry/bin/anvil")
+    return home_bin
+
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SIC_ROOT = pathlib.Path(os.getenv("SIC_REPO", str(ROOT.parent / "sic-escrow")))
 PORT = int(os.getenv("SIC_DEMO_PORT", "18546"))
@@ -143,7 +152,7 @@ def main() -> None:
         print("Run with --execute to drive post/claim/submit/accept entirely through Semantic Kernel.")
         return
     print("SK write-tools demo - EXECUTE (all writes via Semantic Kernel MCP tools)")
-    anvil_bin = str(pathlib.Path.home() / ".foundry/bin/anvil")
+    anvil_bin = _anvil_bin()
     anvil = subprocess.Popen([anvil_bin, "--host", "127.0.0.1", "--port", str(PORT), "--chain-id", "31337", "--silent"],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:

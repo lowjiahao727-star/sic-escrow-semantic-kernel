@@ -20,6 +20,15 @@ import sys
 import time
 import urllib.request
 
+def _anvil_bin() -> str:
+    import shutil
+    found = shutil.which("anvil")
+    if found:
+        return found
+    home_bin = str(pathlib.Path.home() / ".foundry/bin/anvil")
+    return home_bin
+
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from sic_semantic_kernel import SicSemanticKernelPlugin  # noqa: E402
@@ -154,7 +163,7 @@ def main():
     if not args.execute:
         print("Audit demo - DRY RUN (default). Use --execute to run on local Anvil.")
         return
-    a = subprocess.Popen([str(pathlib.Path.home()/".foundry/bin/anvil"), "--host", "127.0.0.1",
+    a = subprocess.Popen([_anvil_bin(), "--host", "127.0.0.1",
                           "--port", str(PORT), "--chain-id", "31337", "--silent"],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:

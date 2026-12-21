@@ -45,7 +45,9 @@ jobs:
         with:
           node-version: "20"
       - name: Install Foundry
-        run: curl -L https://foundry.paradigm.xyz | bash && $HOME/.foundry/bin/foundryup
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.11.0
       - name: Install package + dev deps
         run: python -m pip install -e ".[dev]"
       - name: Full local Anvil E2E + independent audit (no mainnet)
