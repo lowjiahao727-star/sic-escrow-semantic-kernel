@@ -1,0 +1,21 @@
+SIC Semantic Kernel integration demo - EXECUTE
+Chain 31337 (anvil) | USDC 0x5fbdb2315678afecb367f032d93f642f64180aa3 | Escrow 0xe7f1725e7734ce288f8367e1bb143e90bb3f0512
+
+[Semantic Kernel plugin: read-only MCP tools]
+  SK plugin loaded 15/15 SIC tools via MCPStdioPlugin
+    sic_config -> {
+  "chainId": 31337,
+  "usdc": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "escrow": "0xe7f1725E7734CE288F8367e1Bb1
+    PASS sic_post_task blocked in read-only mode
+
+[Two-agent settlement via SIC SDK]
+  POST_TX 0xea9beec48234d0bea02cf0dbd2378aba71d2324609cc797e49361b89ed2da791
+  CLAIM_TX 0x9bfe861238b41e46ea2cce7e771ef1c6a0d2dc1c999b24a5eb148ed637af6d7e
+  SUBMIT_TX 0xf583b92dea2d143a5765bb3eb360b83b618197a13c38ead6651f335f79fd9bef
+  ACCEPT_TX 0x142ab6fa43987f308c68625c21d71aa74b5365d54564aea2abde19bebd1b7dcc
+  DELTA poster -100.000000 worker 99.500000 fee 0.500000 escrow 0.000000
+  STATUS Accepted
+  SETTLE_PASS
+
+Integration demo passed.
