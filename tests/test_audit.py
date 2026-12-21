@@ -98,7 +98,7 @@ def test_float_amount_fails():
 def test_missing_tx_hashes_fail():
     r = audit_settlement(SettlementFacts(**{**facts_100().__dict__, "tx_hashes": (), "receipt_statuses": ()}))
     assert not r.passed
-    assert "tx_hashes_present" in r.failures and "receipt_count_matches_steps" in r.failures
+    assert "tx_hash_count_exact" in r.failures and "receipt_count_exact" in r.failures
 
 
 def test_malformed_tx_hash_fails():
@@ -119,3 +119,59 @@ def test_wrong_worker_payout_fails():
 def test_wrong_poster_spend_fails():
     r = audit_settlement(SettlementFacts(**{**facts_100().__dict__, "poster_after": 9_895_000_000}))
     assert not r.passed and "poster_spent_exact" in r.failures
+
+
+# --- Round-2: malicious/incomplete data must fail closed ---
+def test_expected_steps_bool_rejected():
+    with pytest.raises(TypeError):
+        audit_settlement(SettlementFacts(**{**facts_100().__dict__, "expected_steps": True}))
+
+
+def test_expected_steps_zero_rejected():
+    with pytest.raises(ValueError):
+        audit_settlement(SettlementFacts(**{**facts_100().__dict__, "expected_steps": 0}))
+
+
+def test_three_hashes_for_four_steps_fails():
+    r = audit_settlement(SettlementFacts(**{**facts_100().__dict__,
+        "tx_hashes": ("0x" + "01" * 32,) * 3, "receipt_statuses": (True,) * 4}))
+    assert not r.passed and "tx_hash_count_exact" in r.failures
+
+
+def test_five_hashes_for_four_steps_fails():
+    r = audit_settlement(SettlementFacts(**{**facts_100().__dict__,
+        "tx_hashes": ("0x" + "01" * 32,) * 5, "receipt_statuses": (True,) * 5}))
+    assert not r.passed and "tx_hash_count_exact" in r.failures
+
+
+def test_duplicate_hash_fails():
+    h = "0x" + "01" * 32
+    r = audit_settlement(SettlementFacts(**{**facts_100().__dict__,
+        "tx_hashes": (h, h, h, h), "receipt_statuses": (True,) * 4}))
+    assert not r.passed and "tx_hashes_unique" in r.failures
+
+
+def test_receipt_count_mismatch_fails():
+    r = audit_settlement(SettlementFacts(**{**facts_100().__dict__, "receipt_statuses": (True,) * 3}))
+    assert not r.passed and "receipt_count_exact" in r.failures
+
+
+def test_negative_amount_rejected():
+    with pytest.raises(ValueError, match="negative"):
+        audit_settlement(SettlementFacts(**{**facts_100().__dict__, "treasury_after": -1}))
+
+
+def test_bool_amount_rejected():
+    with pytest.raises(TypeError):
+        audit_settlement(SettlementFacts(**{**facts_100().__dict__, "amount_base": True}))
+
+
+def test_invalid_address_fails():
+    r = audit_settlement(SettlementFacts(**{**facts_100().__dict__, "worker": "0xBAD"}))
+    assert not r.passed and "addresses_valid" in r.failures
+
+
+def test_forged_success_status_with_failed_receipt_fails():
+    # status Accepted + a failed receipt => must still fail.
+    r = audit_settlement(SettlementFacts(**{**facts_100().__dict__, "receipt_statuses": (True, True, False, True)}))
+    assert not r.passed and "all_receipts_success" in r.failures

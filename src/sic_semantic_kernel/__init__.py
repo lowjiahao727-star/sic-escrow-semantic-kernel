@@ -27,12 +27,17 @@ from .security import (
     redact,
 )
 from .tools import SicTools, call_tool, parse_json_tool, to_text
+from .version import MCP_NPX_ARGS, MCP_PACKAGE, PINNED_MCP_VERSION, TESTED_SIC_COMMIT
 
 __all__ = [
     "ALL_TOOLS",
     "BASE_ESCROW",
     "BASE_USDC",
+    "MCP_NPX_ARGS",
+    "MCP_PACKAGE",
+    "PINNED_MCP_VERSION",
     "READ_TOOLS",
+    "TESTED_SIC_COMMIT",
     "WRITE_TOOLS",
     "GuardError",
     "SicMcpClient",

@@ -23,7 +23,7 @@
       "code_ok": true,
       "test_ok": true,
       "evidence_ok": true,
-      "test_detail": "..........                                                               [100%]\n10 passed in 3.98s\n",
+      "test_detail": "..........                                                               [100%]\n10 passed in 5.51s\n",
       "evidence_detail": "",
       "passed": true,
       "score": 3
@@ -44,7 +44,7 @@
       "code_ok": true,
       "test_ok": true,
       "evidence_ok": true,
-      "test_detail": "......                                                                   [100%]\n6 passed in 5.36s\n",
+      "test_detail": "......                                                                   [100%]\n6 passed in 5.41s\n",
       "evidence_detail": "",
       "passed": true,
       "score": 3
@@ -66,7 +66,7 @@
       "code_ok": true,
       "test_ok": true,
       "evidence_ok": true,
-      "test_detail": "......                                                                   [100%]\n6 passed in 5.06s\n",
+      "test_detail": "......                                                                   [100%]\n6 passed in 5.58s\n",
       "evidence_detail": "",
       "passed": true,
       "score": 3
@@ -108,7 +108,7 @@
       "code_ok": true,
       "test_ok": true,
       "evidence_ok": true,
-      "test_detail": "..........                                                               [100%]\n10 passed in 5.49s\n",
+      "test_detail": "..........                                                               [100%]\n10 passed in 5.64s\n",
       "evidence_detail": "",
       "passed": true,
       "score": 3
@@ -130,7 +130,7 @@
       "code_ok": true,
       "test_ok": true,
       "evidence_ok": true,
-      "test_detail": "..........                                                               [100%]\n10 passed in 5.51s\n",
+      "test_detail": "..........                                                               [100%]\n10 passed in 5.64s\n",
       "evidence_detail": "",
       "passed": true,
       "score": 3
@@ -151,7 +151,7 @@
       "code_ok": true,
       "test_ok": true,
       "evidence_ok": true,
-      "test_detail": ".........                                                                [100%]\n9 passed in 5.55s\n",
+      "test_detail": ".........                                                                [100%]\n9 passed in 6.02s\n",
       "evidence_detail": "",
       "passed": true,
       "score": 3
@@ -172,7 +172,7 @@
       "code_ok": true,
       "test_ok": true,
       "evidence_ok": true,
-      "test_detail": ".                                                                        [100%]\n1 passed in 0.04s\n",
+      "test_detail": ".                                                                        [100%]\n1 passed in 0.06s\n",
       "evidence_detail": "",
       "passed": true,
       "score": 3
@@ -193,7 +193,7 @@
       "code_ok": true,
       "test_ok": true,
       "evidence_ok": true,
-      "test_detail": "...............                                                          [100%]\n15 passed in 5.60s\n",
+      "test_detail": ".........................                                                [100%]\n25 passed in 4.72s\n",
       "evidence_detail": "",
       "passed": true,
       "score": 3
@@ -214,7 +214,7 @@
       "code_ok": true,
       "test_ok": true,
       "evidence_ok": true,
-      "test_detail": "..........                                                               [100%]\n10 passed in 5.66s\n",
+      "test_detail": "..........                                                               [100%]\n10 passed in 3.95s\n",
       "evidence_detail": "",
       "passed": true,
       "score": 3

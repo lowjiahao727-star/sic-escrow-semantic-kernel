@@ -10,6 +10,7 @@ audit demo on chain 31337
 | Check | Result |
 | --- | --- |
 | task_id_valid | PASS |
+| addresses_valid | PASS |
 | parties_distinct | PASS |
 | status_accepted | PASS |
 | fee_matches_protocol | PASS |
@@ -17,9 +18,10 @@ audit demo on chain 31337
 | poster_spent_exact | PASS |
 | escrow_drained | PASS |
 | value_conserved | PASS |
-| tx_hashes_present | PASS |
+| tx_hash_count_exact | PASS |
 | tx_hashes_well_formed | PASS |
-| receipt_count_matches_steps | PASS |
+| tx_hashes_unique | PASS |
+| receipt_count_exact | PASS |
 | all_receipts_success | PASS |
 
 - Expected fee: 0.500000 USDC; actual: 0.500000 USDC
@@ -27,7 +29,7 @@ audit demo on chain 31337
 - Overall: **PASS**
 
 Transaction hashes:
-- `0x6cc31162c36e4c03486c05d29964213e249400fd94db8cbe0276faedd1d9b004`
-- `0x04da9231f2b19af3d7b6753c10d5958a3cad04dc07dfd2cafe0d948b4ccacc78`
-- `0x3aa65d3be6d707fd573d1b4774b1aadf5f74c04cc8c2d7a2aa02e813b64e6130`
-- `0x11a4cdd7718dc9897d9134dd82d6813010765856e9ef73c5151f7e409b060084`
+- `0x99a04a5236c62eb309dd7388ed0bdda24e202c2944ff734aea52a3bd5e3fd869`
+- `0xfff3d81b2212a06af4b9253789738f84a9e899b3779120ce34f4ea2e7bbec07c`
+- `0xb3e351dde94a13ba12a55293a7e401fe537e25dbcb377b2bcdb4b8858dcd46c4`
+- `0xb0a112996f00b928f242eeb716666356509a6b58dc66bb9bc1407504fe9da3fe`

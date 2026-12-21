@@ -147,16 +147,30 @@ and distinct-signer isolation. CI runs them on Python 3.11–3.13.
 ## Permission matrix
 
 Authorization is enforced in `security.py` + `roles.py` **before** any MCP call.
-The contract is the final line of defence, not the only one.
+The contract is the final line of defence, not the only one. This table is
+machine-checked against the code by `tests/test_role_matrix_consistency.py`.
 
-| Tool group | Observer | Poster | Worker |
-| --- | --- | --- | --- |
-| read tools (`sic_config`, `sic_quote`, `sic_list_tasks`, `sic_read_task`, `sic_preview_resolve`) | ✅ | ✅ | ✅ |
-| `sic_post_task`, `sic_accept`, `sic_refund`, `sic_cancel`, `sic_assign_worker`, `sic_finalize` | ❌ | ✅ | ❌ |
-| `sic_claim`, `sic_submit` | ❌ | ❌ | ✅ |
-| `sic_dispute` | ❌ | ✅ | ✅ |
-| `sic_resolve` (arbiter-only on-chain) | ❌ | ❌ | ❌ |
-| unknown tools | ❌ | ❌ | ❌ |
+| Tool | Access | Observer | Poster | Worker | Arbiter | Private key | allow_writes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| sic_config | read | ✅ | ✅ | ✅ | ✅ | no | no |
+| sic_quote | read | ✅ | ✅ | ✅ | ✅ | no | no |
+| sic_list_tasks | read | ✅ | ✅ | ✅ | ✅ | no | no |
+| sic_read_task | read | ✅ | ✅ | ✅ | ✅ | no | no |
+| sic_preview_resolve | read | ✅ | ✅ | ✅ | ✅ | no | no |
+| sic_post_task | write | ❌ | ✅ | ❌ | ❌ | yes | yes |
+| sic_assign_worker | write | ❌ | ✅ | ❌ | ❌ | yes | yes |
+| sic_claim | write | ❌ | ❌ | ✅ | ❌ | yes | yes |
+| sic_submit | write | ❌ | ❌ | ✅ | ❌ | yes | yes |
+| sic_accept | write | ❌ | ✅ | ❌ | ❌ | yes | yes |
+| sic_finalize | write | ❌ | ✅ | ❌ | ❌ | yes | yes |
+| sic_dispute | write | ❌ | ✅ | ✅ | ❌ | yes | yes |
+| sic_resolve | write | ❌ | ❌ | ❌ | ✅ | yes | yes |
+| sic_refund | write | ❌ | ✅ | ❌ | ❌ | yes | yes |
+| sic_cancel | write | ❌ | ✅ | ❌ | ❌ | yes | yes |
+| unknown tools | — | ❌ | ❌ | ❌ | ❌ | no | no |
+
+Read tools need no key/allow_writes; every write tool needs its role, a bound
+key, and `allow_writes=True`. `sic_resolve` is arbiter-only on-chain.
 
 ## Supported networks
 
@@ -276,3 +290,21 @@ After `bash scripts/verify-all.sh`, machine-readable evidence is in
 | `anvil not found` | Install Foundry 1.11.0; demos resolve `anvil` via PATH with a home fallback. |
 
 All demo failures exit non-zero. No mainnet transaction is ever sent by this repo.
+
+## Test status (Round 2)
+
+**190 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
+authorization (10), real live MCP schema (9), version pinning (6), role isolation,
+audit malicious-data cases, secret redaction, network matrix, recovery/idempotency,
+and scorecard evidence integrity. Ruff and Mypy are clean. CI runs Python 3.11,
+3.12 and 3.13 plus a full local-Anvil E2E job — all jobs green on the recorded run.
+
+### Upgrading the MCP version
+
+The runtime and the schema test share ONE constant:
+`src/sic_semantic_kernel/version.py::PINNED_MCP_VERSION` (currently `0.1.0`).
+To upgrade: bump that constant, run `python3 -m pytest tests/test_mcp_schema.py -q`
+against the live pinned package, fix any schema drift, update this README, and
+re-run `bash scripts/verify-all.sh`. The subprocess always launches
+`npx -y sic-escrow-mcp@<PINNED_MCP_VERSION>` — no floating "latest" fallback,
+and tool-schema drift fails closed.

@@ -18,7 +18,8 @@ from pathlib import Path
 
 from semantic_kernel.connectors.mcp import MCPStdioPlugin
 
-PINNED_MCP_PACKAGE_VERSION = "0.1.0"
+from .version import MCP_NPX_ARGS
+from .version import PINNED_MCP_VERSION as PINNED_MCP_PACKAGE_VERSION
 
 # Pinned contract derived from the official sdk/src/mcp.ts at SIC commit
 # 834b12def092c0008672f57defca35391e0a1e04. Each field: name -> (type, required).
@@ -159,7 +160,7 @@ async def verify_live_schema(rpc_url: str, escrow: str, usdc: str) -> SchemaVali
     plugin = MCPStdioPlugin(
         name="SIC-Schema-Check",
         command="npx",
-        args=["-y", f"sic-escrow-mcp@{PINNED_MCP_PACKAGE_VERSION}"],
+        args=list(MCP_NPX_ARGS),
         env=env,
     )
     try:

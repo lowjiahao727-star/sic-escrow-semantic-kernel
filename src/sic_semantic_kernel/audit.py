@@ -41,6 +41,7 @@ class SettlementFacts:
     tx_hashes: tuple[str, ...] = ()
     receipt_statuses: tuple[bool, ...] = ()
     expected_steps: int = 4  # post -> claim -> submit -> accept
+    treasury: str = ""  # optional; validated when supplied
 
 
 @dataclass
@@ -58,6 +59,13 @@ def _low(a: str, b: str) -> bool:
     return a.lower() == b.lower()
 
 
+_ADDR_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
+
+
+def _valid_addr(value: str) -> bool:
+    return isinstance(value, str) and bool(_ADDR_RE.match(value))
+
+
 def audit_settlement(facts: SettlementFacts) -> AuditResult:
     """Independently reconcile a settlement. No chain access, no side effects.
 
@@ -73,13 +81,20 @@ def audit_settlement(facts: SettlementFacts) -> AuditResult:
         raise TypeError("fee_bps_snapshot must be an integer")
     if not (0 <= fee_bps <= 99):
         raise ValueError(f"fee bps out of protocol range (0..99): {fee_bps}")
-    # All chain amounts must be integers (no floating-point money).
+    # expected_steps must be a positive integer, not a bool.
+    if not isinstance(facts.expected_steps, int) or isinstance(facts.expected_steps, bool):
+        raise TypeError("expected_steps must be an integer")
+    if facts.expected_steps <= 0:
+        raise ValueError("expected_steps must be positive")
+    # All chain amounts must be non-negative integers (no floating-point money).
     for name in ("amount_base", "poster_before", "poster_after", "worker_before",
                  "worker_after", "treasury_before", "treasury_after",
                  "escrow_before", "escrow_after"):
         v = getattr(facts, name)
         if not isinstance(v, int) or isinstance(v, bool):
             raise TypeError(f"{name} must be an integer base-unit amount, got {type(v).__name__}")
+        if v < 0:
+            raise ValueError(f"{name} must not be negative")
     expected_fee = facts.amount_base * fee_bps // 10_000
     expected_worker_net = facts.amount_base - expected_fee
 
@@ -89,7 +104,15 @@ def audit_settlement(facts: SettlementFacts) -> AuditResult:
 
     checks = {
         "task_id_valid": facts.task_id > 0,
-        "parties_distinct": not _low(facts.poster, facts.worker),
+        "addresses_valid": (
+            _valid_addr(facts.poster) and _valid_addr(facts.worker)
+            and (not facts.treasury or _valid_addr(facts.treasury))
+        ),
+        "parties_distinct": (
+            not _low(facts.poster, facts.worker)
+            and (not facts.treasury or not _low(facts.treasury, facts.poster))
+            and (not facts.treasury or not _low(facts.treasury, facts.worker))
+        ),
         "status_accepted": facts.status_name == "Accepted",
         "fee_matches_protocol": actual_fee == expected_fee,
         "worker_net_matches": actual_worker_net == expected_worker_net,
@@ -102,13 +125,11 @@ def audit_settlement(facts: SettlementFacts) -> AuditResult:
             actual_worker_net + actual_fee == poster_spent
             and facts.escrow_after == 0
         ),
-        "tx_hashes_present": len(facts.tx_hashes) >= facts.expected_steps,
+        "tx_hash_count_exact": len(facts.tx_hashes) == facts.expected_steps,
         "tx_hashes_well_formed": all(_TX_HASH_RE.match(h) for h in facts.tx_hashes),
-        "receipt_count_matches_steps": len(facts.receipt_statuses) >= facts.expected_steps,
-        "all_receipts_success": (
-            len(facts.receipt_statuses) >= facts.expected_steps
-            and all(facts.receipt_statuses[: facts.expected_steps])
-        ),
+        "tx_hashes_unique": len({h.lower() for h in facts.tx_hashes}) == len(facts.tx_hashes),
+        "receipt_count_exact": len(facts.receipt_statuses) == facts.expected_steps,
+        "all_receipts_success": all(facts.receipt_statuses),
     }
     failures = [k for k, v in checks.items() if not v]
     return AuditResult(

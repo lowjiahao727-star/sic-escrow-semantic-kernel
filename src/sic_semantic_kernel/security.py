@@ -132,3 +132,27 @@ def redact(text: str, secrets: tuple[str, ...] = ()) -> str:
             else:
                 result = result.replace("0x" + secret, "[REDACTED]")
     return result
+
+
+def redact_url(url: str) -> str:
+    """Return a log-safe URL: keep host/path, drop userinfo and sensitive query.
+
+    Used in repr() and exception messages so API keys embedded in RPC URLs
+    (e.g. https://user:pass@host/rpc?api_key=xxx) never appear in output.
+    """
+    from urllib.parse import urlparse, urlunparse
+    try:
+        p = urlparse(url)
+    except Exception:
+        return "[redacted-url]"
+    host = p.hostname or ""
+    port = f":{p.port}" if p.port else ""
+    sensitive = {"token", "key", "api_key", "apikey", "secret", "password", "passwd", "auth"}
+    query = []
+    for pair in (p.query or "").split("&"):
+        if not pair:
+            continue
+        name = pair.split("=", 1)[0].lower()
+        query.append(f"{name}=[REDACTED]" if name in sensitive else pair)
+    safe_query = "&".join(query)
+    return urlunparse((p.scheme, f"{host}{port}", p.path, "", safe_query, ""))

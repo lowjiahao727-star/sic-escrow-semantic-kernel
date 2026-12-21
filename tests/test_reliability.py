@@ -76,3 +76,49 @@ def test_attempt_serializable_no_secret():
     a = classify_outcome(error="timeout", tx_hash=HASH, receipt_ok=None, onchain_status="Assigned")
     s = json.dumps(a.to_dict())
     assert HASH in s and "PRIVATE_KEY" not in s and "0xSECRET" not in s
+
+
+# --- Round-2: status-by-hash, explicit UNKNOWN, duplicate-write guards ---
+from sic_semantic_kernel.recovery import (
+    classify_and_decide,
+    status_by_hash,
+    verify_hash,
+)
+
+
+def test_status_by_hash_confirmed():
+    s = status_by_hash("http://x", HASH, receipt_lookup=lambda _u, _h: True)
+    assert s.status == "CONFIRMED" and s.decision == "done"
+
+
+def test_status_by_hash_failed():
+    s = status_by_hash("http://x", HASH, receipt_lookup=lambda _u, _h: False)
+    assert s.status == "FAILED" and s.decision == "reconcile"
+
+
+def test_status_by_hash_unknown_is_not_fake_success():
+    s = status_by_hash("http://x", HASH, receipt_lookup=lambda _u, _h: None)
+    assert s.status == "NEEDS_RECONCILIATION" and s.decision == "reconcile"
+    assert s.tx_hash == HASH  # full hash preserved
+
+
+def test_invalid_hash_rejected():
+    assert not verify_hash("0x123")
+    s = status_by_hash("http://x", "bad", receipt_lookup=lambda _u, _h: True)
+    assert s.status == "INVALID_HASH"
+
+
+def test_classify_and_decide_unknown():
+    d = classify_and_decide(error="timeout", tx_hash=HASH, receipt_ok=None, onchain_status="Assigned")
+    assert d["outcome"] == "uncertain" and d["decision"] == "reconcile"
+
+
+def test_duplicate_post_guard_via_state():
+    # Once a task exists (Open), poster must not post again for the same goal.
+    a = next_action({"statusName": "Open", "poster": "0xP"}, "poster")
+    assert a.tool == "sic_assign_worker"  # not sic_post_task again
+
+
+def test_no_blind_retry_on_uncertain():
+    d = classify_and_decide(error=None, tx_hash=HASH, receipt_ok=None, onchain_status="Submitted")
+    assert d["decision"] == "reconcile" and not d["retry_safe"]

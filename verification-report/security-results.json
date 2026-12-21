@@ -42,15 +42,5 @@
   },
   "unknown_tool_denied": true,
   "mainnet_gate": "urlparse-based + eth_chainId probe",
-  "secret_redaction": "known-secrets only; tx hashes preserved",
-  "observer_write_denied": true,
-  "observer_no_private_key": true,
-  "poster_worker_role_isolation": true,
-  "arbiter_resolve_only": true,
-  "unknown_role_denied": true,
-  "mainnet_write_requires_opt_in": true,
-  "rpc_url_strict_validation": true,
-  "no_secret_in_repr_or_exceptions": true,
-  "public_tx_hash_preserved": true,
-  "evidence": "tests/test_p0_auth.py, test_roles.py, test_net_secrets.py, test_secret_scan.py (all passed)"
+  "secret_redaction": "known-secrets only; tx hashes preserved"
 }

@@ -153,6 +153,7 @@ async def run(usdc: str, escrow: str) -> dict:
             tx_hashes=hashes,
             receipt_statuses=receipt_statuses,
             expected_steps=4,
+            treasury=TREASURY,
         )
         result = audit_settlement(facts)
         # add receipt check into result report

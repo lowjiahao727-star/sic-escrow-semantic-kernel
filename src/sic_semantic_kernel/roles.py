@@ -103,3 +103,22 @@ def assert_role_key_binding(role: str, tool: str, *, allow_writes: bool,
         if not has_key:
             raise RoleKeyBindingError(f"Write tool '{tool}' requires a bound signing key for '{role}'")
     authorize(role, tool)
+
+# tool name -> typed wrapper method name (single source of truth for docs/tests)
+ALL_TOOLS_MAPPING: dict[str, str] = {
+    "sic_config": "config",
+    "sic_quote": "quote",
+    "sic_list_tasks": "list_tasks",
+    "sic_read_task": "read_task",
+    "sic_preview_resolve": "preview_resolve",
+    "sic_post_task": "post_task",
+    "sic_assign_worker": "assign_worker",
+    "sic_claim": "claim",
+    "sic_submit": "submit",
+    "sic_accept": "accept",
+    "sic_finalize": "finalize",
+    "sic_dispute": "dispute",
+    "sic_resolve": "resolve",
+    "sic_refund": "refund",
+    "sic_cancel": "cancel",
+}

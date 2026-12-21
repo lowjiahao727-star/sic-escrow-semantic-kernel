@@ -8,7 +8,8 @@ from semantic_kernel import Kernel
 from semantic_kernel.connectors.mcp import MCPStdioPlugin
 
 from .network import NetworkConfig, NetworkInfo
-from .security import assert_rpc_allowed, build_env
+from .security import assert_rpc_allowed, build_env, redact_url
+from .version import MCP_NPX_ARGS
 
 BASE_ESCROW = "0x6a156bb17046cb941b79ac7691b242163f98a472"
 BASE_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
@@ -26,6 +27,13 @@ class SicMcpClient:
     role: str = "observer"
     kernel: Kernel = field(default_factory=Kernel)
     _mcp: MCPStdioPlugin | None = field(default=None, init=False, repr=False)
+
+    def __repr__(self) -> str:
+        # rpc_url may embed an API key; never show the raw URL.
+        return (f"SicMcpClient(rpc_url={redact_url(self.rpc_url)!r}, "
+                f"escrow={self.escrow!r}, usdc={self.usdc!r}, "
+                f"role={self.role!r}, allow_writes={self.allow_writes!r}, "
+                f"private_key=<redacted>)")
 
     def __post_init__(self) -> None:
         # Cheap, offline checks at construction. The real eth_chainId probe is
@@ -49,14 +57,16 @@ class SicMcpClient:
         self._validate_network()
         self._mcp = MCPStdioPlugin(
             name="SIC",
+            load_tools=True,    # SK requires this to dispatch by tool name
             command="npx",
-            args=["-y", "sic-escrow-mcp"],
+            args=list(MCP_NPX_ARGS),
             env=build_env(
                 self.rpc_url, self.escrow, self.usdc,
                 allow_writes=self.allow_writes, private_key=self.private_key,
                 role=self.role,
             ),
-            kernel=self.kernel,
+            # No kernel=self: raw MCP tools must not be registered on the
+            # Kernel that we later hand to an agent via register_with_kernel().
         )
         await self._mcp.connect()
 
@@ -73,11 +83,13 @@ class SicMcpClient:
         return self._mcp
 
     def register_with_kernel(self) -> Kernel:
-        """Expose the loaded SIC MCP tools to a Semantic Kernel agent.
+        """Register ONLY protected SIC wrappers on a Kernel for agents.
 
-        MCPStdioPlugin loads each SIC tool as a function on the plugin object;
-        this returns the Kernel they were loaded into, so an SK agent can use
-        them as its tool set.
+        Raw MCP tools are never registered (load_tools=False). Every function
+        routes through SicTools.call() with role/key authorization, plus an
+        invocation filter as defence in depth.
         """
         self._mcp_checked()  # asserts connected
-        return self.kernel
+        from .kernel_guard import ProtectedKernelTools
+        from .tools import SicTools
+        return ProtectedKernelTools(self, SicTools(self), self.kernel).register()

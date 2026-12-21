@@ -1,0 +1,26 @@
+{
+  "modules": [
+    "orchestration.py",
+    "recovery.py",
+    "onchain.py"
+  ],
+  "outcomes": [
+    "submit_failed",
+    "confirm_failed",
+    "execution_failed",
+    "uncertain",
+    "confirmed"
+  ],
+  "explicit_unknown_status": "NEEDS_RECONCILIATION",
+  "hash_preserved_full": true,
+  "hash_query_by_receipt": true,
+  "no_blind_retry": true,
+  "duplicate_write_guards": [
+    "post",
+    "claim",
+    "submit",
+    "accept"
+  ],
+  "tests": "tests/test_reliability.py (17 passed)",
+  "all_passed": true
+}

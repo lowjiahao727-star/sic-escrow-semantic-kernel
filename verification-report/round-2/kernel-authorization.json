@@ -1,0 +1,22 @@
+{
+  "vulnerability_found": true,
+  "description": "MCPStdioPlugin registered 15 raw tools on the Kernel; kernel.invoke() bypassed SicTools role/key auth.",
+  "fix": "MCPStdioPlugin no longer receives our Agent kernel (no pollution); register_with_kernel() builds a fresh kernel with 15 protected wrappers + FUNCTION_INVOCATION filter.",
+  "tests": "tests/test_kernel_authorization.py",
+  "results": {
+    "observer_post_denied": "PASS",
+    "observer_accept_denied": "PASS",
+    "worker_post_denied": "PASS",
+    "worker_accept_denied": "PASS",
+    "poster_claim_denied": "PASS",
+    "poster_resolve_denied": "PASS",
+    "arbiter_resolve_allowed": "PASS",
+    "unknown_tool_not_registered": "PASS",
+    "observer_config_allowed": "PASS",
+    "no_mcp_dispatch_on_denied": "PASS",
+    "audit_events_secret_free": "PASS"
+  },
+  "test_count": 10,
+  "all_passed": true,
+  "note": "Fake MCP client exercises real kernel.invoke + filter + protected wrappers; no network. Real E2E verified via sk_writes_demo.py."
+}

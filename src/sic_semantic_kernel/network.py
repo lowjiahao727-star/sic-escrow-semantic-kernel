@@ -22,7 +22,7 @@ import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from .security import GuardError, is_local_rpc, rpc_host
+from .security import GuardError, is_local_rpc, redact_url, rpc_host
 
 CHAIN_LOCAL = 31337
 CHAIN_LOCAL_LEGACY = 1337
@@ -61,7 +61,7 @@ def writes_opted_in() -> bool:
 def probe_chain_id(rpc_url: str, timeout: float = 10.0) -> int:
     """Call eth_chainId over JSON-RPC. Raises NetworkConfigError on any failure."""
     if not rpc_host(rpc_url):
-        raise NetworkConfigError(f"Malformed RPC URL: {rpc_url!r}")
+        raise NetworkConfigError(f"Malformed RPC URL: {redact_url(rpc_url)!r}")
     try:
         req = urllib.request.Request(
             rpc_url,
@@ -73,7 +73,7 @@ def probe_chain_id(rpc_url: str, timeout: float = 10.0) -> int:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             body = json.loads(resp.read())
     except Exception as exc:
-        raise NetworkConfigError(f"Could not reach RPC {rpc_url!r}: {type(exc).__name__}") from None
+        raise NetworkConfigError(f"Could not reach RPC {redact_url(rpc_url)!r}: {type(exc).__name__}") from None
     raw = body.get("result")
     if not isinstance(raw, str) or not raw.startswith("0x"):
         raise NetworkConfigError(f"RPC did not return a chain id: {str(body)[:120]}")
@@ -116,7 +116,7 @@ class NetworkConfig:
         host = rpc_host(self.rpc_url)
         if not host or parsed.scheme not in {"http", "https"} or not parsed.netloc:
             raise NetworkConfigError(
-                f"Malformed RPC URL: only http(s) with a host are allowed, got {self.rpc_url!r}"
+                f"Malformed RPC URL: only http(s) with a host are allowed, got {redact_url(self.rpc_url)!r}"
             )
 
         # A non-local URL needs the mainnet opt-in before we even probe it, so a

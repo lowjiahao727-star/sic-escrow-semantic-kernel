@@ -83,6 +83,7 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
     )
     secrets = (client.private_key,) if client.private_key else ()
     try:
+        # Dispatch by the tool function loaded on the MCP plugin (after auth).
         raw = to_text(await getattr(client._mcp_checked(), tool)(**kwargs), secrets=secrets)
     except Exception as exc:
         return ToolResult(tool=tool, raw="", error=f"{type(exc).__name__}: {str(exc)[:200]}")
