@@ -122,3 +122,15 @@ def test_duplicate_post_guard_via_state():
 def test_no_blind_retry_on_uncertain():
     d = classify_and_decide(error=None, tx_hash=HASH, receipt_ok=None, onchain_status="Submitted")
     assert d["decision"] == "reconcile" and not d["retry_safe"]
+
+
+def test_no_information_is_never_retry_safe():
+    from sic_semantic_kernel.orchestration import classify_outcome, retry_decision
+    a = classify_outcome(error=None, tx_hash=None, receipt_ok=None, onchain_status=None)
+    assert a.outcome == "uncertain" and not a.retry_safe and retry_decision(a) == "reconcile"
+
+
+def test_receipt_confirmed_but_task_open_is_disagreement():
+    from sic_semantic_kernel.orchestration import classify_outcome, retry_decision
+    a = classify_outcome(error=None, tx_hash=HASH, receipt_ok=True, onchain_status="Open")
+    assert a.outcome == "uncertain" and retry_decision(a) == "reconcile"

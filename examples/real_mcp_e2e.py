@@ -6,7 +6,8 @@ Starts a local Anvil, deploys SIC via the official flow, then launches the REAL
   1. performs JSON-RPC initialize,
   2. tools/list (15 tools),
   3. tools/call for the full poster/worker lifecycle (post→claim→submit→accept),
-  4. records RAW JSON-RPC request/response frames from the stdio transport,
+  4. records TRUE wire-level JSON-RPC frames at the stdio transport boundary
+     (raw bytes before SDK parsing) plus SDK-level decoded objects separately,
   5. records every tx hash and verifies on-chain balances with read-only RPC.
 
 Modes: LOCAL REAL MCP (default). MAINNET is never contacted. No real keys.
@@ -29,7 +30,7 @@ from typing import Any
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from mcp import ClientSession, StdioServerParameters  # noqa: E402
-from mcp.client.stdio import stdio_client  # noqa: E402
+from sic_semantic_kernel.wire_capture import WireCapture, capturing_stdio_client, validate_wire_capture  # noqa: E402
 
 from sic_semantic_kernel.onchain import chain_id, usdc_balance, receipt_status  # noqa: E402
 from sic_semantic_kernel.version import PINNED_MCP_VERSION, MCP_NPX_ARGS  # noqa: E402
@@ -92,9 +93,11 @@ def _rpc(method: str, params: list) -> Any:
 
 @dataclass
 class RawCapture:
+    """SDK-level decoded objects (NOT wire frames). Kept for backwards compat."""
     frames: list[dict] = field(default_factory=list)
 
     def record(self, direction: str, obj: Any):
+        """Record SDK-level decoded objects (not raw wire bytes)."""
         try:
             text = obj.decode() if isinstance(obj, bytes) else str(obj)
             parsed = json.loads(text)
@@ -103,9 +106,10 @@ class RawCapture:
         self.frames.append({"direction": direction, "ts": time.time(), "message": parsed})
 
 
-async def run_lifecycle(usdc: str, escrow: str, capture: RawCapture) -> dict:
+async def run_lifecycle(usdc: str, escrow: str, capture: RawCapture, wire: WireCapture) -> dict:
     """Run the full lifecycle through the REAL MCP server over stdio."""
-    results: dict[str, Any] = {"steps": [], "tx_hashes": [], "raw_frames": capture.frames}
+    results: dict[str, Any] = {"steps": [], "tx_hashes": [],
+                               "decoded_objects": capture.frames}
     env = {
         "SIC_RPC_URL": RPC, "SIC_ESCROW_ADDRESS": escrow, "SIC_USDC_ADDRESS": usdc,
         "SIC_MCP_ALLOW_WRITES": "true", "SIC_MCP_MAX_TASK_USDC": "10",
@@ -115,7 +119,7 @@ async def run_lifecycle(usdc: str, escrow: str, capture: RawCapture) -> dict:
         env2 = {**env, "SIC_PRIVATE_KEY": key}
         params = StdioServerParameters(command="npx", args=list(MCP_NPX_ARGS), env=env2)
         out = []
-        async with stdio_client(params) as (read, write):
+        async with capturing_stdio_client(params, wire) as (read, write):
             async with ClientSession(read, write) as session:
                 init = await session.initialize()
                 capture.record(f"{label}:initialize-response", init)
@@ -167,8 +171,11 @@ async def run_lifecycle(usdc: str, escrow: str, capture: RawCapture) -> dict:
     results["receipts"] = {h: receipt_status(RPC, h) for h in hashes}
     results["task_id"] = task_id
     results["status"] = accepted.get("status")
+    results["wire_validation"] = validate_wire_capture(wire.dump())
     results["checks"] = {
         "initialize_and_list_tools": len(results.get("tool_names", [])) == 15,
+        "wire_capture_valid": all(results["wire_validation"][k] for k in
+            ("initialize_present","tools_list_present","tools_call_present","both_directions","jsonrpc_ids_present")),
         "four_tx_recorded": len(hashes) == 4,
         "all_receipts_success": all(results["receipts"].values()),
         "status_accepted": accepted.get("status") == "Accepted",
@@ -192,7 +199,13 @@ def main() -> int:
         usdc, escrow = deploy()
         print(f"REAL MCP stdio E2E | chain {chain_id(RPC)} | usdc {usdc} | escrow {escrow}")
         capture = RawCapture()
-        data = asyncio.run(run_lifecycle(usdc, escrow, capture))
+        wire = WireCapture()
+        data = asyncio.run(run_lifecycle(usdc, escrow, capture, wire))
+        data["wire_frames"] = wire.dump()
+        data["evidence_layers"] = {
+            "wire_frames": "TRUE stdio wire bytes (pre-parse / pre-send), with jsonrpc id/method",
+            "decoded_objects": "SDK-level decoded objects (not wire evidence)",
+        }
         data["mode"] = "LOCAL REAL MCP (npx sic-escrow-mcp@%s over stdio)" % PINNED_MCP_VERSION
         data["mcp_args"] = MCP_NPX_ARGS
         data["network"] = "local-anvil-31337 (no mainnet)"

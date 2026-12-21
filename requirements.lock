@@ -1,0 +1,11 @@
+# Exact versions verified on 2026-12-22 (Python 3.12.15)
+semantic-kernel==1.48.0
+mcp==1.30.0
+pydantic==2.13.5
+pytest==9.2.0
+pytest-asyncio==1.5.0
+ruff==0.17.8
+mypy==2.5.0
+# sic-escrow-mcp pinned in src/sic_semantic_kernel/version.py (0.1.0)
+# SIC upstream commit 834b12def092c0008672f57defca35391e0a1e04
+# Node v24.22.1, Foundry 1.11.0 (see REPRODUCE.md)

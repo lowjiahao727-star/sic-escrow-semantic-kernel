@@ -55,14 +55,14 @@ class Event:
         d = asdict(self)
         return {
             "timestamp": d["timestamp"],
-            "agent_id": redact(d["agent_id"]),
-            "task_id": redact(d["task_id"]),
-            "operation": d["operation"],
-            "authorization_result": d["authorization_result"],
+            "agent_id": _redact_free_text(d["agent_id"]),
+            "task_id": _redact_free_text(d["task_id"]),
+            "operation": _redact_free_text(d["operation"]),
+            "authorization_result": _redact_free_text(d["authorization_result"]),
             "mcp_call_count": d["mcp_call_count"],
-            "transaction_hash": d["transaction_hash"],
-            "receipt_status": d["receipt_status"],
-            "error_code": d["error_code"],
+            "transaction_hash": d["transaction_hash"],  # public hash, preserve
+            "receipt_status": _redact_free_text(d["receipt_status"]),
+            "error_code": _redact_free_text(d["error_code"]),
             "detail": _redact_free_text(d["detail"]),
         }
 
@@ -80,14 +80,22 @@ class SecretRedactingFilter(logging.Filter):
 class JsonEventLogger:
     """Append-only structured event sink with an in-memory list for evidence."""
 
-    def __init__(self) -> None:
+    def __init__(self, known_secrets: tuple[str, ...] = ()) -> None:
         self.events: list[dict[str, Any]] = []
+        self.known_secrets = tuple(known_secrets)
         self.logger = logging.getLogger("sic_semantic_kernel.observability")
         self.logger.addFilter(SecretRedactingFilter())
 
     def emit(self, **kwargs: Any) -> dict[str, Any]:
         ev = Event(**kwargs)
         d = ev.to_dict()
+        # Final pass: redact any explicitly registered secret (e.g. a rotated
+        # key not present in env) across every string field.
+        for secret in self.known_secrets:
+            if secret and len(secret) >= 8:
+                for k, v in list(d.items()):
+                    if isinstance(v, str) and k != "transaction_hash":
+                        d[k] = v.replace(secret, "[REDACTED]")
         self.events.append(d)
         self.logger.info(json.dumps(d, ensure_ascii=False))
         return d

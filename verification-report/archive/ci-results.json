@@ -16,5 +16,7 @@
     "real MCP schema (pinned 0.1.0)",
     "scorecard",
     "local Anvil E2E + audit"
-  ]
+  ],
+  "historical": true,
+  "note": "Historical run from an earlier commit; not used as current evidence. See deep-audit/ci-coverage-audit.json."
 }

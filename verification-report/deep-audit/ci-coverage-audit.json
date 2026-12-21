@@ -1,0 +1,6 @@
+{
+  "before": "CI ran verify-all.sh + unit; full Showcase NOT executed",
+  "after": "e2e job runs scripts/showcase.sh (9 stages) + verify-all.sh; uploads ultimate/ JSON",
+  "matrix": "3 OS x 3 Python (Ubuntu/macOS/Windows 3.11/3.12/3.13)",
+  "status": "FIXED_PENDING_CI"
+}

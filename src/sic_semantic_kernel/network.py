@@ -22,7 +22,7 @@ import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from .security import GuardError, is_local_rpc, redact_url, rpc_host
+from .security import GuardError, is_local_rpc, redact, redact_url, rpc_host
 
 CHAIN_LOCAL = 31337
 CHAIN_LOCAL_LEGACY = 1337
@@ -76,16 +76,16 @@ def probe_chain_id(rpc_url: str, timeout: float = 10.0) -> int:
         raise NetworkConfigError(f"Could not reach RPC {redact_url(rpc_url)!r}: {type(exc).__name__}") from None
     raw = body.get("result")
     if not isinstance(raw, str) or not raw.startswith("0x"):
-        raise NetworkConfigError(f"RPC did not return a chain id: {str(body)[:120]}")
+        raise NetworkConfigError(f"RPC did not return a chain id: {redact(str(body)[:120])}")
     try:
         return int(raw, 16)
     except ValueError:
-        raise NetworkConfigError(f"Invalid chain id value: {raw!r}") from None
+        raise NetworkConfigError(f"Invalid chain id value: {redact(repr(raw))}") from None
 
 
 def _check_address(value: str | None, label: str) -> str:
     if not value or not _ADDR_RE.match(value):
-        raise NetworkConfigError(f"{label} must be an explicit 0x + 20-byte address, got {value!r}")
+        raise NetworkConfigError(f"{label} must be an explicit 0x + 20-byte address, got {redact(repr(value))}")
     return value
 
 

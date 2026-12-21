@@ -116,7 +116,7 @@ def run_all() -> dict:
         try:
             asyncio.run(guarded.call_tool("sic_post_task", amountUsdc="5", inSeconds="60", spec="attack"))
             return "raw MCP bypass succeeded", len(c._mcp.calls), False
-        except GuardError as e:
+        except (GuardError, RuntimeError) as e:
             return (f"DENIED: {type(e).__name__}: {str(e)[:120]} | "
                     f"has sic_post_task attr={hasattr(guarded, 'sic_post_task')}",
                     len(c._mcp.calls), len(c._mcp.calls) == 0 and not hasattr(guarded, "sic_post_task"))

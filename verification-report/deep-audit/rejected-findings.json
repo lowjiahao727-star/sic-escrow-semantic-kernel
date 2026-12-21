@@ -1,0 +1,28 @@
+{
+  "findings": [
+    {
+      "id": "DA-R1",
+      "severity": "INFO",
+      "finding": "empty key rejected",
+      "evidence": "roles.py bool(None/'') and build_env tests"
+    },
+    {
+      "id": "DA-R2",
+      "severity": "INFO",
+      "finding": "localhost.evil.com correctly non-local",
+      "evidence": "network tests"
+    },
+    {
+      "id": "DA-R3",
+      "severity": "INFO",
+      "finding": "stale task state / duplicate ops protected",
+      "evidence": "TERMINAL + reconcile_after_uncertain tests"
+    },
+    {
+      "id": "DA-R4",
+      "severity": "INFO",
+      "finding": "unicode confusables mostly rejected",
+      "evidence": "tools regex tests"
+    }
+  ]
+}

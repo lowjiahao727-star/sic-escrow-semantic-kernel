@@ -150,15 +150,24 @@ def classify_outcome(
     if error and not tx_hash:
         outcome = TxOutcome.SUBMIT_FAILED
         detail = error[:200]
-    elif tx_hash and receipt_ok is True:
+    elif tx_hash and receipt_ok is True and onchain_status in ("Accepted", "Finalized", None):
+        # D2: receipt 0x1 but task state still Open/Assigned/Submitted is a
+        # contradiction -> reconcile, never report CONFIRMED.
         outcome = TxOutcome.CONFIRMED
         detail = "receipt status 0x1"
     elif tx_hash and receipt_ok is False:
         outcome = TxOutcome.CONFIRM_FAILED
         detail = "transaction reverted or receipt failed"
+    elif tx_hash and receipt_ok is True and onchain_status not in ("Accepted", "Finalized", None):
+        outcome = TxOutcome.UNCERTAIN
+        detail = f"RPC disagreement: receipt 0x1 but task status {onchain_status}"
     elif tx_hash and receipt_ok is None:
         outcome = TxOutcome.UNCERTAIN
         detail = "broadcast result lost; reconcile by tx hash"
+    elif not error and not tx_hash and receipt_ok is None:
+        # D1: no information at all must NEVER be treated as retry-safe.
+        outcome = TxOutcome.UNCERTAIN
+        detail = "no error, no tx hash, no receipt: unknown result, do not retry"
     else:
         outcome = TxOutcome.SUBMIT_FAILED
         detail = error or "no transaction and no error"

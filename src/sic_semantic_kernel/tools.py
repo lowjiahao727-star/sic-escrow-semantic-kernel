@@ -96,12 +96,14 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
 
 
 # ---- validation helpers (fail before any MCP call) ----
-_TASK_ID = re.compile(r"^[1-9]\d*$")
-_ADDR = re.compile(r"^0x[a-fA-F0-9]{40}$")
+_TASK_ID = re.compile(r"^[1-9]\d*\Z")
+_ADDR = re.compile(r"^0x[a-fA-F0-9]{40}\Z")
 
 
 def _task_id(value: int | str) -> str:
     s = str(value)
+    if len(s) > 64:
+        raise ValueError("taskId too long")
     if not _TASK_ID.match(s):
         raise ValueError(f"taskId must be a positive integer string, got {value!r}")
     return s
@@ -116,12 +118,24 @@ def _address(value: str, label: str = "address") -> str:
 def _amount_kwargs(amount: str | None, amount_usdc: str | None) -> dict[str, str]:
     if (amount is None) == (amount_usdc is None):
         raise ValueError("pass exactly one of amount (base units) or amountUsdc (decimal)")
+    for v in (amount, amount_usdc):
+        if v is not None:
+            if not isinstance(v, str) or not v.isdigit():
+                raise ValueError("amount must be a positive decimal string")
+            if len(v) > 18:
+                raise ValueError("amount too large")
     return {"amount": amount} if amount is not None else {"amountUsdc": amount_usdc}  # type: ignore[dict-item]
 
 
 def _deadline_kwargs(deadline: str | None, in_seconds: str | None) -> dict[str, str]:
     if (deadline is None) == (in_seconds is None):
         raise ValueError("pass exactly one of deadline (unix seconds) or inSeconds")
+    for v in (deadline, in_seconds):
+        if v is not None:
+            if not isinstance(v, str) or not v.isdigit():
+                raise ValueError("deadline/inSeconds must be a positive integer string")
+            if len(v) > 15:
+                raise ValueError("deadline too large")
     return {"deadline": deadline} if deadline is not None else {"inSeconds": in_seconds}  # type: ignore[dict-item]
 
 
@@ -132,10 +146,14 @@ def _nonempty(value: str, label: str) -> str:
 
 
 def _bps(value: int | str, label: str, *, as_string: bool) -> str | int:
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        raise TypeError(f"{label} must be an integer 0..10000, got {type(value).__name__}")
+    if isinstance(value, str) and not value.isdigit():
+        raise ValueError(f"{label} must be a non-negative integer string")
     try:
         n = int(value)
     except (TypeError, ValueError):
-        raise ValueError(f"{label} must be an integer 0..10000, got {value!r}")
+        raise ValueError(f"{label} must be an integer 0..10000")
     if not 0 <= n <= 10_000:
         raise ValueError(f"{label} must be 0..10000, got {n}")
     return str(n) if as_string else n

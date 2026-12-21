@@ -155,4 +155,14 @@ def redact_url(url: str) -> str:
         name = pair.split("=", 1)[0].lower()
         query.append(f"{name}=[REDACTED]" if name in sensitive else pair)
     safe_query = "&".join(query)
-    return urlunparse((p.scheme, f"{host}{port}", p.path, "", safe_query, ""))
+    # Path-based credentials: e.g. https://rpc.example/v3/FAKE_API_KEY_VALUE.
+    # Redact long high-entropy-looking path segments after a version marker,
+    # and any segment matching a known secret exactly.
+    import re as _re
+    path = _re.sub(r"(/v\d+/)([A-Za-z0-9_\-]{16,})", r"\1[REDACTED]", p.path)
+    for name in ("SIC_PRIVATE_KEY", "PRIVATE_KEY"):
+        val = os.getenv(name, "").strip()
+        if val and len(val) >= 8:
+            path = path.replace(val, "[REDACTED]")
+            path = path.replace(val.removeprefix("0x"), "[REDACTED]")
+    return urlunparse((p.scheme, f"{host}{port}", path, "", safe_query, ""))

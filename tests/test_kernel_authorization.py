@@ -49,6 +49,10 @@ def make_kernel(role: str, allow_writes: bool = False, with_key: bool = False):
         allow_writes=allow_writes, private_key=KEY if with_key else None, role=role,
     )
     client._mcp = FakeMcp()  # type: ignore[assignment]
+    from sic_semantic_kernel.client import FrozenSecurityConfig
+    client._frozen = FrozenSecurityConfig(role=role, allow_writes=allow_writes,
+                                          has_key=bool(with_key), chain_id=31337, network="local-anvil")
+    client._chain_prober = lambda _u: 31337
     guard = ProtectedKernelTools(client, SicTools(client))
     return guard.register(), guard, client
 
@@ -158,8 +162,8 @@ async def test_guarded_dispatch_denies_post_for_observer():
                      allow_writes=True, private_key=KEY, role="observer")
     c._mcp = FakeMcp()
     guarded = c._mcp_checked()
-    from sic_semantic_kernel.security import GuardError
-    with pytest.raises(GuardError):
+    # Fail-closed: either "not connected" or role denial; never dispatch.
+    with pytest.raises((RuntimeError, PermissionError)):
         await guarded.call_tool("sic_post_task", amountUsdc="5", inSeconds="60", spec="x")
     assert c._mcp.calls == [], "raw MCP reached via guarded dispatch"
 

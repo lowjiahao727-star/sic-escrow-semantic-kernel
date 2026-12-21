@@ -10,11 +10,11 @@ readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
 dependencies = [
-    "semantic-kernel>=1.48",
+    "semantic-kernel==1.48.0",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "pytest-asyncio>=1.0", "ruff>=0.6", "mypy>=1.10"]
+dev = ["pytest==9.2.0", "pytest-asyncio==1.5.0", "ruff==0.17.8", "mypy==2.5.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

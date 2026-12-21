@@ -2,17 +2,53 @@
 
 from __future__ import annotations
 
+import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from semantic_kernel import Kernel
 from semantic_kernel.connectors.mcp import MCPStdioPlugin
 
-from .network import NetworkConfig, NetworkInfo
+from .network import NetworkConfig, NetworkInfo, probe_chain_id
 from .security import assert_rpc_allowed, build_env, redact_url
 from .version import MCP_NPX_ARGS
 
 BASE_ESCROW = "0x6a156bb17046cb941b79ac7691b242163f98a472"
 BASE_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+
+
+class _RedactingErrLog:
+    """Stderr wrapper: redact secrets from MCP subprocess stderr before it
+    reaches our stderr/CI artifacts."""
+    def __init__(self, stream=None, secrets: tuple[str, ...] = ()):
+        self.stream = stream or sys.stderr
+        self.secrets = secrets
+
+    def write(self, text: str):
+        from .security import redact
+        safe = redact(text, secrets=self.secrets)
+        if "http://" in safe or "https://" in safe:
+            import re
+
+            from .security import redact_url
+            safe = re.sub(r"https?://\S+", lambda m: redact_url(m.group(0)), safe)
+        return self.stream.write(safe)
+
+    def flush(self):
+        return self.stream.flush()
+
+    def isatty(self):
+        return False
+
+
+@dataclass(frozen=True)
+class FrozenSecurityConfig:
+    """Immutable security config captured at connect time (PHASE 2 A1/A4/C4)."""
+    role: str
+    allow_writes: bool
+    has_key: bool
+    chain_id: int
+    network: str
 
 
 @dataclass
@@ -27,6 +63,8 @@ class SicMcpClient:
     role: str = "observer"
     kernel: Kernel = field(default_factory=Kernel)
     _mcp: MCPStdioPlugin | None = field(default=None, init=False, repr=False)
+    _frozen: FrozenSecurityConfig | None = field(default=None, init=False, repr=False)
+    _chain_prober: Callable[[str], int] = field(default=probe_chain_id, init=False, repr=False)
 
     def __repr__(self) -> str:
         # rpc_url may embed an API key; never show the raw URL.
@@ -55,6 +93,14 @@ class SicMcpClient:
 
     async def connect(self) -> None:
         self._validate_network()
+        assert self.network is not None
+        # Freeze the security config at connect time. Later mutations of the
+        # public fields must NOT change authorization (PHASE 2 A1/A4).
+        self._frozen = FrozenSecurityConfig(
+            role=self.role, allow_writes=self.allow_writes,
+            has_key=bool(self.private_key),
+            chain_id=self.network.chain_id, network=self.network.network,
+        )
         self._mcp = MCPStdioPlugin(
             name="SIC",
             load_tools=True,    # SK requires this to dispatch by tool name
@@ -65,6 +111,7 @@ class SicMcpClient:
                 allow_writes=self.allow_writes, private_key=self.private_key,
                 role=self.role,
             ),
+            errlog=_RedactingErrLog(secrets=(self.private_key,) if self.private_key else ()),
             # No kernel=self: raw MCP tools must not be registered on the
             # Kernel that we later hand to an agent via register_with_kernel().
         )
@@ -88,12 +135,18 @@ class SicMcpClient:
         client = self
         class _GuardedDispatch:
             async def call_tool(self, tool_name: str, **kwargs):
-                from .roles import assert_role_key_binding
+                from .roles import WRITE_TOOLS, assert_role_key_binding
+                cfg = client._frozen
+                if cfg is None:
+                    raise RuntimeError("not connected")
                 assert_role_key_binding(
-                    client.role, tool_name,
-                    allow_writes=client.allow_writes,
-                    has_key=bool(client.private_key),
+                    cfg.role, tool_name,
+                    allow_writes=cfg.allow_writes, has_key=cfg.has_key,
                 )
+                # PHASE 2 C4: re-probe chain before every write; a changed chain
+                # invalidates the original authorization.
+                if tool_name in WRITE_TOOLS and client._chain_prober(client.rpc_url) != cfg.chain_id:
+                    raise RuntimeError("chain changed after connection; refusing write")
                 return await client._mcp.call_tool(tool_name, **kwargs)
         return _GuardedDispatch()
 

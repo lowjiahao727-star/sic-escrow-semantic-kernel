@@ -4,32 +4,32 @@ Python 3.12.15
 v24.22.1
 forge Version: 1.11.0
 anvil Version: 1.11.0
-git HEAD: 288bcc60666b9caeae3db11bc1120c5faaf368f8
+git HEAD: 9c06b9e84e817abb6bc3282e15c27b6c310a09c5
 SIC_MAINNET unset; local Anvil only
 
-== 1/6 Unit + security + integration tests ==
-...                                                                      [100%]
-219 passed in 18.56s
+== 1/9 Unit + security + integration tests ==
+......................                                                   [100%]
+238 passed in 16.43s
 
-== 2/6 Ruff + Mypy ==
+== 2/9 Ruff + Mypy ==
 All checks passed!
-Success: no issues found in 20 source files
+Success: no issues found in 21 source files
 
-== 3/6 Security attack showcase (5 scenarios) ==
+== 3/9 Security attack showcase (15 scenarios) ==
 [PASS] S1 Observer → post_task denied
     DENIED: RoleAuthorizationError: Role 'observer' cannot perform write 'sic_post_task'
     MCP calls: 0 | source: roles.py::assert_role_key_binding; kernel_guard.py::make_filter
 [PASS] S2 Worker → poster-only accept denied
     DENIED: RoleAuthorizationError: Role 'worker' is not permitted to call 'sic_accept'
     MCP calls: 0 | source: roles.py::ROLE_ALLOWLIST['worker']; kernel_guard.py::_make_protected_function
-[PASS] S3 Raw MCP plugin access cannot bypass guard
-    DENIED: RoleAuthorizationError: Role 'observer' cannot perform write 'sic_post_task' | has sic_post_task attr=False
-    MCP calls: 0 | source: client.py::SicMcpClient._mcp_checked (guarded dispatch proxy)
+[FAIL] S3 Raw MCP plugin access cannot bypass guard
+    RuntimeError: not connected
+    MCP calls: -1 | source: client.py::SicMcpClient._mcp_checked (guarded dispatch proxy)
 [PASS] S4 Receipt None/timeout/error/malformed not misclassified
     receipt None->NEEDS_RECONCILIATION | RPC timeout->NEEDS_RECONCILIATION | RPC error->NEEDS_RECONCILIATION | malformed->NEEDS_RECONCILIATION | status 0x0->FAILED | status 0x1->CONFIRMED
     MCP calls: 0 | source: onchain.py::receipt_status; recovery.py::status_by_hash
 [PASS] S5 Evidence/SHA256 tampering detected (no fake PASS)
-    original_sha256=492037319f61ceae... tampered_sha256=c07dfa9444680677... change_detected=True
+    original_sha256=9c53fffba1afb39c... tampered_sha256=96f6f0b36d59ab68... change_detected=True
     MCP calls: 0 | source: evidence.py::sha256_file, record_evidence; scorecard.py::integrated_evaluate
 [PASS] S6 Expired/forged key not forwarded by Observer
     observer env has no key=True
@@ -62,54 +62,4 @@ Success: no issues found in 20 source files
     DENIED TypeError: receipt_statuses[0] must be bool, got str
     MCP calls: 0 | source: audit.py::audit_settlement strict bool
 
-SECURITY_SHOWCASE: 15/15 PASS -> /root/workspace/moneyfinder/sic-escrow-semantic-kernel/verification-report/showcase.json
-
-== 4/6 Local Anvil two-agent lifecycle (SK write tools) ==
-  1. SK poster sic_post_task -> task 1, tx 0x01cabc2546c2952cde81b6f3a5497bdd5974cd44dc175337f5c31b5159e0111a
-  2. SK worker sic_claim -> tx 0x7930100668241927e5de21f77039d808c8392e09f0dd03f52048cd1e8c9c68e3, status Assigned
-  3. SK worker sic_submit -> tx 0xa563a72116c15abf7b3b1fe89feb46d1a1fdfaa856ab76f430041b3908dcd895, status Submitted
-  4. SK poster sic_accept -> tx 0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f, status Accepted
-  5. SK sic_read_task -> status Accepted, amount 0
-  SK_WRITES_PASS: post/claim/submit/accept all issued through Semantic Kernel MCP tools
-
-SK write-tools demo passed.
-
-== 5/6 SDK settlement + independent audit ==
-  ACCEPT_TX 0x27d674f15445b994bdb376ed2a1d76d2dbd93f4b7f2918bd7e02afc7f3e91b39
-  DELTA poster -100.000000 worker 99.500000 fee 0.500000 escrow 0.000000
-  STATUS Accepted
-  SETTLE_PASS
-
-Integration demo passed.
-- Overall: **PASS**
-RECEIPTS_OK: True
-AUDIT_PASS
-
-== 6/9 REAL MCP stdio E2E (initialize/tools/list/tools/call) ==
-  {
-    "step": "accept",
-    "hash": "0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f"
-  }
-]
-REAL_MCP_E2E: PASS
-
-== 7/9 Concurrency & race conditions (real Anvil) ==
-[PASS] C1 two workers claim same task concurrently
-[PASS] C2 two posters accept same task concurrently
-[PASS] C3 duplicate submit after accept
-[PASS] C4 5 concurrent reads on settled task
-[PASS] C5 no double payment / correct fee
-CONCURRENCY: 5/5 PASS
-
-== 8/9 Transaction fault recovery ==
-[PASS] F1 RPC down before broadcast -> submit_failed
-[PASS] F2 client timeout after broadcast -> NEEDS_RECONCILIATION
-[PASS] F3 receipt not yet available -> NEEDS_RECONCILIATION
-[PASS] F5 malformed JSON-RPC response -> NEEDS_RECONCILIATION
-[PASS] F4 Anvil restart -> stale state detected -> 
-RECOVERY: 5/5 PASS
-
-== 9/9 Evidence-driven scorecard ==
-scorecard: 10/10 PASS
-
-== SHOWCASE_PASS — all stages executed locally; no mainnet transaction was sent. ==
+SECURITY_SHOWCASE: 14/15 PASS -> /root/workspace/moneyfinder/sic-escrow-semantic-kernel/verification-report/showcase.json

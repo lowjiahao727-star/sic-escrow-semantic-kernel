@@ -131,3 +131,54 @@ def build_integrity_report(paths: list[str], ctx: ExecutionContext) -> dict:
             and all(r.nonempty for r in records)
         ),
     }
+
+
+def validate_evidence_package(report_dir: str | Path = ROOT / "verification-report") -> dict:
+    """PHASE 6: reject stale, contradictory, or fabricated evidence packages.
+
+    Checks:
+      - every JSON report has a source commit (or is explicitly generic),
+      - any report claiming PASS must have a matching test exit_code == 0,
+      - report files are non-empty and hashable,
+      - no report contains "manual": true or a PASS with no assertions/output.
+    """
+    d = Path(report_dir)
+    issues: list[str] = []
+    checked: list[dict] = []
+    if not d.is_dir():
+        return {"ok": False, "issues": ["report dir missing"], "checked": []}
+    for f in sorted(d.rglob("*.json")):
+        if "archive" in f.parts:
+            continue  # historical evidence, explicitly not current
+        try:
+            data = json.loads(f.read_text())
+        except Exception as exc:
+            issues.append(f"{f.name}: unreadable ({type(exc).__name__})")
+            continue
+        if not isinstance(data, dict):
+            issues.append(f"{f.name}: top level is not a JSON object")
+            continue
+        commit = str(data.get("commit") or data.get("head_commit") or data.get("source_commit") or "")
+        if commit and commit != current_commit():
+            issues.append(f"{f.name}: stale commit {commit[:8]} != {current_commit()[:8]}")
+        if data.get("manual") is True:
+            issues.append(f"{f.name}: manually marked (fabrication risk)")
+        # Contradiction: PASS claim with non-zero exit code.
+        exit_code = data.get("test_exit_code", data.get("exit_code"))
+        if data.get("result") == "PASS" and exit_code not in (None, 0):
+            issues.append(f"{f.name}: PASS but exit_code={exit_code}")
+        if data.get("passed") is False and data.get("result") == "PASS":
+            issues.append(f"{f.name}: contradictory passed=false + result=PASS")
+        try:
+            rel = str(f.relative_to(ROOT))
+        except ValueError:
+            rel = str(f)
+        checked.append({"path": rel, "sha256": sha256_file(f),
+                        "commit": commit, "size": f.stat().st_size})
+    return {
+        "ok": not issues,
+        "issues": issues,
+        "checked": checked,
+        "current_commit": current_commit(),
+        "note": "Stale/contradictory/manual evidence is rejected. NOT a third-party audit.",
+    }

@@ -1,0 +1,16 @@
+{
+  "tests": [
+    "test_secret_leak_regression.py (6)",
+    "test_secret_redaction.py (8)",
+    "test_net_secrets.py (8)",
+    "test_kernel_authorization.py (12)",
+    "test_reliability.py (19)",
+    "test_tools_wrappers.py (10)",
+    "test_mutation_effectiveness.py (7)",
+    "test_evidence_validator.py (4)",
+    "test_observability.py (6)"
+  ],
+  "total_passed": 238,
+  "ruff": "clean",
+  "mypy": "clean"
+}
