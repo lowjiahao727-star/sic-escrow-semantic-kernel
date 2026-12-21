@@ -19,7 +19,7 @@ pip install -e .          # from a clone
 # runtime: Node 20+ (sic-escrow-mcp runs via npx, no global install needed)
 ```
 
-Requires Python 3.10+ and, for the demos, [Foundry](https://book.getfoundry.sh/)
+Requires Python 3.11+ and, for the demos, [Foundry](https://book.getfoundry.sh/)
 (`forge`, `anvil`, `cast`) and a local checkout of `sic-escrow` (`SIC_REPO`).
 
 ## Public API
@@ -101,7 +101,7 @@ python3 -m pytest -q
 
 10 tests cover tool-set completeness, local/live detection, mainnet gate,
 unknown-tool deny, write blocking, no-key-leakage, secret-vs-hash redaction,
-and distinct-signer isolation. CI runs them on Python 3.10–3.12.
+and distinct-signer isolation. CI runs them on Python 3.11–3.13.
 
 ## Links
 

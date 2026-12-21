@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Semantic Kernel integration for SIC USDC task escrow via sic-escrow-mcp"
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "semantic-kernel>=1.48",
 ]
