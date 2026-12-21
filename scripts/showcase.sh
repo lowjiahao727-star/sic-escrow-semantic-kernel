@@ -42,7 +42,16 @@ log "5/6 SDK settlement + independent audit"
 python3 examples/two_agent_demo.py --execute 2>&1 | tail -6 | tee -a "$SUMMARY"
 python3 examples/audit_demo.py --execute 2>&1 | grep -E "Overall|RECEIPTS_OK|AUDIT_PASS" | tee -a "$SUMMARY"
 
-log "6/6 Evidence-driven scorecard"
+log "6/9 REAL MCP stdio E2E (initialize/tools/list/tools/call)"
+python3 examples/real_mcp_e2e.py 2>&1 | tail -6 | tee -a "$SUMMARY"
+
+log "7/9 Concurrency & race conditions (real Anvil)"
+python3 examples/concurrency_demo.py 2>&1 | tail -6 | tee -a "$SUMMARY"
+
+log "8/9 Transaction fault recovery"
+python3 examples/recovery_fault_demo.py 2>&1 | tail -6 | tee -a "$SUMMARY"
+
+log "9/9 Evidence-driven scorecard"
 python3 -m sic_semantic_kernel.scorecard 2>&1 | tail -1 | tee -a "$SUMMARY"
 
 log "SHOWCASE_PASS — all stages executed locally; no mainnet transaction was sent."

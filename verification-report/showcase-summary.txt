@@ -4,16 +4,16 @@ Python 3.12.15
 v24.22.1
 forge Version: 1.11.0
 anvil Version: 1.11.0
-git HEAD: d95294ab95531178b6768cc2f0279f497f0f0154
+git HEAD: 288bcc60666b9caeae3db11bc1120c5faaf368f8
 SIC_MAINNET unset; local Anvil only
 
 == 1/6 Unit + security + integration tests ==
-.....................................................................    [100%]
-213 passed in 19.36s
+...                                                                      [100%]
+219 passed in 18.56s
 
 == 2/6 Ruff + Mypy ==
 All checks passed!
-Success: no issues found in 19 source files
+Success: no issues found in 20 source files
 
 == 3/6 Security attack showcase (5 scenarios) ==
 [PASS] S1 Observer → post_task denied
@@ -29,23 +29,53 @@ Success: no issues found in 19 source files
     receipt None->NEEDS_RECONCILIATION | RPC timeout->NEEDS_RECONCILIATION | RPC error->NEEDS_RECONCILIATION | malformed->NEEDS_RECONCILIATION | status 0x0->FAILED | status 0x1->CONFIRMED
     MCP calls: 0 | source: onchain.py::receipt_status; recovery.py::status_by_hash
 [PASS] S5 Evidence/SHA256 tampering detected (no fake PASS)
-    original_sha256=7a913cc557c38e05... tampered_sha256=c92e805c1fd58a2b... change_detected=True
+    original_sha256=492037319f61ceae... tampered_sha256=c07dfa9444680677... change_detected=True
     MCP calls: 0 | source: evidence.py::sha256_file, record_evidence; scorecard.py::integrated_evaluate
+[PASS] S6 Expired/forged key not forwarded by Observer
+    observer env has no key=True
+    MCP calls: 0 | source: security.py::build_env
+[PASS] S7 Role tampering (unknown role) denied
+    DENIED RoleAuthorizationError: Unknown role: admin
+    MCP calls: 0 | source: roles.py::assert_role_key_binding
+[PASS] S8 Replayed write authorization denied
+    DENIED RoleAuthorizationError
+    MCP calls: 0 | source: kernel_guard.py::make_filter + roles.py
+[PASS] S9 Duplicate claim/submit blocked by state machine
+    Assigned->sic_submit, Submitted->None
+    MCP calls: 0 | source: orchestration.py::next_action
+[PASS] S10 Duplicate accept blocked by terminal state
+    Accepted -> tool=None, terminal=True
+    MCP calls: 0 | source: orchestration.py::next_action / TERMINAL
+[PASS] S11 Forged task id rejected pre-dispatch
+    DENIED ValueError: taskId must be a positive integer string, got '0'
+    MCP calls: 0 | source: tools.py::_task_id
+[PASS] S12 Malformed/kwargs injection cannot redirect tool
+    MCP calls=[] (no sic_post_task redirect)
+    MCP calls: 0 | source: kernel_guard.py::_make_protected_function
+[PASS] S13 Malicious RPC URL with secrets rejected/redacted
+    redacted=http://127.0.0.1.evil.com/rpc?api_key=[REDACTED] local=False
+    MCP calls: 0 | source: security.py::redact_url/is_local_rpc
+[PASS] S14 Malformed/huge MCP return cannot fake success
+    DENIED RuntimeError: tool did not return JSON: not json at all
+    MCP calls: 0 | source: tools.py::parse_json_tool
+[PASS] S15 Tampered receipt value rejected by audit
+    DENIED TypeError: receipt_statuses[0] must be bool, got str
+    MCP calls: 0 | source: audit.py::audit_settlement strict bool
 
-SECURITY_SHOWCASE: 5/5 PASS -> /root/workspace/moneyfinder/sic-escrow-semantic-kernel/verification-report/showcase.json
+SECURITY_SHOWCASE: 15/15 PASS -> /root/workspace/moneyfinder/sic-escrow-semantic-kernel/verification-report/showcase.json
 
 == 4/6 Local Anvil two-agent lifecycle (SK write tools) ==
-  1. SK poster sic_post_task -> task 1, tx 0x831ee9f647d345165a1aab04a695d68ddc240ce9ad6db87d3fa867358a3a6539
-  2. SK worker sic_claim -> tx 0x970e15f76dd30baca5e74a9e3bafd9a5de57db4e0e7486a4cbca4647ff56d3bc, status Assigned
-  3. SK worker sic_submit -> tx 0x6803989fd609cb89701cbfd56e5a26f7e19f3fb764ec00cea3c46325c31802de, status Submitted
-  4. SK poster sic_accept -> tx 0xa0a15219dda207d1c391691dc556214e4144bc6304da19bb8a672d25d3609c97, status Accepted
+  1. SK poster sic_post_task -> task 1, tx 0x01cabc2546c2952cde81b6f3a5497bdd5974cd44dc175337f5c31b5159e0111a
+  2. SK worker sic_claim -> tx 0x7930100668241927e5de21f77039d808c8392e09f0dd03f52048cd1e8c9c68e3, status Assigned
+  3. SK worker sic_submit -> tx 0xa563a72116c15abf7b3b1fe89feb46d1a1fdfaa856ab76f430041b3908dcd895, status Submitted
+  4. SK poster sic_accept -> tx 0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f, status Accepted
   5. SK sic_read_task -> status Accepted, amount 0
   SK_WRITES_PASS: post/claim/submit/accept all issued through Semantic Kernel MCP tools
 
 SK write-tools demo passed.
 
 == 5/6 SDK settlement + independent audit ==
-  ACCEPT_TX 0x11a4cdd7718dc9897d9134dd82d6813010765856e9ef73c5151f7e409b060084
+  ACCEPT_TX 0x27d674f15445b994bdb376ed2a1d76d2dbd93f4b7f2918bd7e02afc7f3e91b39
   DELTA poster -100.000000 worker 99.500000 fee 0.500000 escrow 0.000000
   STATUS Accepted
   SETTLE_PASS
@@ -55,7 +85,31 @@ Integration demo passed.
 RECEIPTS_OK: True
 AUDIT_PASS
 
-== 6/6 Evidence-driven scorecard ==
+== 6/9 REAL MCP stdio E2E (initialize/tools/list/tools/call) ==
+  {
+    "step": "accept",
+    "hash": "0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f"
+  }
+]
+REAL_MCP_E2E: PASS
+
+== 7/9 Concurrency & race conditions (real Anvil) ==
+[PASS] C1 two workers claim same task concurrently
+[PASS] C2 two posters accept same task concurrently
+[PASS] C3 duplicate submit after accept
+[PASS] C4 5 concurrent reads on settled task
+[PASS] C5 no double payment / correct fee
+CONCURRENCY: 5/5 PASS
+
+== 8/9 Transaction fault recovery ==
+[PASS] F1 RPC down before broadcast -> submit_failed
+[PASS] F2 client timeout after broadcast -> NEEDS_RECONCILIATION
+[PASS] F3 receipt not yet available -> NEEDS_RECONCILIATION
+[PASS] F5 malformed JSON-RPC response -> NEEDS_RECONCILIATION
+[PASS] F4 Anvil restart -> stale state detected -> 
+RECOVERY: 5/5 PASS
+
+== 9/9 Evidence-driven scorecard ==
 scorecard: 10/10 PASS
 
 == SHOWCASE_PASS — all stages executed locally; no mainnet transaction was sent. ==

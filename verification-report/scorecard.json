@@ -6,10 +6,10 @@
     "NOT VERIFIED": 0,
     "NOT RUN": 0,
     "test_exit_code": 0,
-    "test_count": 213,
-    "test_tail": "213 passed in 15.33s",
+    "test_count": 219,
+    "test_tail": "219 passed in 14.62s",
     "integrity_ok": true,
-    "commit": "d95294ab95531178b6768cc2f0279f497f0f0154",
+    "commit": "288bcc60666b9caeae3db11bc1120c5faaf368f8",
     "branch": "master"
   },
   "criteria": [
@@ -143,7 +143,7 @@
       "evidence": [
         {
           "path": "verification-report/balance-reconciliation.json",
-          "sha256": "94486b8c60f4f9ef979ac929a48609283c6edf0327203c11f7e7bb541b4b67e6",
+          "sha256": "f0267de2e52d45ae2ae22b48b2a11a3be4deaf59bdf0bedd23475a8fbb9277dc",
           "commit": ""
         }
       ]
@@ -165,29 +165,29 @@
     }
   ],
   "execution": {
-    "commit": "d95294ab95531178b6768cc2f0279f497f0f0154",
+    "commit": "288bcc60666b9caeae3db11bc1120c5faaf368f8",
     "branch": "master",
     "ci_run_id": "",
     "ci_url": "",
     "test_command": "python3 -m pytest tests/ -q",
     "test_exit_code": 0,
-    "test_count": 213,
-    "started_at": 1797872127.3109186,
-    "finished_at": 1797872127.3109238
+    "test_count": 219,
+    "started_at": 1797874542.4124248,
+    "finished_at": 1797874542.4124308
   },
   "integrity": {
     "execution": {
-      "commit": "d95294ab95531178b6768cc2f0279f497f0f0154",
+      "commit": "288bcc60666b9caeae3db11bc1120c5faaf368f8",
       "branch": "master",
       "ci_run_id": "",
       "ci_url": "",
       "test_command": "python3 -m pytest tests/ -q",
       "test_exit_code": 0,
-      "test_count": 213,
-      "started_at": 1797872127.3109186,
-      "finished_at": 1797872127.3109238
+      "test_count": 219,
+      "started_at": 1797874542.4124248,
+      "finished_at": 1797874542.4124308
     },
-    "current_commit": "d95294ab95531178b6768cc2f0279f497f0f0154",
+    "current_commit": "288bcc60666b9caeae3db11bc1120c5faaf368f8",
     "current_branch": "master",
     "evidence": [
       {
@@ -206,7 +206,7 @@
       },
       {
         "path": "verification-report/balance-reconciliation.json",
-        "sha256": "94486b8c60f4f9ef979ac929a48609283c6edf0327203c11f7e7bb541b4b67e6",
+        "sha256": "f0267de2e52d45ae2ae22b48b2a11a3be4deaf59bdf0bedd23475a8fbb9277dc",
         "size": 1642,
         "commit": "",
         "nonempty": true

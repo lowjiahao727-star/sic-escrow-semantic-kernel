@@ -1,0 +1,153 @@
+{
+  "mode": "LOCAL REAL MCP + Anvil (no mock)",
+  "scenarios": [
+    {
+      "id": "C1",
+      "title": "two workers claim same task concurrently",
+      "results": [
+        {
+          "dryRun": false,
+          "taskId": "1",
+          "tx": "0x9bfe861238b41e46ea2cce7e771ef1c6a0d2dc1c999b24a5eb148ed637af6d7e",
+          "status": "Assigned",
+          "amount": "2000000"
+        },
+        {
+          "raw": "The contract function \"claimTask\" reverted."
+        }
+      ],
+      "expected": "exactly one claim succeeds",
+      "result": "PASS"
+    },
+    {
+      "id": "C2",
+      "title": "two posters accept same task concurrently",
+      "results": [
+        {
+          "dryRun": false,
+          "taskId": "1",
+          "tx": "0x5d81410b0f7bec508780a0a68e7c91d4495416bdb3b7ede43a79c74da63fcf8d",
+          "status": "Accepted",
+          "amount": "0"
+        },
+        {
+          "raw": "The contract function \"acceptTask\" reverted."
+        }
+      ],
+      "expected": "exactly one accept succeeds",
+      "result": "PASS"
+    },
+    {
+      "id": "C3",
+      "title": "duplicate submit after accept",
+      "results": [
+        {
+          "raw": "The contract function \"submitResult\" reverted."
+        }
+      ],
+      "expected": "rejected, no tx",
+      "result": "PASS"
+    },
+    {
+      "id": "C4",
+      "title": "5 concurrent reads on settled task",
+      "results": [
+        {
+          "id": "1",
+          "poster": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+          "worker": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+          "amount": "0",
+          "deadline": "1797878042",
+          "postedAt": "1797874443",
+          "submittedAt": "1797874455",
+          "feeBpsSnapshot": 50,
+          "status": 5,
+          "statusName": "Accepted",
+          "specHash": "0x82b3de03b6af9a3fbdaf961e3c65d15750985bf14289b4cbcc42e0cbf76298c9",
+          "resultHash": "0x78e1c8ed12f23afdccab8d885e77c9b5d74383a5a3272800e86c6e69ac8df40d",
+          "disputeReasonHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "amountUsdc": "0.000000"
+        },
+        {
+          "id": "1",
+          "poster": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+          "worker": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+          "amount": "0",
+          "deadline": "1797878042",
+          "postedAt": "1797874443",
+          "submittedAt": "1797874455",
+          "feeBpsSnapshot": 50,
+          "status": 5,
+          "statusName": "Accepted",
+          "specHash": "0x82b3de03b6af9a3fbdaf961e3c65d15750985bf14289b4cbcc42e0cbf76298c9",
+          "resultHash": "0x78e1c8ed12f23afdccab8d885e77c9b5d74383a5a3272800e86c6e69ac8df40d",
+          "disputeReasonHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "amountUsdc": "0.000000"
+        },
+        {
+          "id": "1",
+          "poster": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+          "worker": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+          "amount": "0",
+          "deadline": "1797878042",
+          "postedAt": "1797874443",
+          "submittedAt": "1797874455",
+          "feeBpsSnapshot": 50,
+          "status": 5,
+          "statusName": "Accepted",
+          "specHash": "0x82b3de03b6af9a3fbdaf961e3c65d15750985bf14289b4cbcc42e0cbf76298c9",
+          "resultHash": "0x78e1c8ed12f23afdccab8d885e77c9b5d74383a5a3272800e86c6e69ac8df40d",
+          "disputeReasonHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "amountUsdc": "0.000000"
+        },
+        {
+          "id": "1",
+          "poster": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+          "worker": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+          "amount": "0",
+          "deadline": "1797878042",
+          "postedAt": "1797874443",
+          "submittedAt": "1797874455",
+          "feeBpsSnapshot": 50,
+          "status": 5,
+          "statusName": "Accepted",
+          "specHash": "0x82b3de03b6af9a3fbdaf961e3c65d15750985bf14289b4cbcc42e0cbf76298c9",
+          "resultHash": "0x78e1c8ed12f23afdccab8d885e77c9b5d74383a5a3272800e86c6e69ac8df40d",
+          "disputeReasonHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "amountUsdc": "0.000000"
+        },
+        {
+          "id": "1",
+          "poster": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+          "worker": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+          "amount": "0",
+          "deadline": "1797878042",
+          "postedAt": "1797874443",
+          "submittedAt": "1797874455",
+          "feeBpsSnapshot": 50,
+          "status": 5,
+          "statusName": "Accepted",
+          "specHash": "0x82b3de03b6af9a3fbdaf961e3c65d15750985bf14289b4cbcc42e0cbf76298c9",
+          "resultHash": "0x78e1c8ed12f23afdccab8d885e77c9b5d74383a5a3272800e86c6e69ac8df40d",
+          "disputeReasonHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "amountUsdc": "0.000000"
+        }
+      ],
+      "expected": "all consistent",
+      "result": "PASS"
+    },
+    {
+      "id": "C5",
+      "title": "no double payment / correct fee",
+      "balances": {
+        "winner": 1990000,
+        "loser": 0
+      },
+      "expected": "winner=1.99 USDC, loser=0",
+      "result": "PASS"
+    }
+  ],
+  "passed": 5,
+  "total": 5,
+  "all_passed": true
+}

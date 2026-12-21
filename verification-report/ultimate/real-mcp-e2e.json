@@ -1,0 +1,209 @@
+{
+  "steps": [
+    {
+      "tool": "sic_post_task",
+      "arguments": {
+        "amountUsdc": "5",
+        "inSeconds": "86400",
+        "spec": "REAL MCP stdio E2E task"
+      },
+      "response": "{\n  \"dryRun\": false,\n  \"wouldCall\": \"postTask\",\n  \"call\": \"postTask\",\n  \"spec\": \"REAL MCP stdio E2E task\",\n  \"worker\": null,\n  \"amount\": \"5000000\",\n  \"amountUsdc\": \"5.000000\",\n  \"deadlineUnixSeconds\": \"1797960810\",\n  \"fee\": \"25000\",\n  \"feeUsdc\": \"0.025000\",\n  \"workerNet\": \"4975000\",\n  \"workerNetUsdc\": \"4.975000\",\n  \"needsApproval\": true,\n  \"signerBalance\": \"10000000000\",\n  \"taskId\": \"1\",\n  \"tx\": \"0xbd019f7cad5f96fe8a9f3a24e2bc67d76d60131ad73fb404f5e4eaf9fe7a69e0\"\n}"
+    },
+    {
+      "tool": "sic_claim",
+      "arguments": {
+        "taskId": "1"
+      },
+      "response": "{\n  \"dryRun\": false,\n  \"taskId\": \"1\",\n  \"tx\": \"0x7930100668241927e5de21f77039d808c8392e09f0dd03f52048cd1e8c9c68e3\",\n  \"status\": \"Assigned\",\n  \"amount\": \"5000000\"\n}"
+    },
+    {
+      "tool": "sic_submit",
+      "arguments": {
+        "taskId": "1",
+        "result": "REAL MCP stdio E2E result verified."
+      },
+      "response": "{\n  \"dryRun\": false,\n  \"taskId\": \"1\",\n  \"result\": \"REAL MCP stdio E2E result verified.\",\n  \"tx\": \"0xee41dead13dfcea57e455853f6210f0cba32243dd54d409a3cff8e5c0d438048\",\n  \"status\": \"Submitted\",\n  \"amount\": \"5000000\"\n}"
+    },
+    {
+      "tool": "sic_accept",
+      "arguments": {
+        "taskId": "1"
+      },
+      "response": "{\n  \"dryRun\": false,\n  \"taskId\": \"1\",\n  \"tx\": \"0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f\",\n  \"status\": \"Accepted\",\n  \"amount\": \"0\"\n}"
+    }
+  ],
+  "tx_hashes": [
+    {
+      "step": "post",
+      "hash": "0xbd019f7cad5f96fe8a9f3a24e2bc67d76d60131ad73fb404f5e4eaf9fe7a69e0"
+    },
+    {
+      "step": "sic_claim",
+      "hash": "0x7930100668241927e5de21f77039d808c8392e09f0dd03f52048cd1e8c9c68e3"
+    },
+    {
+      "step": "sic_submit",
+      "hash": "0xee41dead13dfcea57e455853f6210f0cba32243dd54d409a3cff8e5c0d438048"
+    },
+    {
+      "step": "accept",
+      "hash": "0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f"
+    }
+  ],
+  "raw_frames": [
+    {
+      "direction": "poster:initialize-response",
+      "ts": 1797874410.6237242,
+      "message": {
+        "raw": "meta=None protocolVersion='2025-11-25' capabilities=ServerCapabilities(experimental=None, logging=None, prompts=None, resources=None, tools=ToolsCapability(listChanged=True), completions=None, tasks=None) serverInfo=Implementation(name='sic-escrow', title=None, version='0.3.0', websiteUrl=None, icons=None) instructions=None"
+      }
+    },
+    {
+      "direction": "poster:tools-list-response",
+      "ts": 1797874410.637388,
+      "message": {
+        "raw": "meta=None nextCursor=None tools=[Tool(name='sic_config', title=None, description='Read SIC escrow configuration: chain, USDC, fee in bps, per-task cap, TVL cap, pause flag, and whether writes are enabled. Amounts are base units. Does not spend funds or reveal a key. Chain 8453 (Base mainnet) requires SIC_MAINNET=true.', inputSchema={'$schema': 'http://json-schema.org/draft-07/schema#', 'type': 'object', 'properties': {}}, outputSchema=None, icons=None, annotations=None, meta=None, execution=Tool"
+      }
+    },
+    {
+      "direction": "poster:tools-call:sic_post_task-request",
+      "ts": 1797874410.8951478,
+      "message": {
+        "raw": "{'amountUsdc': '5', 'inSeconds': '86400', 'spec': 'REAL MCP stdio E2E task'}"
+      }
+    },
+    {
+      "direction": "poster:tools-call:sic_post_task-response",
+      "ts": 1797874410.8952098,
+      "message": {
+        "raw": "meta=None content=[TextContent(type='text', text='{\\n  \"dryRun\": false,\\n  \"wouldCall\": \"postTask\",\\n  \"call\": \"postTask\",\\n  \"spec\": \"REAL MCP stdio E2E task\",\\n  \"worker\": null,\\n  \"amount\": \"5000000\",\\n  \"amountUsdc\": \"5.000000\",\\n  \"deadlineUnixSeconds\": \"1797960810\",\\n  \"fee\": \"25000\",\\n  \"feeUsdc\": \"0.025000\",\\n  \"workerNet\": \"4975000\",\\n  \"workerNetUsdc\": \"4.975000\",\\n  \"needsApproval\": true,\\n  \"signerBalance\": \"10000000000\",\\n  \"taskId\": \"1\",\\n  \"tx\": \"0xbd019f7cad5f96fe8a9f3a24e2bc67d7"
+      }
+    },
+    {
+      "direction": "worker:initialize-response",
+      "ts": 1797874418.6071236,
+      "message": {
+        "raw": "meta=None protocolVersion='2025-11-25' capabilities=ServerCapabilities(experimental=None, logging=None, prompts=None, resources=None, tools=ToolsCapability(listChanged=True), completions=None, tasks=None) serverInfo=Implementation(name='sic-escrow', title=None, version='0.3.0', websiteUrl=None, icons=None) instructions=None"
+      }
+    },
+    {
+      "direction": "worker:tools-list-response",
+      "ts": 1797874418.6153765,
+      "message": {
+        "raw": "meta=None nextCursor=None tools=[Tool(name='sic_config', title=None, description='Read SIC escrow configuration: chain, USDC, fee in bps, per-task cap, TVL cap, pause flag, and whether writes are enabled. Amounts are base units. Does not spend funds or reveal a key. Chain 8453 (Base mainnet) requires SIC_MAINNET=true.', inputSchema={'$schema': 'http://json-schema.org/draft-07/schema#', 'type': 'object', 'properties': {}}, outputSchema=None, icons=None, annotations=None, meta=None, execution=Tool"
+      }
+    },
+    {
+      "direction": "worker:tools-call:sic_claim-request",
+      "ts": 1797874418.7353747,
+      "message": {
+        "raw": "{'taskId': '1'}"
+      }
+    },
+    {
+      "direction": "worker:tools-call:sic_claim-response",
+      "ts": 1797874418.7354524,
+      "message": {
+        "raw": "meta=None content=[TextContent(type='text', text='{\\n  \"dryRun\": false,\\n  \"taskId\": \"1\",\\n  \"tx\": \"0x7930100668241927e5de21f77039d808c8392e09f0dd03f52048cd1e8c9c68e3\",\\n  \"status\": \"Assigned\",\\n  \"amount\": \"5000000\"\\n}', annotations=None, meta=None)] structuredContent=None isError=False"
+      }
+    },
+    {
+      "direction": "worker:tools-call:sic_submit-request",
+      "ts": 1797874418.7613935,
+      "message": {
+        "raw": "{'taskId': '1', 'result': 'REAL MCP stdio E2E result verified.'}"
+      }
+    },
+    {
+      "direction": "worker:tools-call:sic_submit-response",
+      "ts": 1797874418.7614431,
+      "message": {
+        "raw": "meta=None content=[TextContent(type='text', text='{\\n  \"dryRun\": false,\\n  \"taskId\": \"1\",\\n  \"result\": \"REAL MCP stdio E2E result verified.\",\\n  \"tx\": \"0xee41dead13dfcea57e455853f6210f0cba32243dd54d409a3cff8e5c0d438048\",\\n  \"status\": \"Submitted\",\\n  \"amount\": \"5000000\"\\n}', annotations=None, meta=None)] structuredContent=None isError=False"
+      }
+    },
+    {
+      "direction": "poster-accept:initialize-response",
+      "ts": 1797874425.444734,
+      "message": {
+        "raw": "meta=None protocolVersion='2025-11-25' capabilities=ServerCapabilities(experimental=None, logging=None, prompts=None, resources=None, tools=ToolsCapability(listChanged=True), completions=None, tasks=None) serverInfo=Implementation(name='sic-escrow', title=None, version='0.3.0', websiteUrl=None, icons=None) instructions=None"
+      }
+    },
+    {
+      "direction": "poster-accept:tools-list-response",
+      "ts": 1797874425.4535859,
+      "message": {
+        "raw": "meta=None nextCursor=None tools=[Tool(name='sic_config', title=None, description='Read SIC escrow configuration: chain, USDC, fee in bps, per-task cap, TVL cap, pause flag, and whether writes are enabled. Amounts are base units. Does not spend funds or reveal a key. Chain 8453 (Base mainnet) requires SIC_MAINNET=true.', inputSchema={'$schema': 'http://json-schema.org/draft-07/schema#', 'type': 'object', 'properties': {}}, outputSchema=None, icons=None, annotations=None, meta=None, execution=Tool"
+      }
+    },
+    {
+      "direction": "poster-accept:tools-call:sic_accept-request",
+      "ts": 1797874425.5827904,
+      "message": {
+        "raw": "{'taskId': '1'}"
+      }
+    },
+    {
+      "direction": "poster-accept:tools-call:sic_accept-response",
+      "ts": 1797874425.5828402,
+      "message": {
+        "raw": "meta=None content=[TextContent(type='text', text='{\\n  \"dryRun\": false,\\n  \"taskId\": \"1\",\\n  \"tx\": \"0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f\",\\n  \"status\": \"Accepted\",\\n  \"amount\": \"0\"\\n}', annotations=None, meta=None)] structuredContent=None isError=False"
+      }
+    }
+  ],
+  "tool_names": [
+    "sic_config",
+    "sic_quote",
+    "sic_post_task",
+    "sic_assign_worker",
+    "sic_resolve",
+    "sic_claim",
+    "sic_submit",
+    "sic_accept",
+    "sic_dispute",
+    "sic_refund",
+    "sic_cancel",
+    "sic_finalize",
+    "sic_read_task",
+    "sic_preview_resolve",
+    "sic_list_tasks"
+  ],
+  "balances": {
+    "before": {
+      "poster": 10000000000,
+      "worker": 0,
+      "treasury": 0,
+      "escrow": 0
+    },
+    "after": {
+      "poster": 9995000000,
+      "worker": 4975000,
+      "treasury": 25000,
+      "escrow": 0
+    }
+  },
+  "receipts": {
+    "0xbd019f7cad5f96fe8a9f3a24e2bc67d76d60131ad73fb404f5e4eaf9fe7a69e0": true,
+    "0x7930100668241927e5de21f77039d808c8392e09f0dd03f52048cd1e8c9c68e3": true,
+    "0xee41dead13dfcea57e455853f6210f0cba32243dd54d409a3cff8e5c0d438048": true,
+    "0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f": true
+  },
+  "task_id": "1",
+  "status": "Accepted",
+  "checks": {
+    "initialize_and_list_tools": true,
+    "four_tx_recorded": true,
+    "all_receipts_success": true,
+    "status_accepted": true,
+    "poster_spent_exact": true,
+    "worker_paid_net": true,
+    "treasury_fee": true,
+    "escrow_drained": true
+  },
+  "passed": true,
+  "mode": "LOCAL REAL MCP (npx sic-escrow-mcp@0.1.0 over stdio)",
+  "mcp_args": [
+    "-y",
+    "sic-escrow-mcp@0.1.0"
+  ],
+  "network": "local-anvil-31337 (no mainnet)"
+}

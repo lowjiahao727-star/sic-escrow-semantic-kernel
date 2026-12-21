@@ -1,0 +1,47 @@
+{
+  "mode": "LOCAL REAL MCP + Anvil; faults injected at query layer",
+  "scenarios": [
+    {
+      "id": "F1",
+      "title": "RPC down before broadcast",
+      "outcome": "submit_failed",
+      "retry_safe": true,
+      "result": "PASS"
+    },
+    {
+      "id": "F2",
+      "title": "client timeout after broadcast",
+      "status": "NEEDS_RECONCILIATION",
+      "decision": "reconcile",
+      "result": "PASS"
+    },
+    {
+      "id": "F3",
+      "title": "receipt not yet available",
+      "status": "NEEDS_RECONCILIATION",
+      "decision": "reconcile",
+      "result": "PASS"
+    },
+    {
+      "id": "F5",
+      "title": "malformed JSON-RPC response",
+      "status": "NEEDS_RECONCILIATION",
+      "decision": "reconcile",
+      "result": "PASS"
+    },
+    {
+      "id": "F4",
+      "title": "Anvil restart -> stale state detected",
+      "chain_id": 31337,
+      "worker_balance_after_restart": "ValueError: old contract absent on new chain",
+      "result": "PASS",
+      "note": "fresh Anvil = fresh state; stale settlement NOT assumed"
+    }
+  ],
+  "tx_hash": "0xb0a112996f00b928f242eeb716666356509a6b58dc66bb9bc1407504fe9da3fe",
+  "worker_balance_before_restart": 995000,
+  "hash_valid": true,
+  "passed": 5,
+  "total": 5,
+  "all_passed": true
+}

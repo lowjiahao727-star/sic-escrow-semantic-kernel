@@ -1,0 +1,23 @@
+{
+  "custom_scorecard": {
+    "total": 10,
+    "PASS": 10,
+    "FAIL": 0,
+    "NOT VERIFIED": 0,
+    "NOT RUN": 0,
+    "test_exit_code": 0,
+    "test_count": 219,
+    "test_tail": "219 passed in 18.22s",
+    "integrity_ok": true,
+    "commit": "288bcc60666b9caeae3db11bc1120c5faaf368f8",
+    "branch": "master"
+  },
+  "note": "This is a CUSTOM acceptance scorecard, NOT an official SIC score or audit.",
+  "tests": "219 passed",
+  "ruff": "clean",
+  "mypy": "clean",
+  "real_mcp_e2e": "PASS (8/8 checks, 4 tx)",
+  "security_showcase": "15/15 PASS",
+  "concurrency": "5/5 PASS",
+  "recovery": "5/5 PASS"
+}
