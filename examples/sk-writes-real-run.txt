@@ -1,0 +1,10 @@
+SK write-tools demo - EXECUTE (all writes via Semantic Kernel MCP tools)
+Chain 31337 (anvil) | USDC 0x5fbdb2315678afecb367f032d93f642f64180aa3 | Escrow 0xe7f1725e7734ce288f8367e1bb143e90bb3f0512
+  1. SK poster sic_post_task -> task 1, tx 0xe78956d972d88b575a1e736583836b3d6d87cb61826b07837b4a1a7920d997f9
+  2. SK worker sic_claim -> tx 0x7930100668241927e5de21f77039d808c8392e09f0dd03f52048cd1e8c9c68e3, status Assigned
+  3. SK worker sic_submit -> tx 0xa563a72116c15abf7b3b1fe89feb46d1a1fdfaa856ab76f430041b3908dcd895, status Submitted
+  4. SK poster sic_accept -> tx 0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f, status Accepted
+  5. SK sic_read_task -> status Accepted, amount 0
+  SK_WRITES_PASS: post/claim/submit/accept all issued through Semantic Kernel MCP tools
+
+SK write-tools demo passed.

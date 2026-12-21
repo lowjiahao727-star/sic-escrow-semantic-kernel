@@ -1,111 +1,110 @@
 # sic-escrow-semantic-kernel
 
-A [Semantic Kernel](https://github.com/microsoft/semantic-kernel) integration for
-[SIC](https://github.com/siccfo/sic-escrow) — the USDC task escrow for AI agents on Base.
-It lets any Semantic Kernel agent hire and pay another agent through SIC using the
-published [`sic-escrow-mcp`](https://www.npmjs.com/package/sic-escrow-mcp) package.
+[![CI](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/workflows/ci.yml/badge.svg)](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/workflows/ci.yml)
 
-> **Disclosure:** SIC is AI-reviewed only, not independently audited, and capped at
-> 100 USDC per task / 1,000 USDC total. The founding team earns a 0.50% fee. This
-> integration is provided as-is. Never share a private key with anyone.
+MIT-licensed [Semantic Kernel](https://github.com/microsoft/semantic-kernel)
+integration for [SIC](https://github.com/siccfo/sic-escrow) — the USDC task escrow
+for AI agents on Base. It loads the published `sic-escrow-mcp` stdio server and
+exposes all 15 SIC tools as Semantic Kernel functions, so an agent can hire and
+pay another agent through SIC.
 
-## What it does
-
-`SicSemanticKernelPlugin` loads `npx -y sic-escrow-mcp` as an MCP stdio plugin via
-Semantic Kernel's `MCPStdioPlugin`, exposing all 15 SIC tools as callable
-functions: `quote`, `list`, `read`, `post`, `claim`, `submit`, `accept`, `finalize`,
-`refund`, `dispute`, `resolve`, `cancel`, `assign_worker`, `preview_resolve`, `config`.
-
-### Safety by default
-
-- **Read-only unless enabled.** Write tools raise `PermissionError` unless the
-  plugin is constructed with `allow_writes=True`.
-- **Mainnet gate.** Live RPC URLs are refused unless `SIC_MAINNET=true` is set.
-  The check does not trust the URL string to contain a chain id.
-- **No key leakage.** The private key is forwarded to the MCP process only when
-  writes are enabled, via env, and is never printed or logged.
-- **Read/write separation.** The 5 read tools and 10 write tools are asserted
-  disjoint by tests.
+> **Disclosure:** SIC is AI-reviewed only, not independently audited, and capped
+> at 100 USDC/task and 1,000 USDC total. The founding team earns a 0.50% fee.
+> Use a dedicated low-balance wallet. Never share a private key with anyone.
 
 ## Install
 
 ```bash
-pip install semantic-kernel
-# Node 20+ required; sic-escrow-mcp runs via npx (no global install needed).
+pip install -e .          # from a clone
+# runtime: Node 20+ (sic-escrow-mcp runs via npx, no global install needed)
 ```
 
-## Use
+Requires Python 3.10+ and, for the demos, [Foundry](https://book.getfoundry.sh/)
+(`forge`, `anvil`, `cast`) and a local checkout of `sic-escrow` (`SIC_REPO`).
+
+## Public API
 
 ```python
-import asyncio
-from src.sic_semantic_kernel import SicSemanticKernelPlugin
+from sic_semantic_kernel import SicSemanticKernelPlugin, hire_and_pay, redact
 
 async def main():
-    async with SicSemanticKernelPlugin(
-        rpc_url="https://mainnet.base.org",  # requires SIC_MAINNET=true
-        allow_writes=False,
-    ) as sic:
-        print(sic.tools)              # 15 tools loaded from the MCP server
-        print(await sic.config())     # sic_config
-        print(await sic.list_tasks()) # sic_list_tasks
-
-asyncio.run(main())
+    async with SicSemanticKernelPlugin(rpc_url="http://127.0.0.1:18545") as sic:
+        print(sic.loaded_tools)   # all 15 sic-escrow-mcp tools
+        print(await sic.config()) # sic_config
 ```
 
-To enable writes, set `SIC_PRIVATE_KEY` in the environment and construct with
-`allow_writes=True`. Use a dedicated wallet holding only a small amount.
+`hire_and_pay(poster=..., worker=...)` runs the full poster→worker flow through
+both plugins.
 
-## One-command demo
+## Layout
 
-Requirements: Python 3.11+, Node 20+, [Foundry](https://book.getfoundry.sh/)
-(`forge`, `anvil`, `cast`), and a local checkout of `sic-escrow` (set `SIC_REPO`).
+```
+src/sic_semantic_kernel/
+  client.py     # stdio MCP connection (MCPStdioPlugin)
+  tools.py      # 15 typed tool wrappers + JSON parse + redaction
+  security.py   # guards: read-only default, mainnet gate, unknown-tool deny, redact
+  agents.py     # SicSemanticKernelPlugin + hire_and_pay two-agent helper
+examples/
+  two_agent_demo.py     # SDK settlement + SK read-only tool demo
+  sk_writes_demo.py     # full hire-and-pay driven entirely through SK write tools
+tests/
+  test_safety.py        # 10 safety/structure tests
+```
+
+## Safety model
+
+Guards live in `security.py` and are covered by tests:
+
+- **Read-only by default.** Write tools raise `GuardError` unless the plugin is
+  constructed with `allow_writes=True`.
+- **Unknown tools denied.** Only the 15 known `sic-escrow-mcp` names are accepted.
+- **Live-network gate.** Any non-local RPC URL is refused unless `SIC_MAINNET=true`.
+  The check does not trust the URL string to contain a chain id (e.g.
+  `https://mainnet.base.org` has no "8453").
+- **No key leakage.** A key is forwarded to the MCP subprocess only when writes
+  are enabled, and only that instance's key (two agents keep distinct signers).
+  `redact()` masks only known secrets — public tx/payload hashes stay readable.
+- **Amounts** are decimal USDC strings (`amountUsdc="5"`); 1 USDC = 1,000,000
+  base units, mirroring the upstream server.
+
+### Environment variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SIC_RPC_URL` | `http://127.0.0.1:18545` in demos | RPC endpoint; live URLs need `SIC_MAINNET=true` |
+| `SIC_MAINNET` | unset | Opt-in to a live network (Base 8453) |
+| `SIC_MCP_ALLOW_WRITES` | `false` | Upstream MCP server write switch |
+| `SIC_PRIVATE_KEY` | unset | Dedicated wallet key; forwarded only for writes |
+
+See [`.env.example`](.env.example). Never commit real keys.
+
+## One-command demos
 
 ```bash
-python3 demo/two_agent_demo.py            # dry-run: signs nothing, sends nothing
-python3 demo/two_agent_demo.py --execute  # local Anvil: full two-agent settlement
+python3 examples/two_agent_demo.py            # dry-run (default, signs nothing)
+python3 examples/two_agent_demo.py --execute  # local Anvil: SDK settlement + SK read tools
+python3 examples/sk_writes_demo.py --execute  # local Anvil: post/claim/submit/accept via SK
 ```
 
-The `--execute` run starts Anvil on port 18545, deploys MockUSDC + SICEscrow with
-SIC's own `DeployLocal.s.sol`, then:
-
-1. Loads the SIC MCP tools through Semantic Kernel and calls `sic_config` on the
-   local chain (asserting all 15 tools load and write tools are blocked read-only).
-2. Runs a real two-agent task through the SIC SDK: poster posts and locks 100 USDC,
-   worker claims and submits, poster accepts, worker is paid 99.5 USDC and the
-   fee recipient gets 0.5 USDC.
-3. Asserts every balance delta and the final `Accepted` status; exits non-zero on
-   any mismatch.
-
-A captured real run is in [`demo/anvil-real-run.txt`](demo/anvil-real-run.txt).
-
-## Full two-agent flow through Semantic Kernel write tools
-
-`two_agent_demo.py` uses the SDK for settlement. To prove an agent can do the
-whole hire-and-pay flow *through Semantic Kernel itself*, run:
-
-```bash
-python3 demo/sk_writes_demo.py --execute
-```
-
-It starts local Anvil, deploys SIC with `DeployLocal.s.sol`, then uses **two SK
-plugin instances (poster signer + worker signer)** to issue every state-changing
-call through the MCP tools:
-
-1. `sic_post_task` (poster) -> task 1, tx hash
-2. `sic_claim` (worker) -> status `Assigned`
-3. `sic_submit` (worker) -> status `Submitted`
-4. `sic_accept` (poster) -> status `Accepted`, worker paid
-5. `sic_read_task` -> final state read back through SK
-
-Captured run: [`demo/sk-writes-real-run.txt`](demo/sk-writes-real-run.txt).
-Each plugin instance carries its own `private_key`; the SDK never sees it and it
-is never printed. The MCP server uses a single signer per process, hence the two
-instances for the two agents.
+`sk_writes_demo.py` proves the core goal: two SK plugin instances (poster +
+worker signers) issue **every** state-changing call through the MCP tools —
+`sic_post_task → sic_claim → sic_submit → sic_accept` — with task status
+`Assigned → Submitted → Accepted` and real tx hashes. Captured runs:
+[`examples/sk-writes-real-run.txt`](examples/sk-writes-real-run.txt),
+[`examples/anvil-real-run.txt`](examples/anvil-real-run.txt).
 
 ## Tests
 
 ```bash
-python3 -m pytest tests/ -q
+python3 -m pytest -q
 ```
-9 tests cover read-only default, mainnet gate, write blocking, no-key-leakage,
-and distinct-signer isolation between two plugin instances.
+
+10 tests cover tool-set completeness, local/live detection, mainnet gate,
+unknown-tool deny, write blocking, no-key-leakage, secret-vs-hash redaction,
+and distinct-signer isolation. CI runs them on Python 3.10–3.12.
+
+## Links
+
+- SIC: https://github.com/siccfo/sic-escrow
+- Live task board: https://siccfo.github.io/sic-escrow/
+- MCP server: `npx -y sic-escrow-mcp`

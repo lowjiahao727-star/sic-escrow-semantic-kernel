@@ -1,0 +1,125 @@
+"""Security guards for the SIC Semantic Kernel integration.
+
+All safety decisions live here so they can be tested in isolation:
+read-only by default, live-network opt-in, no key leakage, and redaction of
+any secret-looking material in tool output.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from urllib.parse import urlparse
+
+# The 15 tools published by sic-escrow-mcp (v0.1.0).
+READ_TOOLS = (
+    "sic_config",
+    "sic_quote",
+    "sic_list_tasks",
+    "sic_read_task",
+    "sic_preview_resolve",
+)
+WRITE_TOOLS = (
+    "sic_post_task",
+    "sic_assign_worker",
+    "sic_claim",
+    "sic_submit",
+    "sic_accept",
+    "sic_finalize",
+    "sic_dispute",
+    "sic_resolve",
+    "sic_refund",
+    "sic_cancel",
+)
+ALL_TOOLS = frozenset(READ_TOOLS) | frozenset(WRITE_TOOLS)
+
+_HEX64 = re.compile(r"0x[0-9a-fA-F]{64}")
+
+
+class GuardError(PermissionError):
+    """Raised when a tool call is rejected by a safety guard."""
+
+
+def rpc_host(rpc_url: str) -> str:
+    """Parse and return the normalized hostname (never a substring match)."""
+    try:
+        return (urlparse(rpc_url).hostname or "").lower().rstrip(".")
+    except Exception:
+        return ""
+
+
+def is_local_rpc(rpc_url: str) -> bool:
+    """True only for a *parsed* loopback host or an explicit testnet host.
+
+    We parse the hostname rather than substring-matching the raw URL, so
+    ``http://localhost.evil.com`` and ``https://anvil.attacker.io`` are NOT
+    treated as local. This closes the mainnet-gate bypass.
+    """
+    host = rpc_host(rpc_url)
+    if host in {"127.0.0.1", "localhost", "::1", "0.0.0.0"}:
+        return True
+    # Known testnet hosts (exact host or exact subdomain suffix).
+    if host == "sepolia.base.org" or host.endswith(".sepolia.base.org"):
+        return True
+    return False
+
+
+def assert_rpc_allowed(rpc_url: str) -> None:
+    """Refuse a live RPC unless SIC_MAINNET=true is set."""
+    if not is_local_rpc(rpc_url) and os.getenv("SIC_MAINNET") != "true":
+        raise GuardError(
+            "Live network RPC refused unless SIC_MAINNET=true is set. "
+            "SIC is unaudited; opt in deliberately."
+        )
+
+
+def assert_tool_allowed(tool: str, *, allow_writes: bool) -> None:
+    """Deny unknown tools and write tools while read-only."""
+    if tool not in ALL_TOOLS:
+        raise GuardError(f"Unknown SIC tool denied: {tool}")
+    if tool in WRITE_TOOLS and not allow_writes:
+        raise GuardError(f"{tool} is a write tool; construct with allow_writes=True.")
+
+
+def build_env(
+    rpc_url: str,
+    escrow: str,
+    usdc: str,
+    *,
+    allow_writes: bool,
+    private_key: str | None = None,
+) -> dict[str, str]:
+    """Build the MCP subprocess env, forwarding a key only for writes."""
+    env = {
+        "SIC_RPC_URL": rpc_url,
+        "SIC_ESCROW_ADDRESS": escrow,
+        "SIC_USDC_ADDRESS": usdc,
+        "SIC_MCP_ALLOW_WRITES": "true" if allow_writes else "false",
+    }
+    key = private_key or os.getenv("SIC_PRIVATE_KEY")
+    if allow_writes and key:
+        env["SIC_PRIVATE_KEY"] = key
+    return env
+
+
+def redact(text: str, secrets: tuple[str, ...] = ()) -> str:
+    """Mask only *known* secret keys, never public tx/spec hashes.
+
+    Transaction hashes and payload hashes are 0x + 32 bytes too, but they are
+    public and must stay readable. We therefore do NOT blanket-match 64 hex
+    chars; we redact only keys we actually hold (explicit args or env).
+    """
+    result = text
+    candidates = list(secrets)
+    for name in ("SIC_PRIVATE_KEY", "PRIVATE_KEY"):
+        val = os.getenv(name, "").strip()
+        if val:
+            candidates.append(val)
+    for secret in candidates:
+        if len(secret) >= 8:
+            result = result.replace(secret, "[REDACTED]")
+            if secret.startswith("0x"):
+                result = result.replace(secret[2:], "[REDACTED]")
+            else:
+                result = result.replace("0x" + secret, "[REDACTED]")
+    return result

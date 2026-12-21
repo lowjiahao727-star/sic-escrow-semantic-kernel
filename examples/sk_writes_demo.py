@@ -28,7 +28,7 @@ SIC_ROOT = pathlib.Path(os.getenv("SIC_REPO", str(ROOT.parent / "sic-escrow")))
 PORT = int(os.getenv("SIC_DEMO_PORT", "18546"))
 RPC = f"http://127.0.0.1:{PORT}"
 sys.path.insert(0, str(ROOT))
-from src.sic_semantic_kernel import SicSemanticKernelPlugin  # noqa: E402
+from sic_semantic_kernel import SicSemanticKernelPlugin  # noqa: E402
 
 # Public Anvil development keys from the Foundry book (no value).
 DEPLOYER = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"

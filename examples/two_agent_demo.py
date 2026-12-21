@@ -27,10 +27,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SIC_ROOT = pathlib.Path(os.getenv("SIC_REPO", str(ROOT.parent / "sic-escrow")))
 PORT = int(os.getenv("SIC_DEMO_PORT", "18545"))
 RPC = f"http://127.0.0.1:{PORT}"
-FAB = ROOT / "src" / "sic_semantic_kernel.py"
 
 sys.path.insert(0, str(ROOT))
-from src.sic_semantic_kernel import SicSemanticKernelPlugin  # noqa: E402
+from sic_semantic_kernel import SicSemanticKernelPlugin  # noqa: E402
 
 FEE_BPS = 50
 AMOUNT = 100_000_000  # 100 USDC, base units
@@ -97,7 +96,7 @@ async def sk_read_only_demo(usdc: str, escrow: str) -> list[str]:
         os.environ[k] = v
     lines: list[str] = []
     async with SicSemanticKernelPlugin(rpc_url=RPC, escrow=escrow, usdc=usdc) as plugin:
-        loaded = plugin.tools
+        loaded = plugin.loaded_tools
         lines.append(f"SK plugin loaded {len(loaded)}/15 SIC tools via MCPStdioPlugin")
         assert len(loaded) == 15, f"expected 15 tools, got {len(loaded)}"
         cfg = await plugin.config()
