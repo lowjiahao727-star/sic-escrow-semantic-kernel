@@ -16,6 +16,10 @@ if [ ! -d "$SIC_REPO/.git" ]; then
 fi
 git -C "$SIC_REPO" fetch -q origin "$SIC_REF"
 git -C "$SIC_REPO" checkout -q --detach "$SIC_REF"
+if [ ! -d "$SIC_REPO/lib/forge-std" ] || [ ! -d "$SIC_REPO/lib/openzeppelin-contracts" ]; then
+  (cd "$SIC_REPO" && forge install foundry-rs/forge-std@v1.11.0 OpenZeppelin/openzeppelin-contracts@v5.3.0 >/dev/null 2>&1)
+fi
+[ -d "$SIC_REPO/sdk/node_modules" ] || (cd "$SIC_REPO/sdk" && npm install --no-fund --no-audit >/dev/null 2>&1)
 export SIC_REPO
 
 SUMMARY="verification-report/showcase-summary.txt"
