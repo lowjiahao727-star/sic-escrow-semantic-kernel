@@ -69,3 +69,12 @@ def test_agent_key_not_forwarded_to_other_agent(monkeypatch):
                          private_key="0x" + "22" * 32, role="worker")
     assert e_poster["SIC_PRIVATE_KEY"] != e_worker["SIC_PRIVATE_KEY"]
     assert FAKE_KEY not in e_poster.values() and FAKE_KEY not in e_worker.values()
+
+
+def test_agent_plugin_repr_and_str_hide_url_secret():
+    from sic_semantic_kernel import SicSemanticKernelPlugin
+    p = SicSemanticKernelPlugin(rpc_url=RPC_WITH_SECRET, escrow="0x" + "1" * 40,
+                                usdc="0x" + "2" * 40)
+    for s in (repr(p), str(p)):
+        assert FAKE_TOKEN not in s and FAKE_API_KEY not in s
+        assert "127.0.0.1" in s  # useful host kept for debugging

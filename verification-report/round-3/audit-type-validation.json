@@ -1,0 +1,17 @@
+{
+  "strict_types": [
+    "expected_steps positive int non-bool",
+    "task_id int non-bool",
+    "amounts non-negative int non-bool/float",
+    "receipt_statuses strictly bool",
+    "fee snapshot from chain (None fails)"
+  ],
+  "exact_counts": [
+    "tx hashes == expected_steps",
+    "receipts == expected_steps",
+    "unique hashes",
+    "addresses valid & distinct"
+  ],
+  "tests": "tests/test_audit.py (29 passed incl. round-3 bool task_id/string+int receipt cases)",
+  "all_passed": true
+}

@@ -38,11 +38,17 @@ def status_by_hash(rpc_url: str, tx_hash: str, *,
     """Query a tx by hash and return an explicit, honest status."""
     if not verify_hash(tx_hash):
         return RecoveryStatus(tx_hash, "INVALID_HASH", None, "reconcile", "malformed tx hash")
-    ok = receipt_lookup(rpc_url, tx_hash)
+    try:
+        ok = receipt_lookup(rpc_url, tx_hash)
+    except Exception:
+        return RecoveryStatus(
+            tx_hash, "NEEDS_RECONCILIATION", None, "reconcile", "receipt query failed (timeout/error)"
+        )
     if ok is True:
         return RecoveryStatus(tx_hash, "CONFIRMED", True, "done", "receipt status 0x1")
     if ok is False:
-        return RecoveryStatus(tx_hash, "FAILED", False, "reconcile", "receipt reverted/absent")
+        return RecoveryStatus(tx_hash, "FAILED", False, "reconcile", "receipt status 0x0 (reverted)")
+    # None: pending / no receipt / malformed response — NEVER call it failed.
     return RecoveryStatus(tx_hash, "NEEDS_RECONCILIATION", None, "reconcile", "no receipt yet")
 
 

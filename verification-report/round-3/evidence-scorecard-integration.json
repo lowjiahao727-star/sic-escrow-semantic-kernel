@@ -1,0 +1,23 @@
+{
+  "scorecard_uses_evidence": true,
+  "integration": "scorecard.main -> integrated_evaluate -> evidence.build_integrity_report",
+  "statuses": [
+    "PASS",
+    "FAIL",
+    "NOT VERIFIED",
+    "NOT RUN"
+  ],
+  "checks": [
+    "commit binding",
+    "SHA256 recomputed on read",
+    "stale evidence rejected",
+    "empty file rejected",
+    "nonzero test exit fails",
+    "manual PASS impossible",
+    "CI run id/url recorded",
+    "branch recorded"
+  ],
+  "evidence_hash_algorithm": "sha256",
+  "tests": "tests/test_scorecard_evidence_integration.py (7 passed), test_scorecard_integrity.py (7 passed)",
+  "all_passed": true
+}

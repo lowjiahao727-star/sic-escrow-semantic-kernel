@@ -293,7 +293,7 @@ All demo failures exit non-zero. No mainnet transaction is ever sent by this rep
 
 ## Test status (Round 2)
 
-**190 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
+**213 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
 authorization (10), real live MCP schema (9), version pinning (6), role isolation,
 audit malicious-data cases, secret redaction, network matrix, recovery/idempotency,
 and scorecard evidence integrity. Ruff and Mypy are clean. CI runs Python 3.11,
@@ -308,3 +308,18 @@ against the live pinned package, fix any schema drift, update this README, and
 re-run `bash scripts/verify-all.sh`. The subprocess always launches
 `npx -y sic-escrow-mcp@<PINNED_MCP_VERSION>` — no floating "latest" fallback,
 and tool-schema drift fails closed.
+
+
+## Transaction recovery (Round 3)
+
+Receipt states are explicit: `CONFIRMED` (status 0x1), `FAILED` (status 0x0),
+`NEEDS_RECONCILIATION` (no receipt / RPC timeout / error / malformed), and
+`INVALID_HASH`. A missing receipt is **never** treated as failure, and uncertain
+transactions are never blindly retried. Query any tx by hash via `recovery.status_by_hash()`.
+
+## Scorecard evidence integrity
+
+The scorecard runs the full suite, validates every evidence file via
+`evidence.py` (commit binding + rewritten SHA256 + stale/empty detection), and
+reports PASS / FAIL / NOT VERIFIED / NOT RUN. This is a **custom acceptance
+scorecard, not an official SIC score or an independent security audit**.

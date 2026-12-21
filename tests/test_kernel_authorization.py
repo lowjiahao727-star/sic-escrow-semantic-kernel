@@ -148,3 +148,27 @@ def test_audit_events_are_secret_free():
         pass
     s = json.dumps(guard.audit_events())
     assert KEY not in s and "secret" not in s.lower()
+
+
+# --- Round-3: raw MCP bypass via _mcp_checked must be closed ---
+@pytest.mark.asyncio
+async def test_guarded_dispatch_denies_post_for_observer():
+    from sic_semantic_kernel.client import SicMcpClient
+    from sic_semantic_kernel.tools import SicTools
+    c = SicMcpClient(rpc_url="http://127.0.0.1:9999", escrow=ADDR, usdc=ADDR,
+                     allow_writes=True, private_key=KEY, role="observer")
+    c._mcp = FakeMcp()
+    guarded = c._mcp_checked()
+    with pytest.raises(Exception):
+        await guarded.call_tool("sic_post_task", amountUsdc="5", inSeconds="60", spec="x")
+    assert c._mcp.calls == [], "raw MCP reached via guarded dispatch"
+
+
+def test_guarded_dispatch_has_no_raw_tool_attributes():
+    from sic_semantic_kernel.client import SicMcpClient
+    c = SicMcpClient(rpc_url="http://127.0.0.1:9999", escrow=ADDR, usdc=ADDR)
+    c._mcp = FakeMcp()
+    guarded = c._mcp_checked()
+    assert not hasattr(guarded, "sic_post_task")
+    assert not hasattr(guarded, "sic_accept")
+    assert hasattr(guarded, "call_tool")

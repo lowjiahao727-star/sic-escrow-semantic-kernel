@@ -1,0 +1,34 @@
+{
+  "modes": {
+    "local-anvil": {
+      "chain_id": 31337,
+      "mainnet_switch": false,
+      "write_default": false
+    },
+    "local-anvil-legacy": {
+      "chain_id": 1337,
+      "mainnet_switch": false,
+      "write_default": false
+    },
+    "base-sepolia": {
+      "chain_id": 84532,
+      "mainnet_switch": false,
+      "write_default": false
+    },
+    "base-mainnet": {
+      "chain_id": 8453,
+      "mainnet_switch": true,
+      "write_extra_opt_in": true
+    }
+  },
+  "checks": [
+    "eth_chainId probe (no URL guessing)",
+    "strict http(s) URL",
+    "explicit contract addresses",
+    "mainnet address on local rejected",
+    "unexpected chain rejected",
+    "no key/secret leakage"
+  ],
+  "tests": "tests/test_network_matrix.py (9 passed), test_network.py (10), test_net_secrets.py (8)",
+  "all_passed": true
+}

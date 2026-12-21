@@ -4,7 +4,7 @@ The raw MCPStdioPlugin registers the 15 raw sic-escrow-mcp tools on the Kernel;
 those call session.call_tool() directly and bypass role/key authorization.
 This module fixes that by:
 
-  1. Connecting the MCP client with load_tools=False (no raw tools registered).
+  1. Connecting the MCP client with load_tools=True (raw tools exist only on the private MCP plugin, never on the Agent Kernel) (no raw tools registered).
   2. Registering 15 PROTECTED kernel functions that route through SicTools.call
      (which enforces role/key/write checks before dispatch).
   3. Adding a FUNCTION_INVOCATION filter that re-authorizes every tool call,

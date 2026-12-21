@@ -175,3 +175,25 @@ def test_forged_success_status_with_failed_receipt_fails():
     # status Accepted + a failed receipt => must still fail.
     r = audit_settlement(SettlementFacts(**{**facts_100().__dict__, "receipt_statuses": (True, True, False, True)}))
     assert not r.passed and "all_receipts_success" in r.failures
+
+
+# --- Round-3 strict types ---
+def test_bool_task_id_rejected():
+    with pytest.raises(TypeError, match="task_id"):
+        audit_settlement(SettlementFacts(**{**facts_100().__dict__, "task_id": True}))
+
+
+def test_string_receipt_rejected():
+    with pytest.raises(TypeError, match="bool"):
+        audit_settlement(SettlementFacts(**{**facts_100().__dict__, "receipt_statuses": ("true",) * 4}))
+
+
+def test_int_receipt_rejected():
+    with pytest.raises(TypeError, match="bool"):
+        audit_settlement(SettlementFacts(**{**facts_100().__dict__, "receipt_statuses": (1, 1, 1, 1)}))
+
+
+def test_hash_receipt_one_to_one_exact():
+    f = facts_100()
+    r = audit_settlement(f)
+    assert r.passed and len(f.tx_hashes) == len(f.receipt_statuses) == f.expected_steps

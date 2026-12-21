@@ -86,6 +86,13 @@ def audit_settlement(facts: SettlementFacts) -> AuditResult:
         raise TypeError("expected_steps must be an integer")
     if facts.expected_steps <= 0:
         raise ValueError("expected_steps must be positive")
+    # task_id must be a positive int, not a bool.
+    if not isinstance(facts.task_id, int) or isinstance(facts.task_id, bool):
+        raise TypeError("task_id must be an integer, not bool")
+    # Each receipt status must be a real bool (not 0/1 or "true").
+    for i, rs in enumerate(facts.receipt_statuses):
+        if not isinstance(rs, bool):
+            raise TypeError(f"receipt_statuses[{i}] must be bool, got {type(rs).__name__}")
     # All chain amounts must be non-negative integers (no floating-point money).
     for name in ("amount_base", "poster_before", "poster_after", "worker_before",
                  "worker_after", "treasury_before", "treasury_after",

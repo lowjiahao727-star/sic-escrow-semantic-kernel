@@ -1,0 +1,71 @@
+{
+  "execution": {
+    "commit": "121dd788a5b06e6e9a62e422cb9fa1bc0f4dccc3",
+    "branch": "master",
+    "ci_run_id": "",
+    "ci_url": "",
+    "test_command": "python3 -m pytest tests/ -q",
+    "test_exit_code": 0,
+    "test_count": 213,
+    "started_at": 1797870326.3617582,
+    "finished_at": 1797870326.3617625
+  },
+  "current_commit": "121dd788a5b06e6e9a62e422cb9fa1bc0f4dccc3",
+  "current_branch": "master",
+  "evidence": [
+    {
+      "path": "examples/anvil-real-run.txt",
+      "sha256": "a8c23e30af839f2d84ea454f1bc8668887488358beba9203b1c8ec7273e5a04a",
+      "size": 938,
+      "commit": "",
+      "nonempty": true
+    },
+    {
+      "path": "examples/sk-writes-real-run.txt",
+      "sha256": "42728b4a6ba3acae7168e68b4bb72edd7a1ba3e54860cfe8eeabb783fc81dbfd",
+      "size": 821,
+      "commit": "",
+      "nonempty": true
+    },
+    {
+      "path": "verification-report/balance-reconciliation.json",
+      "sha256": "9eced199c948f4b25047fcb41fd617370bd60601feb1bdc685e46c3e0691ca0f",
+      "size": 1642,
+      "commit": "",
+      "nonempty": true
+    },
+    {
+      "path": "verification-report/ci-results.json",
+      "sha256": "5dd0fce31e8626f100819363b8ebc8abf00d66a752d0ce4d15af88c92b51a010",
+      "size": 586,
+      "commit": "fc87f3fabd89833ced4faa1eb234f575e768d7c2",
+      "nonempty": true
+    },
+    {
+      "path": "verification-report/security-results.json",
+      "sha256": "045730c14205b173fe69c305a7ad37dfc638f93f5c86c4d093ea9e66dd861a3d",
+      "size": 962,
+      "commit": "",
+      "nonempty": true
+    },
+    {
+      "path": "verification-report/summary.md",
+      "sha256": "06994e63e737d702b7f14d700903cbdca737fff1a11a2316af67081336760011",
+      "size": 1193,
+      "commit": "",
+      "nonempty": true
+    },
+    {
+      "path": "verification-report/test-results.json",
+      "sha256": "e71a425188d1a025cec613faeea19e27d9e4a3110d7df5f12989a5c62f671321",
+      "size": 479,
+      "commit": "",
+      "nonempty": true
+    }
+  ],
+  "stale_evidence": [
+    "verification-report/ci-results.json"
+  ],
+  "empty_evidence": [],
+  "integrity_ok": false
+}

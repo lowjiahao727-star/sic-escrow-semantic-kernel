@@ -75,12 +75,27 @@ class SicMcpClient:
             await self._mcp.close()
             self._mcp = None
 
-    def _mcp_checked(self) -> MCPStdioPlugin:
-        """Internal dispatch handle. Do not expose to callers: bypassing
-        tools.call_tool() would skip role/key authorization."""
+    def _mcp_checked(self):
+        """Return a RESTRICTED dispatch proxy, not the raw MCP plugin.
+
+        The raw plugin is kept private (self._mcp). Callers (tools.call_tool)
+        may only dispatch a tool NAME through this proxy, which re-runs
+        role/key authorization before every call. Direct attribute access to
+        raw tools (e.g. .sic_post_task) is impossible via this handle.
+        """
         if self._mcp is None:
             raise RuntimeError("Not connected; use 'async with' or call connect().")
-        return self._mcp
+        client = self
+        class _GuardedDispatch:
+            async def call_tool(self, tool_name: str, **kwargs):
+                from .roles import assert_role_key_binding
+                assert_role_key_binding(
+                    client.role, tool_name,
+                    allow_writes=client.allow_writes,
+                    has_key=bool(client.private_key),
+                )
+                return await client._mcp.call_tool(tool_name, **kwargs)
+        return _GuardedDispatch()
 
     def register_with_kernel(self) -> Kernel:
         """Register ONLY protected SIC wrappers on a Kernel for agents.

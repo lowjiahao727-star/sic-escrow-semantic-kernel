@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .client import SicMcpClient
+from .security import redact_url
 from .tools import SicTools, ToolResult, parse_json_tool
 
 
@@ -25,7 +26,7 @@ class SicSemanticKernelPlugin:
 
     def __repr__(self) -> str:
         # Never leak the key through repr()/logging of this object.
-        return (f"SicSemanticKernelPlugin(rpc_url={self.rpc_url!r}, "
+        return (f"SicSemanticKernelPlugin(rpc_url={redact_url(self.rpc_url)!r}, "
                 f"escrow={self.escrow!r}, usdc={self.usdc!r}, "
                 f"role={self.role!r}, allow_writes={self.allow_writes!r}, "
                 f"private_key=<redacted>)")
@@ -63,10 +64,9 @@ class SicSemanticKernelPlugin:
     @property
     def loaded_tools(self) -> list[str]:
         from .security import ALL_TOOLS
-        mcp = self._client._mcp
-        if mcp is None:
-            return sorted(ALL_TOOLS)
-        return sorted(t for t in ALL_TOOLS if hasattr(mcp, t))
+        # The protected tool surface is the pinned 15-tool contract; raw MCP
+        # functions are private and never exposed through the agent API.
+        return sorted(ALL_TOOLS)
 
     def register_with_kernel(self):
         """Return the Kernel with the 15 SIC tools loaded for an SK agent."""

@@ -200,16 +200,19 @@ def main() -> int:
     """CLI: evaluate criteria and write verification-report artifacts."""
     out = ROOT / "verification-report"
     out.mkdir(exist_ok=True)
-    results = evaluate()
-    data = to_dict(results)
+    # Round-3: evidence-driven evaluation (full suite + evidence.py validation).
+    data = integrated_evaluate()
     (out / "scorecard.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+    (out / "scorecard-integrity.json").write_text(
+        json.dumps(data["integrity"], indent=2), encoding="utf-8")
     md = [
         "# Acceptance scorecard",
         "",
         "A criterion passes only with CODE + TEST(passing) + EVIDENCE.",
         "",
-        f"**{data['summary']['passed']}/{data['summary']['total']} passed, "
-        f"score {data['summary']['score']}/{data['summary']['max_score']}**",
+        f"**{data['summary']['PASS']}/{data['summary']['total']} PASS, "
+        f"FAIL={data['summary']['FAIL']}, NOT VERIFIED={data['summary']['NOT VERIFIED']}, "
+        f"NOT RUN={data['summary']['NOT RUN']}**",
         "",
         "| ID | Criterion | Code | Test | Evidence | Pass |",
         "| --- | --- | --- | --- | --- | --- |",
@@ -217,12 +220,99 @@ def main() -> int:
     for c in data["criteria"]:
         md.append(
             f"| {c['id']} | {c['title'][:48]} | {int(c['code_ok'])} | "
-            f"{int(c['test_ok'])} | {int(c['evidence_ok'])} | "
-            f"{'PASS' if c['passed'] else 'FAIL'} |"
+            f"{int(c['test_ok'])} | {int(c['evidence_ok'])} | {c['status']} |"
         )
     (out / "summary.md").write_text("\n".join(md), encoding="utf-8")
-    print(f"scorecard: {data['summary']['passed']}/{data['summary']['total']} passed")
-    return 0 if data["summary"]["passed"] == data["summary"]["total"] else 1
+    print(f"scorecard: {data['summary']['PASS']}/{data['summary']['total']} PASS")
+    return 0 if (data["summary"]["FAIL"] == 0 and data["summary"]["NOT VERIFIED"] == 0) else 1
+
+
+
+
+def integrated_evaluate(run_tests: bool = True) -> dict:
+    """Round-3: evidence-driven evaluation.
+
+    Runs the FULL suite once (real exit code), validates every evidence file
+    through evidence.py (commit binding, non-empty, SHA256 recomputed), and
+    assigns an explicit status per criterion:
+      PASS           - code + test passing + evidence fresh & hashed
+      FAIL           - test failed OR evidence stale/tampered
+      NOT VERIFIED   - code present but evidence missing/incomplete
+      NOT RUN        - no test target configured
+    No manual PASS; a file merely existing is not enough.
+    """
+    from . import evidence as ev
+
+    # 1) Real full-suite run (single source of truth for test_ok).
+    exit_code, test_count, tail = 1, 0, "not run"
+    if run_tests:
+        exit_code, test_count, tail = _run_full_suite()
+    ctx = ev.ExecutionContext()
+    ctx.finalize(exit_code=exit_code, test_count=test_count)
+
+    # 2) Validate all evidence via evidence.py (not just file existence).
+    all_evidence = sorted({p for c in CRITERIA for p in c.evidence})
+    integrity = ev.build_integrity_report(all_evidence, ctx)
+    evidence_by_path = {e["path"]: e for e in integrity["evidence"]}
+
+    # 3) Status per criterion.
+    criteria_out = []
+    for c in CRITERIA:
+        code_ok = all(_nonempty(ROOT / p) for p in c.code)
+        test_files_ok = all(_nonempty(ROOT / p) for p in c.tests)
+        ev_records = [evidence_by_path.get(p, {}) for p in c.evidence]
+        ev_ok = (
+            all(r.get("nonempty") for r in ev_records)
+            and all(r.get("sha256") for r in ev_records)
+            and not any(r.get("path") in integrity["stale_evidence"] for r in ev_records)
+            and all(not r.get("commit") or r.get("commit") == ev.current_commit() for r in ev_records)
+        )
+        if c.pytest_target is None:
+            status = "NOT RUN"
+        elif exit_code != 0 or not test_files_ok:
+            status = "FAIL"
+        elif not code_ok or not ev_ok:
+            status = "NOT VERIFIED"
+        else:
+            status = "PASS"
+        criteria_out.append({
+            "id": c.id, "title": c.title, "status": status,
+            "code_ok": code_ok, "test_ok": test_files_ok and exit_code == 0,
+            "evidence_ok": ev_ok,
+            "evidence": [{"path": r.get("path"), "sha256": r.get("sha256"),
+                          "commit": r.get("commit")} for r in ev_records],
+        })
+
+    summary = {
+        "total": len(criteria_out),
+        "PASS": sum(1 for c in criteria_out if c["status"] == "PASS"),
+        "FAIL": sum(1 for c in criteria_out if c["status"] == "FAIL"),
+        "NOT VERIFIED": sum(1 for c in criteria_out if c["status"] == "NOT VERIFIED"),
+        "NOT RUN": sum(1 for c in criteria_out if c["status"] == "NOT RUN"),
+        "test_exit_code": exit_code,
+        "test_count": test_count,
+        "test_tail": tail,
+        "integrity_ok": integrity["integrity_ok"],
+        "commit": ev.current_commit(),
+        "branch": ev.current_branch(),
+    }
+    return {"summary": summary, "criteria": criteria_out,
+            "execution": ctx.to_dict(), "integrity": integrity}
+
+
+def _run_full_suite() -> tuple[int, int, str]:
+    import re
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-m", "pytest", "tests/", "-q", "--tb=no"],
+            cwd=ROOT, capture_output=True, text=True, timeout=600, check=False,
+        )
+        out = (proc.stdout + proc.stderr).strip()
+        tail = out.splitlines()[-1] if out else ""
+        m = re.search(r"(\d+) passed", tail)
+        return proc.returncode, int(m.group(1)) if m else 0, tail
+    except Exception as exc:
+        return 1, 0, f"pytest error: {type(exc).__name__}"
 
 
 if __name__ == "__main__":
