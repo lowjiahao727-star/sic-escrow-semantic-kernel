@@ -130,7 +130,7 @@ CRITERIA: tuple[Criterion, ...] = (
         title="CI 实际跑通 (3.11/3.12/3.13) + 测试产物",
         code=(".github/workflows/ci.yml",),
         tests=("tests/test_safety.py",),
-        evidence=("verification-report/ci-results.json",),
+        evidence=("verification-report/ci-config.json",),
         pytest_target="tests/test_safety.py",
     ),
 )

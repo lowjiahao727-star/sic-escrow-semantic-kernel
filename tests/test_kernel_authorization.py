@@ -154,12 +154,12 @@ def test_audit_events_are_secret_free():
 @pytest.mark.asyncio
 async def test_guarded_dispatch_denies_post_for_observer():
     from sic_semantic_kernel.client import SicMcpClient
-    from sic_semantic_kernel.tools import SicTools
     c = SicMcpClient(rpc_url="http://127.0.0.1:9999", escrow=ADDR, usdc=ADDR,
                      allow_writes=True, private_key=KEY, role="observer")
     c._mcp = FakeMcp()
     guarded = c._mcp_checked()
-    with pytest.raises(Exception):
+    from sic_semantic_kernel.security import GuardError
+    with pytest.raises(GuardError):
         await guarded.call_tool("sic_post_task", amountUsdc="5", inSeconds="60", spec="x")
     assert c._mcp.calls == [], "raw MCP reached via guarded dispatch"
 

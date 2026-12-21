@@ -1,16 +1,16 @@
 {
   "execution": {
-    "commit": "121dd788a5b06e6e9a62e422cb9fa1bc0f4dccc3",
+    "commit": "8c428623cb3400869f97efb9962f9795967cbc4a",
     "branch": "master",
     "ci_run_id": "",
     "ci_url": "",
     "test_command": "python3 -m pytest tests/ -q",
     "test_exit_code": 0,
     "test_count": 213,
-    "started_at": 1797870326.3617582,
-    "finished_at": 1797870326.3617625
+    "started_at": 1797870787.8229883,
+    "finished_at": 1797870787.8229923
   },
-  "current_commit": "121dd788a5b06e6e9a62e422cb9fa1bc0f4dccc3",
+  "current_commit": "8c428623cb3400869f97efb9962f9795967cbc4a",
   "current_branch": "master",
   "evidence": [
     {
@@ -35,10 +35,10 @@
       "nonempty": true
     },
     {
-      "path": "verification-report/ci-results.json",
-      "sha256": "5dd0fce31e8626f100819363b8ebc8abf00d66a752d0ce4d15af88c92b51a010",
-      "size": 586,
-      "commit": "fc87f3fabd89833ced4faa1eb234f575e768d7c2",
+      "path": "verification-report/ci-config.json",
+      "sha256": "f10971d96a3a6a00c27bd3f67e39c84efe7cbf304fb27fea2dfb7938c8b3aace",
+      "size": 416,
+      "commit": "",
       "nonempty": true
     },
     {
@@ -63,9 +63,7 @@
       "nonempty": true
     }
   ],
-  "stale_evidence": [
-    "verification-report/ci-results.json"
-  ],
+  "stale_evidence": [],
   "empty_evidence": [],
-  "integrity_ok": false
+  "integrity_ok": true
 }

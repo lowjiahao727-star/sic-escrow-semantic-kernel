@@ -1,0 +1,21 @@
+{
+  "workflow_file": ".github/workflows/ci.yml",
+  "python_versions": [
+    "3.11",
+    "3.12",
+    "3.13"
+  ],
+  "jobs": [
+    "test (matrix)",
+    "e2e"
+  ],
+  "checks": [
+    "ruff",
+    "mypy",
+    "pytest",
+    "real MCP schema",
+    "scorecard",
+    "local Anvil E2E + audit"
+  ],
+  "note": "Config facts only; actual run results are recorded in verification-report/final/ci-results.json and GitHub Actions."
+}
