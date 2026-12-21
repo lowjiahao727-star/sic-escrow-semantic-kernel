@@ -1,22 +1,22 @@
-# Round-2 final report
+# Final report (Round 3 — AI-assisted, evidence from real execution)
 
-> AI-assisted. All numbers from commands actually executed; no fabricated results.
+- Tests: **213 passed, 0 failed** (`pytest tests/ -q`).
+- Ruff: clean. Mypy: clean (19 source files).
+- Scorecard: **10/10 PASS**, evidence-driven (commit/SHA256/stale detection).
+- CI: run 50847363821 — all 4 jobs success (3.11/3.12/3.13 + e2e).
+- verify-all.sh: VERIFY_ALL_PASS (local Anvil, no mainnet).
+- Kernel: independent review found & fixed two real bypass paths (raw tools on
+  agent Kernel in Round2; `_mcp_checked()` raw plugin in Round3). All public and
+  Agent call paths now guarded; 12 kernel-auth tests pass.
+- Receipt tri-state: CONFIRMED / FAILED / NEEDS_RECONCILIATION / INVALID_HASH.
+  Missing receipt is never a failure; no blind retry. 9 tri-state tests.
+- agents.py repr: redacts rpc_url (fake token/api_key tests pass).
+- Audit: strict types (bool task_id/receipt rejected), 29 tests.
+- MCP version: pinned 0.1.0 shared by runtime + schema test; live tools/list PASS.
 
-- Tests: **190 passed, 0 failed** (`pytest tests/ -q`).
-- Ruff: clean; Mypy: clean (19 source files).
-- CI: run 50840695885 — all 4 jobs success (3.11/3.12/3.13 + E2E).
-- Kernel bypass: FOUND (raw MCP tools registered on agent Kernel) and FIXED
-  (protected registration + invocation filter); 10 real kernel.invoke tests pass.
-- MCP version: single pinned 0.1.0 shared by runtime and schema test; 6 tests.
-- Audit: exact hash/receipt counts, unique hashes, non-negative integers, address
-  checks; 25 tests incl. malicious data; real Anvil audit PASS.
-- Secret protection: URL/repr/exception redaction, per-agent key isolation; 12 tests.
-- Network: local/sepolia/mainnet matrix; 27 tests across network test files.
-- Role matrix: README auto-checked against code; 3 tests.
-- Reliability: status-by-hash, NEEDS_RECONCILIATION, no blind retry; 17 tests.
-- Scorecard integrity: commit binding, SHA256, stale/empty rejection; 7 tests.
-- verify-all.sh: VERIFY_ALL_PASS, scorecard 10/10, no mainnet transaction.
-- No real keys, no mainnet tx, no new bounty comment, no PR modification.
-
-Remaining NOT VERIFIED: mainnet 1 USDC round trip (no funds), independent
-third-party security audit (out of scope). See each JSON in this directory.
+## Not run / not verified
+- Base mainnet 1 USDC round trip: NOT RUN (no real funds allowed).
+- Independent third-party security audit: NOT RUN (out of scope).
+- Residual: Python-private `client._mcp` is reachable by intentional introspection;
+  all public/Agent APIs are guarded. Documented, not hidden.
+- This is a custom scorecard, NOT an official SIC score; AI-assisted, NOT audited.

@@ -1,0 +1,14 @@
+{
+  "workflow": "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/workflows/ci.yml",
+  "run_id": "50847363821",
+  "url": "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/50847363821",
+  "conclusion": "success",
+  "head_commit": "c6dd069ee72da03fb9538893bc01afad8539df45",
+  "jobs": {
+    "e2e": "success",
+    "test (3.11)": "success",
+    "test (3.12)": "success",
+    "test (3.13)": "success"
+  },
+  "note": "Actual CI run. Not used as scorecard gate (avoids cycle); recorded here as evidence."
+}
