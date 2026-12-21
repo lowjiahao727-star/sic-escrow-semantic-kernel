@@ -101,7 +101,7 @@ def parse_json_tool(text) -> dict:
         m = re.search(r"\{.*\}", text, re.S)
         if m:
             return json.loads(m.group(0))
-        raise RuntimeError(f"tool did not return JSON: {text[:300]}")
+        raise RuntimeError(f"tool did not return JSON (empty={not text}, len={len(text)}): {text[:300]!r}")
 
 
 async def main_async(usdc: str, escrow: str) -> list[str]:
