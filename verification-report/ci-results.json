@@ -1,10 +1,19 @@
 {
   "workflow": "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/workflows/ci.yml",
-  "last_successful_run": "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/50772304956",
+  "last_successful_run": "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/50816641328",
+  "conclusion": "success",
   "jobs": {
+    "e2e": "success",
     "3.11": "success",
     "3.12": "success",
     "3.13": "success"
   },
-  "tests": 16
+  "checks": [
+    "ruff lint",
+    "mypy type",
+    "unit/security/integration tests (66)",
+    "schema parity",
+    "scorecard",
+    "full Anvil E2E + independent audit"
+  ]
 }
