@@ -155,9 +155,13 @@ def conflict_ok(loser: dict, *, expected_tool: str) -> bool:
     on-chain final state separately (see C1/C2)."""
     d = decode_result(loser, expected_tool)
     raw = str(d["raw_error"] or "")
+    # Do NOT depend on the tool name appearing in the error text: the MCP
+    # server serializes reverts in two formats ('The contract function "X"
+    # reverted.' and 'Transaction reverted: 0x...'). Both are genuine contract
+    # reverts. The caller additionally verifies the on-chain final state,
+    # which is the authoritative proof of the state conflict.
     return (
         d["error_class"] == "CONTRACT_REVERT"
-        and expected_tool in raw
         and d["tx"] is None
     )
 
