@@ -1,0 +1,135 @@
+"""Cross-process approval token attacks through the REAL call_tool boundary."""
+from __future__ import annotations
+
+import asyncio
+import multiprocessing
+import os
+
+import pytest
+
+from sic_semantic_kernel.approval import (
+    ApprovalError,
+)
+from sic_semantic_kernel.client import FrozenSecurityConfig, SicMcpClient
+from sic_semantic_kernel.tools import call_tool
+
+KEY = "0x" + "ab" * 32
+A = "0x" + "1" * 40
+B = "0x" + "2" * 40
+SECRET = "APPROVAL_SECRET_123"
+
+
+class FakeMcp:
+    def __init__(self): self.calls = []
+    async def call_tool(self, name, **kw):
+        self.calls.append((name, kw))
+        return type("R", (), {"content": [type("T", (), {"text": '{"tx":"0x'+'cd'*32+'"}'})()]})()
+
+
+def make(journal):
+    c = SicMcpClient(rpc_url="http://127.0.0.1:9999", escrow=A, usdc=B,
+                     role="poster", allow_writes=True, private_key=KEY,
+                     approval_required=True, approval_token=SECRET, approval_journal=str(journal))
+    c._mcp = FakeMcp()
+    c._chain_prober = lambda _u: 31337
+    return c
+
+
+def _attach(c, mgr):
+    c._frozen = FrozenSecurityConfig(role="poster", allow_writes=True, has_key=True,
+        chain_id=31337, network="local-anvil", approval_required=True,
+        approval_token=SECRET, approval_manager=mgr, rpc_url=c.rpc_url, secrets=(KEY,))
+
+
+def _worker(journal, token, kw, tool="sic_post_task"):
+    c = make(journal)
+    _attach(c, c.approval_manager)
+    try:
+        r = asyncio.run(call_tool(c, tool, **kw, approval_token=token))
+        return "OK" if r.error is None else "ERR"
+    except ApprovalError:
+        return "DENIED"
+
+
+def test_process1_consumes_process2_rejected_and_restart_rejected(tmp_path):
+    j = tmp_path / "approval.jsonl"
+    c = make(j)
+    _attach(c, c.approval_manager)
+    kw = {"amountUsdc": "1", "inSeconds": "60", "spec": "x"}
+    tok = c.approval_manager.issue("sic_post_task", kw)
+    assert asyncio.run(call_tool(c, "sic_post_task", **kw, approval_token=tok)).error is None
+    ctx = multiprocessing.get_context("fork") if os.name != "nt" else multiprocessing.get_context("spawn")
+    with ctx.Pool(2) as pool:
+        rs = pool.starmap(_worker, [(j, tok, kw), (j, tok, kw)])
+    assert rs == ["DENIED", "DENIED"]
+    # "restart": fresh manager/ledger reading the same journal
+    c2 = make(j)
+    _attach(c2, c2.approval_manager)
+    with pytest.raises(ApprovalError, match="already consumed"):
+        asyncio.run(call_tool(c2, "sic_post_task", **kw, approval_token=tok))
+
+
+def test_multiprocess_simultaneous_single_winner(tmp_path):
+    j = tmp_path / "approval.jsonl"
+    c = make(j)
+    _attach(c, c.approval_manager)
+    kw = {"amountUsdc": "1", "inSeconds": "60", "spec": "x"}
+    tok = c.approval_manager.issue("sic_post_task", kw)
+    ctx = multiprocessing.get_context("fork") if os.name != "nt" else multiprocessing.get_context("spawn")
+    with ctx.Pool(6) as pool:
+        rs = pool.starmap(_worker, [(j, tok, kw)] * 6)
+    assert rs.count("OK") == 1 and rs.count("DENIED") == 5
+
+
+def test_cross_tool_and_cross_param_rejected(tmp_path):
+    j = tmp_path / "approval.jsonl"
+    c = make(j)
+    _attach(c, c.approval_manager)
+    kw = {"amountUsdc": "1", "inSeconds": "60", "spec": "x"}
+    tok = c.approval_manager.issue("sic_post_task", kw)
+    with pytest.raises(ApprovalError):
+        asyncio.run(call_tool(c, "sic_accept", taskId="1", approval_token=tok))
+    with pytest.raises(ApprovalError):
+        asyncio.run(call_tool(c, "sic_post_task", amountUsdc="2", inSeconds="60", spec="x", approval_token=tok))
+
+
+def test_expired_rejected(tmp_path):
+    j = tmp_path / "approval.jsonl"
+    c = make(j)
+    _attach(c, c.approval_manager)
+    kw = {"amountUsdc": "1", "inSeconds": "60", "spec": "x"}
+    tok = c.approval_manager.issue("sic_post_task", kw, ttl_seconds=-10)
+    with pytest.raises(ApprovalError, match="expired"):
+        asyncio.run(call_tool(c, "sic_post_task", **kw, approval_token=tok))
+
+
+def test_journal_write_failure_fails_closed(tmp_path):
+    j = tmp_path / "approval.jsonl"
+    c = make(j)
+    _attach(c, c.approval_manager)
+    kw = {"amountUsdc": "1", "inSeconds": "60", "spec": "x"}
+    tok = c.approval_manager.issue("sic_post_task", kw)
+    c.approval_manager.store.consume = lambda _tid: (_ for _ in ()).throw(OSError("disk full"))
+    with pytest.raises(ApprovalError, match="journal failure"):
+        asyncio.run(call_tool(c, "sic_post_task", **kw, approval_token=tok))
+
+
+def test_journal_corruption_does_not_fabricate_consumption(tmp_path):
+    j = tmp_path / "approval.jsonl"
+    j.write_bytes(b'{"token_id":"bad"\n{"token_id":"' + b"0"*64 + b'"}\n')
+    c = make(j)
+    _attach(c, c.approval_manager)
+    kw = {"amountUsdc": "1", "inSeconds": "60", "spec": "x"}
+    tok = c.approval_manager.issue("sic_post_task", kw)
+    # Corrupt line ignored; valid line for a different token does not block us.
+    assert asyncio.run(call_tool(c, "sic_post_task", **kw, approval_token=tok)).error is None
+
+
+def test_no_token_leak_in_journal(tmp_path):
+    j = tmp_path / "approval.jsonl"
+    c = make(j)
+    _attach(c, c.approval_manager)
+    kw = {"amountUsdc": "1", "inSeconds": "60", "spec": "x"}
+    tok = c.approval_manager.issue("sic_post_task", kw)
+    asyncio.run(call_tool(c, "sic_post_task", **kw, approval_token=tok))
+    assert tok not in j.read_text() and "APPROVAL_SECRET" not in j.read_text()

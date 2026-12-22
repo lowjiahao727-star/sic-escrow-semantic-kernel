@@ -109,8 +109,12 @@ def run_all() -> dict:
         c = SicMcpClient(rpc_url="http://127.0.0.1:9999", escrow=ADDR, usdc=ADDR,
                          allow_writes=True, private_key=FAKE_KEY, role="observer")
         c._mcp = FakeMcp()
-        guarded = c._mcp_checked()
+        from sic_semantic_kernel.client import FrozenSecurityConfig
+        c._frozen = FrozenSecurityConfig(role="observer", allow_writes=True, has_key=True,
+            chain_id=31337, network="local-anvil", rpc_url=c.rpc_url)
+        c._chain_prober = lambda _u: 31337
         try:
+            guarded = c._mcp_checked()
             asyncio.run(guarded.call_tool("sic_post_task", amountUsdc="5", inSeconds="60", spec="attack"))
             return "raw MCP bypass succeeded", len(c._mcp.calls), False
         except (GuardError, RuntimeError) as e:

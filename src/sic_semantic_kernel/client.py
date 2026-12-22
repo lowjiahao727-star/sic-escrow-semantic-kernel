@@ -97,6 +97,8 @@ class SicMcpClient:
     private_key: str | None = field(default=None, repr=False)
     approval_required: bool = False
     approval_token: str | None = None
+    approval_manager: Any | None = None
+    approval_journal: str | None = None
     budget: Any | None = None  # optional BudgetLedger (duck-typed)
     budget_journal: str | None = None  # if set, auto-creates PersistentBudgetLedger
     role: str = "observer"
@@ -125,6 +127,13 @@ class SicMcpClient:
                 journal_path=self.budget_journal,
                 max_per_tx_base=10_000_000, max_cumulative_base=100_000_000,
             )
+        if self.approval_required:
+            store = None
+            if self.approval_journal:
+                from .approval import FileConsumptionStore
+                store = FileConsumptionStore(self.approval_journal)
+            if self.approval_manager is None:
+                self.approval_manager = ApprovalManager(self.approval_token or "", store=store)
         self.network: NetworkInfo | None = None
         self._chain_prober = probe_chain_id
 
@@ -153,7 +162,14 @@ class SicMcpClient:
         key = resolve_key(self.private_key)
         if self.approval_required and not self.approval_token:
             raise RuntimeError("approval_required requires an approval secret")
-        self.approval_manager = ApprovalManager(self.approval_token or "") if self.approval_required else None
+        if self.approval_required:
+            store = None
+            if self.approval_journal:
+                from .approval import FileConsumptionStore
+                store = FileConsumptionStore(self.approval_journal)
+            self.approval_manager = ApprovalManager(self.approval_token or "", store=store)
+        else:
+            self.approval_manager = None
         self._frozen = FrozenSecurityConfig(
             role=self.role, allow_writes=self.allow_writes,
             has_key=bool(key),

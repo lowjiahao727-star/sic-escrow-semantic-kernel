@@ -127,17 +127,11 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
         cfg.role, tool, allow_writes=cfg.allow_writes, has_key=cfg.has_key,
     )
     supplied_token = kwargs.pop("approval_token", None)  # NEVER forwarded to MCP
-    approved = False
-    if cfg.approval_required:
-        mgr = cfg.approval_manager
-        if mgr is None:
-            raise RuntimeError("approval_required without ApprovalManager (fail closed)")
-        mgr.verify_and_consume(tool, kwargs, supplied_token)
-        approved = True
-    # When approval is not required, any supplied token is ignored and never
-    # forwarded; require_approval is only enforced when approval_required=True.
     secrets = cfg.secrets  # frozen key material; public mutation cannot disable redaction
-
+    # Transaction ordering for approval/budget consistency:
+    #  1) reserve budget first (if budget configured)
+    #  2) consume approval token only AFTER reservation succeeds
+    #  3) if approval fails, release the reservation (no orphan hold)
     budget = cfg.budget  # frozen policy reference; public mutation cannot bypass
     reservation = None
     amount_base = None
@@ -151,10 +145,22 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
             amount_base = int(raw)  # already base units; do NOT multiply again
         else:
             raise ValueError("spend tool requires an explicit amount for budget reservation")
-        reservation = budget.reserve(cfg.role, tool, amount_base, approved=approved)
+        reservation = budget.reserve(cfg.role, tool, amount_base,
+                                     approved=bool(cfg.approval_required))
+
+    if cfg.approval_required:
+        mgr = cfg.approval_manager
+        if mgr is None:
+            if reservation is not None and budget is not None:
+                budget.release(reservation)
+            raise RuntimeError("approval_required without ApprovalManager (fail closed)")
+        try:
+            mgr.verify_and_consume(tool, kwargs, supplied_token)
+        except Exception:
+            if reservation is not None and budget is not None:
+                budget.release(reservation)
+            raise
     elif tool in NON_SPEND_WRITE_TOOLS and budget is not None:
-        # Non-spend writes still get an auditable decision via a zero-amount
-        # reservation using the operation-rate limiter, never a spend amount.
         budget.record_operation(cfg.role, tool)
 
     try:
