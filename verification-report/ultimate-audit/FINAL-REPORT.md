@@ -59,3 +59,6 @@ credible with documented limitations; final result determined by judges.
 - CI run 51050250509: macOS 3.11 CANCELLED (NOT PASS); post-fix CI pending.
 - NOT VERIFIED: cross-process recovery/budget persistence, real-model Agent,
   DNS rebinding strong guarantee, mainnet, third-party audit.
+
+## Final CI (run 51074049809, HEAD 1400a80249a8c0e4c602a37059451348c1d16d38)
+e2e SUCCESS. Ubuntu/Windows x 3.11-3.13 SUCCESS, macOS 3.11/3.12 SUCCESS, macOS 3.13 CANCELLED (NOT PASS, GitHub runner). Overall run marked failure solely by the cancelled job; not claimed green.

@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "commit_sha": "74887d4470a9da044253b21d88616fb692efeb62",
+  "commit_sha": "1400a80249a8c0e4c602a37059451348c1d16d38",
   "generated_at": 1797936623.1397858,
-  "workflow_run_id": 51050250509,
+  "workflow_run_id": 51074049809,
   "job_conclusions": {
     "e2e": "success",
     "ubuntu-3.11": "success",
@@ -11,9 +11,9 @@
     "windows-3.11": "success",
     "windows-3.12": "success",
     "windows-3.13": "success",
+    "macos-3.11": "success",
     "macos-3.12": "success",
-    "macos-3.13": "success",
-    "macos-3.11": "QUEUED (NOT VERIFIED)"
+    "macos-3.13": "CANCELLED (NOT PASS; GitHub runner)"
   },
   "commands": [
     "python3 -m pytest tests/ -q",
@@ -69,12 +69,12 @@
     "0xf5c2abf494229095d26c3874e1c350d69cfc2cc2140395fb353125b4c7841a59"
   ],
   "verification_status": {
-    "tests": "PASS (262)",
+    "tests": "PASS (273)",
     "ruff": "PASS",
     "mypy": "PASS (22 modules)",
-    "build": "PASS (wheel+sdist)",
-    "showcase": "PASS (11/11 stages, e2e job success)",
-    "ci": "9/10 jobs success; macOS 3.11 queued"
+    "build": "PASS",
+    "showcase": "PASS (e2e success)",
+    "ci": "9/10 jobs success + e2e success; macOS 3.13 CANCELLED (NOT PASS)"
   },
   "note": "AI-assisted self-generated evidence; not third-party. No mainnet tx."
 }
