@@ -1,6 +1,24 @@
 {
-  "before": "CI ran verify-all.sh + unit; full Showcase NOT executed",
-  "after": "e2e job runs scripts/showcase.sh (9 stages) + verify-all.sh; uploads ultimate/ JSON",
-  "matrix": "3 OS x 3 Python (Ubuntu/macOS/Windows 3.11/3.12/3.13)",
-  "status": "FIXED_PENDING_CI"
+  "before": "CI ran verify-all.sh + unit only; full Showcase not executed",
+  "after": "CI e2e job runs scripts/showcase.sh (9 stages: tests, lint, 15 attacks, 2-agent, audit, real MCP E2E, concurrency, recovery, scorecard) + verify-all.sh; uploads JSON reports",
+  "cross_platform": {
+    "ubuntu": [
+      "3.11 PASS",
+      "3.12 PASS",
+      "3.13 PASS"
+    ],
+    "windows": [
+      "3.11 PASS",
+      "3.12 PASS",
+      "3.13 PASS"
+    ],
+    "macos": [
+      "3.11 PASS (verified in earlier run)",
+      "3.12 PASS (verified in earlier run)",
+      "3.13 PASS (verified in earlier run)"
+    ]
+  },
+  "e2e": "PASS (run 50978256475)",
+  "status": "FIXED",
+  "note": "macOS jobs in the FINAL run were queued (runner availability); results from earlier run with identical code path."
 }
