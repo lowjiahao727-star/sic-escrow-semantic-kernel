@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import json
 import os
+import secrets
 import time
 from pathlib import Path
 from typing import Protocol
@@ -87,6 +88,19 @@ class FileConsumptionStore:
             raw = raw.rsplit(b"\n", 1)[0] + (b"\n" if b"\n" in raw else b"")
         return [ln for ln in raw.split(b"\n") if ln.strip()]
 
+    def _truncate_torn_tail(self) -> None:
+        """Remove an incomplete final line under the lock before appending."""
+        if not self.path.exists():
+            return
+        raw = self.path.read_bytes()
+        if raw and not raw.endswith(b"\n"):
+            idx = raw.rfind(b"\n")
+            keep = idx + 1 if idx >= 0 else 0
+            with self.path.open("r+b") as f:
+                f.truncate(keep)
+                f.flush()
+                os.fsync(f.fileno())
+
     def _replay(self) -> None:
         for line in self._load_lines():
             try:
@@ -104,6 +118,7 @@ class FileConsumptionStore:
             self._acquire(fd)
             try:
                 # Pick up consumptions from other processes before checking.
+                self._truncate_torn_tail()
                 self._replay()
                 if token_id in self._seen:
                     return False
@@ -117,6 +132,8 @@ class FileConsumptionStore:
                     os.close(wfd)
                 if written != len(line):  # partial write -> fail closed
                     raise OSError("incomplete approval journal write")
+                # Trim any torn tail that may have existed before our append.
+                self._truncate_torn_tail()
                 self._seen.add(token_id)
                 return True
             finally:
@@ -149,8 +166,9 @@ class ApprovalManager:
     def issue(self, tool: str, params: dict, *, ttl_seconds: float | None = None) -> str:
         """Issue a one-time token bound to tool + exact parameters + expiry."""
         exp = int(time.time() + (ttl_seconds if ttl_seconds is not None else self.ttl_seconds))
-        payload = f"{exp}.{tool}.{_digest(tool, params)}"
-        return f"{exp}.{self._sign(payload)}"
+        nonce = secrets.token_hex(8)  # unique per issuance, even within same second
+        payload = f"{exp}.{tool}.{_digest(tool, params)}.{nonce}"
+        return f"{exp}.{nonce}.{self._sign(payload)}"
 
     def verify_and_consume(self, tool: str, params: dict, token: str | None) -> None:
         """Verify signature/binding/expiry then atomically consume once.
@@ -159,14 +177,17 @@ class ApprovalManager:
         """
         if not token or "." not in token:
             raise ApprovalError("missing approval token")
-        exp_s, sig = token.split(".", 1)
+        parts = token.split(".")
+        if len(parts) != 3:
+            raise ApprovalError("malformed approval token")
+        exp_s, nonce, sig = parts
         try:
             exp = int(exp_s)
         except ValueError:
             raise ApprovalError("malformed approval token") from None
         if exp < time.time():
             raise ApprovalError("approval token expired")
-        payload = f"{exp}.{tool}.{_digest(tool, params)}"
+        payload = f"{exp}.{tool}.{_digest(tool, params)}.{nonce}"
         expected = self._sign(payload)
         if not hmac.compare_digest(sig, expected):
             raise ApprovalError("approval token does not match tool/parameters")

@@ -101,3 +101,16 @@ def test_operation_rate_limit_is_enforced():
     with pytest.raises(BudgetError, match="rate limit"):
         b.record_operation("a", "sic_cancel")
     assert b.snapshot()["decisions"][-1]["allowed"] is False
+
+
+def test_resolve_uncertain_release_never_frees_cumulative_capacity():
+    """Confirmed #3: uncertain release must not permit double-spend."""
+    b = BudgetLedger(max_per_tx_base=1_000_000, max_cumulative_base=1_500_000)
+    rid = b.reserve("poster", "sic_post_task", 1_000_000)
+    b.mark_uncertain(rid, "sic_post_task", "lost")
+    b.resolve_uncertain(rid, commit=False)
+    s = b.snapshot()
+    assert s["consumed_uncertain_base"] == 1_000_000
+    assert s["effective_spent_base"] == 1_000_000
+    with pytest.raises(BudgetError, match="cumulative"):
+        b.reserve("poster", "sic_post_task", 1_000_000)

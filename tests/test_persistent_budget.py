@@ -42,11 +42,13 @@ def test_uncertain_survives_restart_and_blocks_spend(tmp_path):
     assert len(s["uncertain"]) == 1
     with pytest.raises(BudgetError, match="cumulative"):
         b2.reserve("a", "sic_post_task", 1_000_000)
-    # Reconcile as confirmed failure -> release capacity
+    # Reconcile as confirmed failure -> exposure consumed, NOT freed (#3)
     b2.resolve_uncertain(rid, commit=False)
     b3 = PersistentBudgetLedger(journal_path=j, max_per_tx_base=1_000_000, max_cumulative_base=1_000_000)
     assert b3.snapshot()["uncertain_exposure_base"] == 0
-    assert b3.reserve("a", "sic_post_task", 1_000_000)
+    assert b3.snapshot()["consumed_uncertain_base"] == 1_000_000
+    with pytest.raises(BudgetError, match="cumulative"):
+        b3.reserve("a", "sic_post_task", 1_000_000)
 
 
 def test_crash_truncated_line_ignored(tmp_path):

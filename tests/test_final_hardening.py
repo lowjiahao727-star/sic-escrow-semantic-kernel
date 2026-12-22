@@ -215,3 +215,26 @@ def test_missing_amount_cannot_bypass_budget():
     with pytest.raises(ValueError, match="explicit amount"):
         asyncio.run(call_tool(c, "sic_post_task", inSeconds="60", spec="x"))
     assert c._mcp.calls == [] and b.snapshot()["spent_base"] == 0
+
+
+def test_settlement_tool_reserves_task_amount():
+    """Confirmed #4: accept/finalize/refund/cancel/resolve move locked USDC."""
+    b = BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=10_000_000)
+    c = make(budget=b)
+    orig = c._mcp.call_tool
+    async def dispatch(name, **kw):
+        if name == "sic_read_task":
+            return type("R", (), {"text": '{"id":"1","amount":"2000000","statusName":"Submitted"}',
+                                  "isError": False})()
+        return await orig(name, **kw)
+    c._mcp.call_tool = dispatch
+    r = asyncio.run(call_tool(c, "sic_accept", taskId="1"))
+    assert r.error is None and b.snapshot()["spent_base"] == 2_000_000
+
+
+def test_settlement_tool_fails_closed_if_amount_unknown():
+    b = BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=10_000_000)
+    c = make(budget=b)
+    with pytest.raises(ValueError, match="cannot determine settlement amount"):
+        asyncio.run(call_tool(c, "sic_cancel", taskId="1"))
+    assert all(n != "sic_cancel" for n, _ in c._mcp.calls)  # no write reached MCP

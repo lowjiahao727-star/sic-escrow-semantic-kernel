@@ -77,14 +77,28 @@ class PersistentBudgetLedger(BudgetLedger):
                 self._seen_events.add(eid)
                 self._apply_event(ev)
 
+    def _truncate_torn_tail(self) -> None:
+        if not self.journal.exists():
+            return
+        raw = self.journal.read_bytes()
+        if raw and not raw.endswith(b"\n"):
+            idx = raw.rfind(b"\n")
+            keep = idx + 1 if idx >= 0 else 0
+            with self.journal.open("r+b") as f:
+                f.truncate(keep)
+                f.flush()
+                os.fsync(f.fileno())
+
     def _append(self, event: dict[str, Any]) -> None:
         event = {"event_id": uuid.uuid4().hex, "ts": time.time(), **event}
         line = (json.dumps(event, sort_keys=True, default=str) + "\n").encode("utf-8")
         fd = os.open(str(self.journal), os.O_CREAT | os.O_WRONLY | os.O_APPEND, 0o600)
         try:
             # Single write of a short line (< PIPE_BUF) is atomic on POSIX.
-            os.write(fd, line)
+            written = os.write(fd, line)
             os.fsync(fd)
+            if written != len(line):
+                raise OSError("incomplete budget journal write")
             self._seen_events.add(event["event_id"])
         finally:
             os.close(fd)
@@ -138,9 +152,12 @@ class PersistentBudgetLedger(BudgetLedger):
             state.decisions.append(ev.get("decision", {}))
         elif kind == "resolve_uncertain":
             info = state.uncertain.pop(rid, None)
-            if info is not None and ev.get("commit"):
-                state.spent_base += info["amount_base"]
-                state.spent_today_base += info["amount_base"]
+            if info is not None:
+                if ev.get("commit"):
+                    state.spent_base += info["amount_base"]
+                    state.spent_today_base += info["amount_base"]
+                else:
+                    state.consumed_uncertain_base += info["amount_base"]
             state.decisions.append(ev.get("decision", {}))
         elif kind == "operation":
             state.decisions.append(ev.get("decision", {}))
@@ -148,6 +165,7 @@ class PersistentBudgetLedger(BudgetLedger):
     # ---- override every mutating method with lock + journal append ----
     def reserve(self, agent_id: str, operation: str, amount_base: int, *, approved: bool = False) -> str:
         with _file_lock(self._lock_file):
+            self._truncate_torn_tail()
             self._replay_incremental()
             rid = super().reserve(agent_id, operation, amount_base, approved=approved)
             d = self._state.decisions[-1]
@@ -157,6 +175,7 @@ class PersistentBudgetLedger(BudgetLedger):
 
     def commit(self, reservation_id: str) -> None:
         with _file_lock(self._lock_file):
+            self._truncate_torn_tail()
             self._replay_incremental()
             amt = self._state.reservations.get(reservation_id)
             if amt is None:
@@ -166,6 +185,7 @@ class PersistentBudgetLedger(BudgetLedger):
 
     def release(self, reservation_id: str) -> None:
         with _file_lock(self._lock_file):
+            self._truncate_torn_tail()
             self._replay_incremental()
             amt = self._state.reservations.get(reservation_id)
             if amt is None:
@@ -176,6 +196,7 @@ class PersistentBudgetLedger(BudgetLedger):
     def mark_uncertain(self, reservation_id: str, tool: str, reason: str,
                        lifecycle: TxLifecycle = TxLifecycle.BROADCAST_UNKNOWN) -> None:
         with _file_lock(self._lock_file):
+            self._truncate_torn_tail()
             self._replay_incremental()
             amt = self._state.reservations.get(reservation_id)
             if amt is None:
@@ -187,6 +208,7 @@ class PersistentBudgetLedger(BudgetLedger):
 
     def resolve_uncertain(self, reservation_id: str, *, commit: bool) -> None:
         with _file_lock(self._lock_file):
+            self._truncate_torn_tail()
             self._replay_incremental()
             if reservation_id not in self._state.uncertain:
                 raise BudgetError("unknown uncertain reservation")
@@ -196,6 +218,7 @@ class PersistentBudgetLedger(BudgetLedger):
 
     def record_operation(self, agent: str, tool: str) -> None:
         with _file_lock(self._lock_file):
+            self._truncate_torn_tail()
             self._replay_incremental()
             super().record_operation(agent, tool)
             self._append({"kind": "operation", "tool": tool,

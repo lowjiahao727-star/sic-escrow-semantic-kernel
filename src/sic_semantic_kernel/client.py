@@ -128,10 +128,13 @@ class SicMcpClient:
                 max_per_tx_base=10_000_000, max_cumulative_base=100_000_000,
             )
         if self.approval_required:
-            store = None
-            if self.approval_journal:
-                from .approval import FileConsumptionStore
-                store = FileConsumptionStore(self.approval_journal)
+            # Fail closed: durable one-time consumption is mandatory for
+            # approval_required; InMemoryConsumptionStore is test-only and
+            # never silently substituted into a production client.
+            if not self.approval_journal:
+                raise RuntimeError("approval_required requires an explicit approval_journal (no in-memory replay)")
+            from .approval import FileConsumptionStore
+            store = FileConsumptionStore(self.approval_journal)
             if self.approval_manager is None:
                 self.approval_manager = ApprovalManager(self.approval_token or "", store=store)
         self.network: NetworkInfo | None = None

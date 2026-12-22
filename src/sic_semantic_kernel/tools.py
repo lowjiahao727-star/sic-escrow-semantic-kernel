@@ -76,9 +76,10 @@ class ToolResult:
 # A = direct spend (has a real amount parameter), B = non-spend write
 # (no amount param), C = uncertain handled by recovery (not a budget class).
 SPEND_TOOLS = frozenset({"sic_post_task"})  # only tool that LOCKs new funds
-NON_SPEND_WRITE_TOOLS = frozenset({"sic_claim", "sic_submit", "sic_accept", "sic_refund",
-                                   "sic_cancel", "sic_dispute", "sic_finalize",
-                                   "sic_assign_worker", "sic_resolve"})
+SETTLEMENT_TOOLS = frozenset({"sic_accept", "sic_finalize", "sic_refund",
+                              "sic_cancel", "sic_resolve"})  # move locked USDC
+NON_SPEND_WRITE_TOOLS = frozenset({"sic_claim", "sic_submit", "sic_dispute",
+                                   "sic_assign_worker"})
 
 
 def usdc_to_base(amount: Any) -> int:
@@ -160,6 +161,24 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
             if reservation is not None and budget is not None:
                 budget.release(reservation)
             raise
+    elif tool in SETTLEMENT_TOOLS and budget is not None:
+        # Settlement tools move already-locked USDC. Read the authoritative
+        # task amount from the same MCP connection and reserve it; fail closed
+        # if the amount cannot be determined (never bypass budget silently).
+        tid = kwargs.get("taskId")
+        try:
+            if tid is None:
+                raise ValueError("taskId required for settlement budget")
+            read_res = await client._raw_mcp_call("sic_read_task", taskId=str(tid))
+            read_text = to_text(read_res, secrets=secrets)
+            read_data = parse_json_tool(read_text)
+            amount_base = int(read_data["amount"])
+            if amount_base <= 0 or isinstance(amount_base, bool):
+                raise ValueError("invalid task amount")
+        except Exception as exc:
+            raise ValueError(f"cannot determine settlement amount for budget: {type(exc).__name__}") from None
+        reservation = budget.reserve(cfg.role, tool, amount_base,
+                                     approved=bool(cfg.approval_required))
     elif tool in NON_SPEND_WRITE_TOOLS and budget is not None:
         budget.record_operation(cfg.role, tool)
 
@@ -184,13 +203,27 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
                 )
         return ToolResult(tool=tool, raw="", error=f"{type(exc).__name__}: {redact(str(exc))[:200]}")
 
+    from .budget import TxLifecycle
+    # SK 1.48 drops CallToolResult.isError; treat non-JSON / oversized /
+    # structured-error / forged-tx results conservatively (never commit).
+    MAX_MCP_RESPONSE_BYTES = 1_048_576
+    if len(raw.encode("utf-8", errors="replace")) > MAX_MCP_RESPONSE_BYTES:
+        if reservation is not None and budget is not None:
+            budget.mark_uncertain(reservation, tool, "oversized MCP response",
+                                  lifecycle=TxLifecycle.BROADCAST_UNKNOWN)
+        return ToolResult(tool=tool, raw="", error="MCP response exceeds size limit")
+
     data: dict = {}
     try:
         data = parse_json_tool(raw)
     except RuntimeError:
-        pass
-    # MCP returns isError=true (or structured error/dryRun) WITHOUT raising
-    # a Python exception. Never commit budget on such a result.
+        # Non-JSON text (e.g. SK-flattened isError text) MUST NOT be success.
+        if reservation is not None and budget is not None:
+            budget.mark_uncertain(reservation, tool, "non-JSON MCP response",
+                                  lifecycle=TxLifecycle.BROADCAST_UNKNOWN)
+        return ToolResult(tool=tool, raw=raw[:MAX_MCP_RESPONSE_BYTES],
+                          error=redact(raw[:200]) or "MCP did not return JSON")
+
     mcp_is_error = bool(getattr(mcp_result, "isError", False))
     payload_is_error = isinstance(data, dict) and (
         data.get("isError") is True or data.get("error") is not None
@@ -198,16 +231,21 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
     is_dry_run = isinstance(data, dict) and (
         data.get("dryRun") is True or data.get("writesAllowed") is False
     )
-    if mcp_is_error or payload_is_error or is_dry_run:
+    tx = data.get("tx") if isinstance(data, dict) else None
+    bad_tx = tx is not None and (not isinstance(tx, str) or not _TX_HASH.match(tx))
+    REFUSAL = ("refusing", "reverted", "denied", "insufficient", "not permitted")
+    refusal_text = any(k in raw.lower() for k in REFUSAL)
+    from .injection import check_untrusted
+    injection_hit = bool(check_untrusted(raw).suspicious)
+    if mcp_is_error or payload_is_error or is_dry_run or bad_tx or refusal_text or injection_hit:
         if reservation is not None and budget is not None:
-            from .budget import TxLifecycle
-            if is_dry_run and not mcp_is_error and not payload_is_error:
+            if is_dry_run and not (mcp_is_error or payload_is_error or bad_tx or refusal_text):
                 budget.release(reservation)  # no transaction broadcast
             else:
-                budget.mark_uncertain(reservation, tool, "MCP isError/dryRun result",
+                budget.mark_uncertain(reservation, tool, "MCP error/dryRun/invalid result",
                                       lifecycle=TxLifecycle.BROADCAST_UNKNOWN)
         err = redact(str(data.get("error") or raw)[:200]) if isinstance(data, dict) else redact(raw[:200])
-        return ToolResult(tool=tool, raw=raw, data=data, error=err)
+        return ToolResult(tool=tool, raw=raw[:MAX_MCP_RESPONSE_BYTES], data=data, error=err)
     if reservation is not None and budget is not None:
         budget.commit(reservation)
     return ToolResult(tool=tool, raw=raw, data=data)
@@ -215,6 +253,7 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
 # ---- validation helpers (fail before any MCP call) ----
 _TASK_ID = re.compile(r"^[1-9]\d*\Z")
 _ADDR = re.compile(r"^0x[a-fA-F0-9]{40}\Z")
+_TX_HASH = re.compile(r"^0x[0-9a-fA-F]{64}\Z")
 
 
 def _task_id(value: int | str) -> str:

@@ -50,6 +50,7 @@ class BudgetState:
     """In-memory ledger. Persist via to_dict() for cross-restart auditing."""
     spent_base: int = 0
     spent_today_base: int = 0
+    consumed_uncertain_base: int = 0  # resolved uncertain exposure never freed
     day: str = ""
     reservations: dict[str, int] = field(default_factory=dict)
     decisions: list[dict[str, Any]] = field(default_factory=list)
@@ -108,7 +109,8 @@ class BudgetLedger:
             if amount_base > self.max_per_tx:
                 self._record(agent_id, operation, amount_base, False, "per_tx_exceeded")
                 raise BudgetError("amount exceeds per-transaction limit")
-            if self._state.spent_base + reserved + amount_base > self.max_cumulative:
+            if (self._state.spent_base + self._state.consumed_uncertain_base + reserved + amount_base
+                    > self.max_cumulative):
                 self._record(agent_id, operation, amount_base, False, "cumulative_exceeded")
                 raise BudgetError("cumulative budget exceeded")
             if self.max_daily is not None and self._state.spent_today_base + reserved + amount_base > self.max_daily:
@@ -184,6 +186,11 @@ class BudgetLedger:
             if commit:
                 self._state.spent_base += info["amount_base"]
                 self._state.spent_today_base += info["amount_base"]
+            else:
+                # Confirmed-not-broadcast still consumed a risk slot; never
+                # release capacity back to the cumulative budget (prevents
+                # double-spend if reconciliation was wrong).
+                self._state.consumed_uncertain_base += info["amount_base"]
             self._state.decisions.append(BudgetDecision(
                 time.time(), "system", info["tool"], info["amount_base"], True,
                 "resolved_commit" if commit else "resolved_release", reservation_id).to_dict())
@@ -192,6 +199,8 @@ class BudgetLedger:
         with self._lock:
             return {
                 "spent_base": self._state.spent_base,
+                "consumed_uncertain_base": self._state.consumed_uncertain_base,
+                "effective_spent_base": self._state.spent_base + self._state.consumed_uncertain_base,
                 "spent_today_base": self._state.spent_today_base,
                 "day": self._state.day,
                 "reserved_base": sum(self._state.reservations.values()),

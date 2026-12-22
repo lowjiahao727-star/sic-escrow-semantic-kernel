@@ -11,3 +11,8 @@ __pycache__/
 *.pem
 id_rsa*
 secrets.json
+
+# Runtime journals and logs (may contain token digests / amounts / tx hashes)
+*.jsonl
+*.log
+anvil.log

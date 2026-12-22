@@ -9,6 +9,7 @@ import pytest
 
 from sic_semantic_kernel.approval import (
     ApprovalError,
+    token_id,
 )
 from sic_semantic_kernel.client import FrozenSecurityConfig, SicMcpClient
 from sic_semantic_kernel.tools import call_tool
@@ -23,7 +24,7 @@ class FakeMcp:
     def __init__(self): self.calls = []
     async def call_tool(self, name, **kw):
         self.calls.append((name, kw))
-        return type("R", (), {"content": [type("T", (), {"text": '{"tx":"0x'+'cd'*32+'"}'})()]})()
+        return type("R", (), {"text": '{"tx":"0x'+'cd'*32+'"}', "isError": False})()
 
 
 def make(journal):
@@ -133,3 +134,23 @@ def test_no_token_leak_in_journal(tmp_path):
     tok = c.approval_manager.issue("sic_post_task", kw)
     asyncio.run(call_tool(c, "sic_post_task", **kw, approval_token=tok))
     assert tok not in j.read_text() and "APPROVAL_SECRET" not in j.read_text()
+
+
+def test_torn_consumption_line_cannot_revive_after_append(tmp_path):
+    """Confirmed #5: torn tail truncated under lock before next append."""
+    j = tmp_path / "approval.jsonl"
+    c = make(j)
+    _attach(c, c.approval_manager)
+    kw = {"amountUsdc": "1", "inSeconds": "60", "spec": "x"}
+    tok_a = c.approval_manager.issue("sic_post_task", kw)
+    ok = c.approval_manager.store.consume(token_id(tok_a))
+    assert ok is True
+    # Simulate a crash leaving a torn final line, then another process appends.
+    with j.open("ab") as f:
+        f.write(b'{"token_id":"' + b"a" * 64 + b'"')
+    tok_b = c.approval_manager.issue("sic_post_task", kw)
+    assert asyncio.run(call_tool(c, "sic_post_task", **kw, approval_token=tok_b)).error is None
+    c2 = make(j)
+    _attach(c2, c2.approval_manager)
+    with pytest.raises(ApprovalError, match="already consumed"):
+        asyncio.run(call_tool(c2, "sic_post_task", **kw, approval_token=tok_a))

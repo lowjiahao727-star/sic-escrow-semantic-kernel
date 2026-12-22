@@ -121,7 +121,8 @@ def test_sensitive_write_requires_approval_at_execution_boundary():
     c = SicMcpClient(rpc_url="http://127.0.0.1:9999", escrow="0x"+"1"*40,
                      usdc="0x"+"2"*40, role="poster", allow_writes=True,
                      private_key="0x"+"ab"*32, approval_required=True,
-                     approval_token="OUT_OF_BAND_TOKEN")
+                     approval_token="OUT_OF_BAND_TOKEN",
+                     approval_journal=__import__("tempfile").mkdtemp() + "/approval.jsonl")
     c._mcp = None
     from sic_semantic_kernel.approval import ApprovalManager
     from sic_semantic_kernel.client import FrozenSecurityConfig

@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "binding": "bundle_tree_sha=SHA256 of sorted (path:sha256) over all evidence files excluding this manifest; stable under amend. External CI attestation binds full commit SHA.",
-  "bundle_tree_sha": "e1e05a3368f31ea76ec98dd01a65ea0a6b83e47d428bb6aca573044221e5f957",
+  "bundle_tree_sha": "99b19849f500714cd884ebd33f3e3dfac5bd70fa352203d29d023fbe9bd7921e",
   "ci": {
     "commit_sha": "NOT RUN (no push; local HEAD see git rev-parse HEAD)",
     "workflow_run_id": null,
@@ -451,6 +451,12 @@
       "path": "verification-report/ultimate-audit/CHAMPIONSHIP-MATRIX.md",
       "sha256": "1015e0b3d0aa8e4b9e4e79da2095f4952a69870e9ab3049af6a27f785070f71a",
       "bytes": 8260,
+      "category": "immutable_evidence"
+    },
+    {
+      "path": "verification-report/ultimate-audit/COMPETITOR-DEEP-AUDIT.md",
+      "sha256": "09b3199d52c1bcbea84e9fb14235e5e4311ae7611f4b59d72bb65c7c4c9fbb1a",
+      "bytes": 9179,
       "category": "immutable_evidence"
     },
     {

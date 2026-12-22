@@ -17,6 +17,9 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
+      # Limit concurrent macOS runner contention (GitHub macOS 3.13 jobs
+      # were repeatedly cancelled with steps=0 while queued on shared runners).
+      max-parallel: 2
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python-version: ["3.11", "3.12", "3.13"]
