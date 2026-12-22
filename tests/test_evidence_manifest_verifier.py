@@ -8,7 +8,7 @@ from scripts.verify_evidence_manifest import MANIFEST, compute_bundle_tree, veri
 
 def test_real_manifest_is_valid():
     r = verify()
-    assert r["ok"] and r["evidence_count"] >= 80 and r["bundle_tree_sha"]
+    assert r["ok"] and r["evidence_count"] >= 70 and r["bundle_tree_sha"]
 
 
 def test_bundle_tree_changes_on_content_change(tmp_path):

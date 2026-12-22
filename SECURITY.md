@@ -68,10 +68,20 @@ by tx hash via `recovery.status_by_hash()`. VERIFIED by fault injection.
 - This integration is AI-assisted with self-generated evidence; no independent
   third-party audit was performed.
 - Mainnet paths are implemented but intentionally NOT exercised.
-- macOS/Windows execution was NOT VERIFIED (only Linux environment available).
+- Windows and macOS 3.11/3.12/3.13 unit/CI jobs passed on pushed HEAD
+  `2ce1a0f7`; macOS 3.13 was CANCELLED by GitHub runner queue on the last two
+  runs (infrastructure, NOT PASS). Local Anvil E2E runs on Ubuntu only.
 - Theoretical protection: a user with filesystem access can introspect Python
   private attributes; out of scope for the agent threat model.
 
 ## Final hardening
 
-Authorization uses a single frozen config (`client.frozen_config()`); public field mutations after connect cannot change authorization. Budget reservations follow reserve/commit/release/uncertain with exact Decimal USDC parsing. See `verification-report/ultimate-audit/tool-budget-policy.md` for the 15-tool classification. Cross-process recovery/budget persistence is NOT IMPLEMENTED (accepted risk).
+Authorization uses a single frozen config (`client.frozen_config()`); public field mutations after connect cannot change authorization. Budget reservations follow reserve/commit/release/uncertain with exact Decimal USDC parsing. See `verification-report/ultimate-audit/tool-budget-policy.md` for the 15-tool classification. Cross-process persistence is IMPLEMENTED for budget
+(`PersistentBudgetLedger`: append-only JSONL + flock + fsync + crash recovery)
+and approval token consumption (`FileConsumptionStore`: atomic one-time
+consume, token digest only, fail-closed on journal failure). Local-file scope:
+multi-machine deployment requires a distributed `ConsumptionStore` (interface
+provided) — **ACCEPTED RISK / NOT VERIFIED across hosts**. Transaction recovery
+state (tx hash journal) is still in-memory only — **NOT IMPLEMENTED** across
+process restarts. Approval tokens are one-time, TTL-bound, tool+parameter-bound
+with constant-time HMAC, and never forwarded to MCP.

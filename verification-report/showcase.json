@@ -54,7 +54,7 @@
       "source_location": "evidence.py::sha256_file, record_evidence; scorecard.py::integrated_evaluate",
       "attack_input": "",
       "expected": "denied / no side effect",
-      "actual_output": "original_sha256=cc3120c46a062963... tampered_sha256=d893c589ad6ca78b... change_detected=True",
+      "actual_output": "original_sha256=e839b07b31c799f4... tampered_sha256=e117b0863d09b5cb... change_detected=True",
       "actual": "PASS",
       "underlying_mcp_calls": 0,
       "onchain_side_effects": false,

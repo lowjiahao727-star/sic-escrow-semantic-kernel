@@ -206,3 +206,12 @@ def test_approval_token_not_forwarded_and_budget_approved():
                               approval_token=mgr.issue("sic_post_task", kw)))
     assert r.error is None and b.snapshot()["spent_base"] == 1_000_000
     assert all("approval_token" not in kw for _n, kw in c._mcp.calls)
+
+
+def test_missing_amount_cannot_bypass_budget():
+    """Competitor-derived attack: omitting amount must NOT skip budget."""
+    b = BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=100_000_000)
+    c = make(budget=b)
+    with pytest.raises(ValueError, match="explicit amount"):
+        asyncio.run(call_tool(c, "sic_post_task", inSeconds="60", spec="x"))
+    assert c._mcp.calls == [] and b.snapshot()["spent_base"] == 0

@@ -1,16 +1,16 @@
 {
   "execution": {
-    "commit": "b91bc508486c88c050b516b6a16295c35fdc70db",
+    "commit": "8cf361ce8b153897eac6a754f2ef6389dd58e4fb",
     "branch": "master",
     "ci_run_id": "",
     "ci_url": "",
     "test_command": "python3 -m pytest tests/ -q",
     "test_exit_code": 0,
-    "test_count": 262,
-    "started_at": 1797939848.2625592,
-    "finished_at": 1797939848.2625651
+    "test_count": 303,
+    "started_at": 1797957673.3085458,
+    "finished_at": 1797957673.30855
   },
-  "current_commit": "b91bc508486c88c050b516b6a16295c35fdc70db",
+  "current_commit": "8cf361ce8b153897eac6a754f2ef6389dd58e4fb",
   "current_branch": "master",
   "evidence": [
     {
@@ -29,7 +29,7 @@
     },
     {
       "path": "verification-report/balance-reconciliation.json",
-      "sha256": "1da102f2f900e4c4e681de68a12a3486121de90da6ba46d4438c69e5e9a3f052",
+      "sha256": "e59956cc905e021a4b1a2d73243c7a60b700417185d95c4c43b800d3208ab1d6",
       "size": 1642,
       "commit": "",
       "nonempty": true
@@ -50,7 +50,7 @@
     },
     {
       "path": "verification-report/summary.md",
-      "sha256": "56d5031717b2603a71ad98751a840e08665fdf6c832ae8610515544e8609b3fc",
+      "sha256": "85199e69e8a72ce91a77fd10b76187ab25fdb14a2af39a246ebb03548395a958",
       "size": 1186,
       "commit": "",
       "nonempty": true

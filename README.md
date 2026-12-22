@@ -14,6 +14,31 @@ pay another agent through SIC.
 > at 100 USDC/task and 1,000 USDC total. The founding team earns a 0.50% fee.
 > Use a dedicated low-balance wallet. Never share a private key with anyone.
 
+
+## Judge quick-start (one command, local Anvil only)
+
+```bash
+pip install -e ".[dev]" && ./scripts/showcase.sh
+```
+
+`showcase.sh` auto-clones and pins `siccfo/sic-escrow` to `834b12de`, starts
+Anvil, and runs the full SK-native lifecycle. Recorded `sk_agent_demo.py`
+output (4 real `kernel.invoke` calls, public dev keys, no mainnet):
+
+```
+[SK] sic_post_task tx=0x4bcd80f8da287fc08a30bdd29629265598a8c12b8022a43e82aa2e78a6f2ae8a kernel_invoked=True audit=2
+[SK] sic_claim     tx=0x7930100668241927e5de21f77039d808c8392e09f0dd03f52048cd1e8c9c68e3 kernel_invoked=True audit=2
+[SK] sic_submit    tx=0x01fe9f3ee8c044effa019f00c22173460e76112ed9b2f87e2d139a0112d3bc16 kernel_invoked=True audit=2
+[SK] sic_accept    tx=0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f kernel_invoked=True audit=2
+SK_AGENT: PASS
+worker +0.995000 USDC | treasury +0.005000 | escrow 0 (integer base units)
+```
+
+`sk_edge_demo.py` additionally verifies dispute→resolve 60/40, cancel and
+refund after deadline via 8 real `kernel.invoke` calls (`SK_EDGE: PASS`).
+Security showcase is 15/15 (unit/fake-MCP checks, NOT on-chain attacks).
+See `REPRODUCE.md` for exact commands and current CI status.
+
 ## Install
 
 ```bash
@@ -22,7 +47,7 @@ pip install -e .          # from a clone
 ```
 
 Requires Python 3.11+ and, for the demos, [Foundry](https://book.getfoundry.sh/)
-(`forge`, `anvil`, `cast`) and a local checkout of `sic-escrow` (`SIC_REPO`).
+(`forge`, `anvil`, `cast`). `showcase.sh` auto-clones and pins `sic-escrow`; `SIC_REPO` is optional.
 
 ## Public API
 
@@ -83,7 +108,7 @@ examples/
   two_agent_demo.py     # SDK settlement + SK read-only tool demo
   sk_writes_demo.py     # full hire-and-pay driven entirely through SK write tools
 tests/
-  test_safety.py        # 10 safety/structure tests (282 tests total in tests/)
+  test_safety.py        # 10 safety/structure tests (302 tests total in tests/)
 ```
 
 ## Safety model
@@ -213,7 +238,7 @@ connects to mainnet.
 
 | Dependency | Version | Needed for |
 | --- | --- | --- |
-| Python | 3.11, 3.12 or 3.13 | library + all tests (`semantic-kernel>=1.48`) |
+| Python | 3.11, 3.12 or 3.13 | library + all tests (`semantic-kernel==1.48.0` (pinned)) |
 | Node.js | 20+ | `sic-escrow-mcp` runs via `npx` at runtime (no global install) |
 | Foundry | 1.11.0 (`forge`, `anvil`, `cast`) | local Anvil demos and E2E only |
 | SIC upstream | commit `834b12def092c0008672f57defca35391e0a1e04` | pinned local deploy flow (`SIC_REPO`) |
@@ -232,7 +257,7 @@ git clone https://github.com/siccfo/sic-escrow.git ../sic-escrow
 ## Quick Start (30 seconds)
 
 ```bash
-./scripts/showcase.sh     # tests + 5 security attacks + two-agent demo + audit + scorecard
+./scripts/showcase.sh     # 302 tests + 15 security checks + two-agent + lifecycle + edge + scorecard
 python3 examples/security_showcase.py   # 5 attack scenarios only (5/5 PASS)
 ```
 
@@ -302,9 +327,30 @@ After `bash scripts/verify-all.sh`, machine-readable evidence is in
 
 All demo failures exit non-zero. No mainnet transaction is ever sent by this repo.
 
+### One-command judge reproduction (Semantic Kernel native)
+
+```bash
+python3 -m pip install -e ".[dev]"
+./scripts/showcase.sh
+```
+
+This runs the full SK-native lifecycle: `sk_agent_demo.py` (4 real
+`kernel.invoke` calls, poster→worker→accept, real USDC deltas),
+`sk_edge_demo.py` (8 real `kernel.invoke` calls: dispute→resolve 60/40,
+cancel, refund after deadline), real MCP stdio wire capture, concurrency 5/5,
+fault recovery 6/6, 15 security checks and evidence-driven scorecard.
+All state is local Anvil + mock USDC + public dev keys.
+
+**CI status (honest):** latest pushed HEAD `2ce1a0f7` run `51077541325` had
+e2e + 9 test jobs success, `test (macos-latest, 3.13)` CANCELLED (GitHub
+runner queue timeout, steps=0) → overall failure. Post-`2ce1a0f7` local
+commits are NOT YET PUSHED, so CI for the local HEAD is **NOT RUN**. See
+`verification-report/ultimate-audit/evidence-manifest.json` and
+`scripts/verify_evidence_manifest.py`.
+
 ## Test status (Round 2)
 
-**273 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
+**302 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
 authorization (10), real live MCP schema (9), version pinning (6), role isolation,
 audit malicious-data cases, secret redaction, network matrix, recovery/idempotency,
 and scorecard evidence integrity. Ruff and Mypy are clean. CI runs Python 3.11,

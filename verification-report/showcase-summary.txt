@@ -4,32 +4,32 @@ Python 3.12.15
 v24.22.1
 forge Version: 1.11.0
 anvil Version: 1.11.0
-git HEAD: 083020b9471ff5e9f60a592294d22b6f317ff4c2
+git HEAD: 8cf361ce8b153897eac6a754f2ef6389dd58e4fb
 SIC_MAINNET unset; local Anvil only
 
-== 1/9 Unit + security + integration tests ==
-......................                                                   [100%]
-238 passed in 16.97s
+== 1/11 Unit + security + integration tests ==
+...............                                                          [100%]
+303 passed in 30.95s
 
-== 2/9 Ruff + Mypy ==
+== 2/11 Ruff + Mypy ==
 All checks passed!
-Success: no issues found in 21 source files
+Success: no issues found in 24 source files
 
-== 3/9 Security attack showcase (15 scenarios) ==
+== 3/11 Security attack showcase (15 scenarios) ==
 [PASS] S1 Observer → post_task denied
-    DENIED: RoleAuthorizationError: Role 'observer' cannot perform write 'sic_post_task'
+    DENIED: RuntimeError: not connected; no frozen authorization config
     MCP calls: 0 | source: roles.py::assert_role_key_binding; kernel_guard.py::make_filter
 [PASS] S2 Worker → poster-only accept denied
-    DENIED: RoleAuthorizationError: Role 'worker' is not permitted to call 'sic_accept'
+    DENIED: RuntimeError: not connected; no frozen authorization config
     MCP calls: 0 | source: roles.py::ROLE_ALLOWLIST['worker']; kernel_guard.py::_make_protected_function
 [PASS] S3 Raw MCP plugin access cannot bypass guard
-    DENIED: RuntimeError: not connected | has sic_post_task attr=False
+    DENIED: RoleAuthorizationError: Role 'observer' cannot perform write 'sic_post_task' | has sic_post_task attr=False
     MCP calls: 0 | source: client.py::SicMcpClient._mcp_checked (guarded dispatch proxy)
 [PASS] S4 Receipt None/timeout/error/malformed not misclassified
     receipt None->NEEDS_RECONCILIATION | RPC timeout->NEEDS_RECONCILIATION | RPC error->NEEDS_RECONCILIATION | malformed->NEEDS_RECONCILIATION | status 0x0->FAILED | status 0x1->CONFIRMED
     MCP calls: 0 | source: onchain.py::receipt_status; recovery.py::status_by_hash
 [PASS] S5 Evidence/SHA256 tampering detected (no fake PASS)
-    original_sha256=888bb7ebc75564e6... tampered_sha256=2b8094401b87d1cf... change_detected=True
+    original_sha256=e839b07b31c799f4... tampered_sha256=e117b0863d09b5cb... change_detected=True
     MCP calls: 0 | source: evidence.py::sha256_file, record_evidence; scorecard.py::integrated_evaluate
 [PASS] S6 Expired/forged key not forwarded by Observer
     observer env has no key=True
@@ -38,7 +38,7 @@ Success: no issues found in 21 source files
     DENIED RoleAuthorizationError: Unknown role: admin
     MCP calls: 0 | source: roles.py::assert_role_key_binding
 [PASS] S8 Replayed write authorization denied
-    DENIED RoleAuthorizationError
+    DENIED RuntimeError
     MCP calls: 0 | source: kernel_guard.py::make_filter + roles.py
 [PASS] S9 Duplicate claim/submit blocked by state machine
     Assigned->sic_submit, Submitted->None
@@ -64,8 +64,8 @@ Success: no issues found in 21 source files
 
 SECURITY_SHOWCASE: 15/15 PASS -> /root/workspace/moneyfinder/sic-escrow-semantic-kernel/verification-report/showcase.json
 
-== 4/9 Local Anvil two-agent lifecycle (SK write tools) ==
-  1. SK poster sic_post_task -> task 1, tx 0x5d2bc0b5e5fe7ed853b3702751e71ca03dfc4959f376be2a6f933ed96a5fa989
+== 4/11 Local Anvil two-agent lifecycle (SK write tools) ==
+  1. SK poster sic_post_task -> task 1, tx 0x12e7a01f460ddfb631ac85be91579cc8b9133e5da6eac91f5e4f6725cf18443d
   2. SK worker sic_claim -> tx 0x9bfe861238b41e46ea2cce7e771ef1c6a0d2dc1c999b24a5eb148ed637af6d7e, status Assigned
   3. SK worker sic_submit -> tx 0xf583b92dea2d143a5765bb3eb360b83b618197a13c38ead6651f335f79fd9bef, status Submitted
   4. SK poster sic_accept -> tx 0x142ab6fa43987f308c68625c21d71aa74b5365d54564aea2abde19bebd1b7dcc, status Accepted
@@ -74,8 +74,8 @@ SECURITY_SHOWCASE: 15/15 PASS -> /root/workspace/moneyfinder/sic-escrow-semantic
 
 SK write-tools demo passed.
 
-== 5/9 SDK settlement + independent audit ==
-  ACCEPT_TX 0xb0a112996f00b928f242eeb716666356509a6b58dc66bb9bc1407504fe9da3fe
+== 5/11 SDK settlement + independent audit ==
+  ACCEPT_TX 0x27d674f15445b994bdb376ed2a1d76d2dbd93f4b7f2918bd7e02afc7f3e91b39
   DELTA poster -100.000000 worker 99.500000 fee 0.500000 escrow 0.000000
   STATUS Accepted
   SETTLE_PASS
@@ -85,12 +85,59 @@ Integration demo passed.
 RECEIPTS_OK: True
 AUDIT_PASS
 
-== 6/9 REAL MCP stdio E2E (initialize/tools/list/tools/call) ==
+== 6/11 Full escrow lifecycle (real Anvil) ==
+[PASS] L1 postAndAssign -> Assigned
+[PASS] L2 submit -> Submitted
+[PASS] L3 accept -> Accepted
+[PASS] L4 cancel open task -> Cancelled
+[PASS] L5a dispute -> Disputed
+[PASS] L5b resolve 60/40 -> Resolved
+[PASS] L6 balance reconciliation -> integer_balances
+LIFECYCLE: 7/7 PASS
+
+== 7/11 Framework-native SK Agent execution (kernel.invoke) ==
+[SK] sic_post_task tx=0x66d05f29e7057438e22b40f978419a97179d3095c884b777d0df1d27ee323b00 kernel_invoked=True audit=2
+[SK] sic_claim tx=0x7930100668241927e5de21f77039d808c8392e09f0dd03f52048cd1e8c9c68e3 kernel_invoked=True audit=2
+[SK] sic_submit tx=0x01fe9f3ee8c044effa019f00c22173460e76112ed9b2f87e2d139a0112d3bc16 kernel_invoked=True audit=2
+[SK] sic_accept tx=0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f kernel_invoked=True audit=2
+SK_AGENT: PASS
+
+== 7b/11 SK plugin real Anvil edge lifecycle (dispute/resolve/cancel/refund) ==
+[SK-EDGE] sic_post_task tx=0xecbe42a19f1227176e83f84d84c77a79e82bc5680734b5aa4cdba1680f35987b kernel=True
+[SK-EDGE] sic_submit tx=0xbf1987aedeed67e7054838d69267b76b714125f09042848d731829df4a278b8d kernel=True
+[SK-EDGE] sic_dispute tx=0x066275e20474348ca23f1bcca05720f0f073d82fde30bae03dafb3b9a6cf6bb5 kernel=True
+[SK-EDGE] sic_resolve tx=0x3c2b70521a32f02bcab036f1966d656c33b5859563b352c98908000582b30a0b kernel=True
+[SK-EDGE] sic_post_task tx=0xa3fd6f93ad55dbf8cd9fe186f314abfdeaae4a54a359cf8dcdfffd90faddb0de kernel=True
+[SK-EDGE] sic_cancel tx=0x00222709fcbf7f6d01d11c860e52d0ae9b2c0cb77ab78da34b0bc22db58983e3 kernel=True
+[SK-EDGE] sic_post_task tx=0xb5f8feeb585adf8294f3674f8810b84a0394188c07e9104c640a73545d0336c0 kernel=True
+[SK-EDGE] sic_refund tx=0x41937f65b3eecca3ca39b066581d2f1f27cd98ce4bf8bc719c2280613e8c19d9 kernel=True
+SK_EDGE: PASS
+
+== 8/11 REAL MCP stdio E2E (initialize/tools/list/tools/call) ==
   {
     "step": "accept",
-    "hash": "0x11a4cdd7718dc9897d9134dd82d6813010765856e9ef73c5151f7e409b060084"
+    "hash": "0xb8bb5f300d627f714f1d1645c9a11bc0d55aa1cdbb7e69a5b317e662e03434c2"
   }
 ]
 REAL_MCP_E2E: PASS
 
-== 7/9 Concurrency & race conditions (real Anvil) ==
+== 9/11 Concurrency & race conditions (real Anvil) ==
+[PASS] C1 two workers claim same task (exact state conflict)
+[PASS] C2 two posters accept same task (exact state conflict)
+[PASS] C3 duplicate submit after accept (expected revert only)
+[PASS] C4 shared ClientSession concurrent reads
+[PASS] C5 four-party reconciliation + all receipts 0x1
+CONCURRENCY: 5/5 PASS
+
+== 10/11 Transaction fault recovery ==
+[PASS] F2 lost response -> NEEDS_RECONCILIATION, no blind retry
+[PASS] F3 eventually CONFIRMED, no duplicate operation
+[PASS] F4b same tx CONFIRMED and balances intact after persistent restart
+[PASS] F4a stale state detected, no false success
+[PASS] F5 malformed response -> NEEDS_RECONCILIATION
+RECOVERY: 6/6 PASS
+
+== 11/11 Evidence-driven scorecard ==
+scorecard: 9/10 PASS
+
+== SHOWCASE_PASS — all stages executed locally; no mainnet transaction was sent. ==

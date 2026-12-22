@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "binding": "bundle_tree_sha=SHA256 of sorted (path:sha256) over all evidence files excluding this manifest; stable under amend. External CI attestation binds full commit SHA.",
-  "bundle_tree_sha": "9c30ffcb4ad8defb6453cdbcd2b238ff955e4d62d02bbe25d5fc7c640fb229f1",
+  "bundle_tree_sha": "e1e05a3368f31ea76ec98dd01a65ea0a6b83e47d428bb6aca573044221e5f957",
   "ci": {
     "commit_sha": "NOT RUN (no push; local HEAD see git rev-parse HEAD)",
     "workflow_run_id": null,
@@ -21,7 +21,7 @@
   "commands": [
     {
       "cmd": "python3 -m pytest tests/ -q",
-      "result": "302 passed"
+      "result": "303 passed"
     },
     {
       "cmd": "python3 -m ruff check src/ tests/ examples/",
@@ -58,550 +58,494 @@
   ],
   "evidence": [
     {
-      "path": "verification-report/balance-reconciliation.json",
-      "sha256": "1da102f2f900e4c4e681de68a12a3486121de90da6ba46d4438c69e5e9a3f052",
-      "bytes": 1642,
-      "category": "evidence"
-    },
-    {
       "path": "verification-report/ci-config.json",
       "sha256": "f10971d96a3a6a00c27bd3f67e39c84efe7cbf304fb27fea2dfb7938c8b3aace",
       "bytes": 416,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/competitiveness.json",
       "sha256": "14bc44b39c40aeafcb87df9f44093dfaf243f3464c5c584f06e9c464ac4509bb",
       "bytes": 2343,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/deep-audit/ci-coverage-audit.json",
       "sha256": "221890e7d070eb2eec7a1479eb8042e8ec1fa3f3162cb7cad48dcfcb85b1fac1",
       "bytes": 790,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/deep-audit/concurrency-audit.json",
       "sha256": "e832677b8cb85c5f2d01cb9238b7fa06394fc4b8f7fcdd9748bb79eb2fe383af",
       "bytes": 3180,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/deep-audit/confirmed-findings.json",
       "sha256": "450432cd66265d16ac7657255896bdd5c869ba32e75e7dd37bd3125a5c057bec",
       "bytes": 5419,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/deep-audit/dependency-audit.json",
       "sha256": "fc335f6155fb11ed347af7163dbb3a4dd692e50046ed15539bca628122f9d854",
       "bytes": 425,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/deep-audit/final-quality-report.md",
       "sha256": "25f293aa899efddec2f34e86088bfb21e99df5c6068f34e8cf4b4bd55fed9798",
       "bytes": 1981,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/deep-audit/real-mcp-e2e.json",
       "sha256": "83584b92a546b8b03489931e449cd67d49d2ae8319f6d7369791fc1868ff37ba",
       "bytes": 44536,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/deep-audit/recovery-audit.json",
       "sha256": "41923e196fee9229729037d707cb2be7eaf9ba0f006676932fd48330957a174b",
       "bytes": 3051,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/deep-audit/rejected-findings.json",
       "sha256": "90c5a8853fe9366bc467316d8ac7a737d80e602deab08989182b660d9173b49d",
       "bytes": 677,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/deep-audit/secret-leak-audit.json",
       "sha256": "5054755e9459def4c60248bffadf982b66953b6fed7cdcc4aea4e3d3038d0648",
       "bytes": 268,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/deep-audit/security-regression-tests.json",
       "sha256": "edd5d0e9221b14f8e90de8f90627a2fe3bb0c94c8e5d9f90444379cbe4d7c776",
       "bytes": 410,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/deep-audit/source-audit.md",
       "sha256": "dc9f19e7af22ac25537c40d08f6d288013069b081bfd4cba821827c6f615027a",
       "bytes": 163,
-      "category": "evidence"
-    },
-    {
-      "path": "verification-report/demo-transcript.txt",
-      "sha256": "6424de2e8e5e2c309ab70ec710127a972df4b4d7eaf675d37f0dc2838c0f8777",
-      "bytes": 1145,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/README-consistency.md",
       "sha256": "dfb03b9c3adf59c5fdad47c4c489035b9229af9b2415b36e513535c396368e52",
       "bytes": 1277,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/audit-type-validation.json",
       "sha256": "18da0e17097c9ec231790ba411a869984572e9401e80e86c936beae8843e1763",
       "bytes": 495,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/audit-validation.json",
       "sha256": "e89e63e17743337e71948a5309e4c71353de4e5be573d61bb1b0c3839d7bce4f",
       "bytes": 859,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/competitiveness-benchmark.md",
       "sha256": "9c12ec8e6ca7f7944ebe4c025681eefa32ab2db333f9fd6defdf9094ee26180b",
       "bytes": 2394,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/evidence-scorecard-integration.json",
       "sha256": "0e3aa9bd78f7ccb64a39e283fb619661389379d4ca110ac880b1bbbb14ac59ed",
       "bytes": 625,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/final-report.md",
       "sha256": "c8726bf651e9a5cc1ddd4ddda82c27fe0e8beaf3cb57cd7e4dc9714311a8c57b",
       "bytes": 1355,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/gap-report.md",
       "sha256": "c1042d7f03629ab350a28b67de416123382d88fc3b60e079c786d262ab47d584",
       "bytes": 1757,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/kernel-authorization.json",
       "sha256": "bc04365f83532015802ca2162a24a6e2995ab72b980529b923301a5012ccdbb3",
       "bytes": 861,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/mcp-version-check.json",
       "sha256": "93fdd1fc476907f060ab5f803ea0ed0265162fc3707f459cb63e27058d4516f0",
       "bytes": 541,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/network-matrix.json",
       "sha256": "94c4ee654dec5b2281e5dbe57431c9b275937d729c2f83628c433d87c8f2345f",
       "bytes": 829,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/reliability-results.json",
       "sha256": "36fa316a65ed34647581bdd606e9fca4a4996bcb31837840212d67bfbd720ffb",
       "bytes": 507,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/role-matrix.json",
       "sha256": "334af2882b95462187c5e70c2c3b2abafba7bf8da92c2e28ea7b169a98063575",
       "bytes": 1057,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/round-3-findings.md",
       "sha256": "1c5daada8ca2320ec9949ba5799324c8493348f19776bd326d096d5a3d4a8fe9",
       "bytes": 1333,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/scorecard-integrity.json",
       "sha256": "970dde4647b226fc1bcd1d85ee0969d2f8e4c2c5e0e9db5a5c61894b5783aa3f",
       "bytes": 2303,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/secret-redaction.json",
       "sha256": "b7e08843661ea03428fe31b826bded4e0ee4ea8ed8499ebcade01fc431038b57",
       "bytes": 556,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/security-review.md",
       "sha256": "fa51fdf03bc23119f813ec1d236d4cc1b1ada8fd55ea14cc13395871749420c6",
       "bytes": 2153,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final/transaction-recovery-results.json",
       "sha256": "08ccb0d633cd4ad956754380bb9c273aa599712f5214fcde97c23dbb9e3fc339",
       "bytes": 556,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final-audit/acceptance-status.md",
       "sha256": "6a84cc065a5ccfbd3f0bcd9c15aae5380bf64b7935ccbcf57767ad7b4aab2e32",
       "bytes": 607,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/final-audit/evidence-status.json",
       "sha256": "de1fe0a8f8061b0a03e2e3886de58ebebd63e94cff78ac601a1b5f1f52f9a823",
       "bytes": 1374,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-2/README-consistency.md",
       "sha256": "dfb03b9c3adf59c5fdad47c4c489035b9229af9b2415b36e513535c396368e52",
       "bytes": 1277,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-2/audit-validation.json",
       "sha256": "e89e63e17743337e71948a5309e4c71353de4e5be573d61bb1b0c3839d7bce4f",
       "bytes": 859,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-2/final-report.md",
       "sha256": "0058299a3ab6fb08cd9d4d24910641e7a262cfeb4de50661392bc03edde62351",
       "bytes": 1341,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-2/kernel-authorization.json",
       "sha256": "b065446709790c6bf5613e42ee05baaaa18df777e9cf66acc21245c4305e14c3",
       "bytes": 1007,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-2/mcp-version-check.json",
       "sha256": "93fdd1fc476907f060ab5f803ea0ed0265162fc3707f459cb63e27058d4516f0",
       "bytes": 541,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-2/network-matrix.json",
       "sha256": "94c4ee654dec5b2281e5dbe57431c9b275937d729c2f83628c433d87c8f2345f",
       "bytes": 829,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-2/reliability-results.json",
       "sha256": "36fa316a65ed34647581bdd606e9fca4a4996bcb31837840212d67bfbd720ffb",
       "bytes": 507,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-2/role-matrix.json",
       "sha256": "334af2882b95462187c5e70c2c3b2abafba7bf8da92c2e28ea7b169a98063575",
       "bytes": 1057,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-2/scorecard-integrity.json",
       "sha256": "970dde4647b226fc1bcd1d85ee0969d2f8e4c2c5e0e9db5a5c61894b5783aa3f",
       "bytes": 2303,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-2/secret-redaction.json",
       "sha256": "b7e08843661ea03428fe31b826bded4e0ee4ea8ed8499ebcade01fc431038b57",
       "bytes": 556,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-2/security-review.md",
       "sha256": "fa51fdf03bc23119f813ec1d236d4cc1b1ada8fd55ea14cc13395871749420c6",
       "bytes": 2153,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-3/audit-type-validation.json",
       "sha256": "18da0e17097c9ec231790ba411a869984572e9401e80e86c936beae8843e1763",
       "bytes": 495,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-3/audit-validation.json",
       "sha256": "e89e63e17743337e71948a5309e4c71353de4e5be573d61bb1b0c3839d7bce4f",
       "bytes": 859,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-3/evidence-scorecard-integration.json",
       "sha256": "0e3aa9bd78f7ccb64a39e283fb619661389379d4ca110ac880b1bbbb14ac59ed",
       "bytes": 625,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-3/final-report.md",
       "sha256": "c8726bf651e9a5cc1ddd4ddda82c27fe0e8beaf3cb57cd7e4dc9714311a8c57b",
       "bytes": 1355,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-3/kernel-authorization.json",
       "sha256": "bc04365f83532015802ca2162a24a6e2995ab72b980529b923301a5012ccdbb3",
       "bytes": 861,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-3/mcp-version-check.json",
       "sha256": "93fdd1fc476907f060ab5f803ea0ed0265162fc3707f459cb63e27058d4516f0",
       "bytes": 541,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-3/network-matrix.json",
       "sha256": "94c4ee654dec5b2281e5dbe57431c9b275937d729c2f83628c433d87c8f2345f",
       "bytes": 829,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-3/reliability-results.json",
       "sha256": "36fa316a65ed34647581bdd606e9fca4a4996bcb31837840212d67bfbd720ffb",
       "bytes": 507,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-3/role-matrix.json",
       "sha256": "334af2882b95462187c5e70c2c3b2abafba7bf8da92c2e28ea7b169a98063575",
       "bytes": 1057,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-3/round-3-findings.md",
       "sha256": "1c5daada8ca2320ec9949ba5799324c8493348f19776bd326d096d5a3d4a8fe9",
       "bytes": 1333,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-3/secret-redaction.json",
       "sha256": "b7e08843661ea03428fe31b826bded4e0ee4ea8ed8499ebcade01fc431038b57",
       "bytes": 556,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-3/transaction-recovery-results.json",
       "sha256": "08ccb0d633cd4ad956754380bb9c273aa599712f5214fcde97c23dbb9e3fc339",
       "bytes": 556,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/schema-validation.json",
       "sha256": "0f3c7d91311409bb30a8a550ab6c19f502ef9013f8cee87cdd3f38b2f156ff51",
       "bytes": 7535,
-      "category": "evidence"
-    },
-    {
-      "path": "verification-report/scorecard-integrity.json",
-      "sha256": "5316831fdb3baeba9bf68feea55cf722dd8c48a65220ea56e855d6ff6aed00dc",
-      "bytes": 1976,
-      "category": "evidence"
-    },
-    {
-      "path": "verification-report/scorecard.json",
-      "sha256": "be5137198ddae7ac59ba45fba01681afcf7fa91300fd5fe7068e87b6621c29e3",
-      "bytes": 7421,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/security-results.json",
       "sha256": "045730c14205b173fe69c305a7ad37dfc638f93f5c86c4d093ea9e66dd861a3d",
       "bytes": 962,
-      "category": "evidence"
-    },
-    {
-      "path": "verification-report/settlement-audit.md",
-      "sha256": "0c5ed757d0f1576a35122fc1fe86c6bfb5eec7d27400cddaa8dcd5687b955d59",
-      "bytes": 1119,
-      "category": "evidence"
-    },
-    {
-      "path": "verification-report/showcase-summary.txt",
-      "sha256": "2ce8a3c15bb64fdf8f216d7e0ccd80ee8ba93f72830bdad0f20438288ddb5a0d",
-      "bytes": 4758,
-      "category": "evidence"
-    },
-    {
-      "path": "verification-report/showcase.json",
-      "sha256": "a5850e356b424c4109caabf9e93901142adf9f0960c407a948c443d6c1ace311",
-      "bytes": 7354,
-      "category": "evidence"
-    },
-    {
-      "path": "verification-report/summary.md",
-      "sha256": "06994e63e737d702b7f14d700903cbdca737fff1a11a2316af67081336760011",
-      "bytes": 1193,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/test-results.json",
       "sha256": "e71a425188d1a025cec613faeea19e27d9e4a3110d7df5f12989a5c62f671321",
       "bytes": 479,
-      "category": "evidence"
-    },
-    {
-      "path": "verification-report/transaction-receipts.json",
-      "sha256": "83a050370208c62a933791414a395be74ee88628ff557ec805cb4dd104b7b815",
-      "bytes": 341,
-      "category": "evidence"
-    },
-    {
-      "path": "verification-report/ultimate/concurrency-report.json",
-      "sha256": "fc22dd33f97998443238e4a1e565451312f6581e3bf00f3cef87a0391e568fbd",
-      "bytes": 3180,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate/final-competitive-report.md",
       "sha256": "2c5827aea5c6552a27ad0f5263ce327ba620444191765ef3ab6c85fb1e74d387",
       "bytes": 2390,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate/final-scorecard.json",
       "sha256": "0ebf28eceb392bbf16aa0ef0ace20bdee6bee927f0a7e658dc2ee7329435f929",
       "bytes": 604,
-      "category": "evidence"
-    },
-    {
-      "path": "verification-report/ultimate/lifecycle-report.json",
-      "sha256": "b4b21eaf1f0f326bdbc1558efbdd65bd6a8002f8222ca9b3c35cb57b0f68062a",
-      "bytes": 2004,
-      "category": "evidence"
-    },
-    {
-      "path": "verification-report/ultimate/real-mcp-e2e.json",
-      "sha256": "303ffbcfffbd0b837a7f4bb8d4d9dc28a1bf8ef0e635a544bbf7d3859344a392",
-      "bytes": 44536,
-      "category": "evidence"
-    },
-    {
-      "path": "verification-report/ultimate/recovery-report.json",
-      "sha256": "41923e196fee9229729037d707cb2be7eaf9ba0f006676932fd48330957a174b",
-      "bytes": 3051,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate/remaining-gaps.md",
       "sha256": "e26d261bade528ea452d67b13ba56258e49d77ead77c61e6bc7004b072a79c84",
       "bytes": 1182,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate/reproducibility-report.md",
       "sha256": "8e161a0ea2f4ac7b215baa547382abf41c436849535c0efe2bfe33ba4643c796",
       "bytes": 1944,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate/security-attacks.json",
       "sha256": "ba2398d7a43d45d9118ff2359f9ab72326f016deb92f1537c77896c94efc085a",
       "bytes": 7289,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate/security-threat-model.md",
       "sha256": "c38d8cffb0d12927cbce71aa03fdf4d197db59b02c34d94b85440ebbc5caff11",
       "bytes": 3942,
-      "category": "evidence"
-    },
-    {
-      "path": "verification-report/ultimate/sk-agent-execution.json",
-      "sha256": "fb17f855f8f404bf73ccc9d93dfbfa42e6ba78aed1cc40d9cda9ec3366f32f37",
-      "bytes": 2831,
-      "category": "evidence"
-    },
-    {
-      "path": "verification-report/ultimate/sk-edge-execution.json",
-      "sha256": "076352be7532de3d6e9f53524ee8edb76b8f04850c07f19295ab2420d9a5ea5a",
-      "bytes": 1835,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/CHAMPIONSHIP-AUDIT.md",
       "sha256": "3de8270f27f13d92f3f2b26f4def17617ffaf8a32359ec09997af67fbb2b7362",
       "bytes": 4802,
-      "category": "evidence"
+      "category": "immutable_evidence"
+    },
+    {
+      "path": "verification-report/ultimate-audit/CHAMPIONSHIP-MATRIX.md",
+      "sha256": "1015e0b3d0aa8e4b9e4e79da2095f4952a69870e9ab3049af6a27f785070f71a",
+      "bytes": 8260,
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/FINAL-REPORT.md",
       "sha256": "4029ba3e30a09d58f4e4355934b0315759886c878f7bef52d27a13312ce0eb80",
       "bytes": 4010,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/FINAL-REVIEW.md",
       "sha256": "2558d2977abd9ffdca60ebdec2208c448ad910ccb98db93c62e813ae46c81393",
       "bytes": 3699,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/FINAL-SPRINT.md",
       "sha256": "2e25ace626f9160a0c3e72847f827a9d0a15c2969cc78be9fc69a5f6cb06545c",
       "bytes": 2945,
-      "category": "evidence"
+      "category": "immutable_evidence"
+    },
+    {
+      "path": "verification-report/ultimate-audit/PR-126-DRAFT.md",
+      "sha256": "06d975995f8d23cbe21199af8563e450174990e896209f581ad930303b7a6ac2",
+      "bytes": 1855,
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/audit-findings-part1.json",
       "sha256": "250736aba9041a126f0dfd838239751b9c5193784f10ab6f97c37142bc592505",
       "bytes": 2230,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/audit-findings-part2.json",
       "sha256": "76ae9fc74140fa150a3c83b56007d4a685de246dccf94560ef3dd91e8172d7f5",
       "bytes": 2631,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/audit-findings-part3.json",
       "sha256": "7117a0da22dfb78057ef346aae922e4fc9c3cb6c0fe58fd09861e89b6873b978",
       "bytes": 2591,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/audit-summary.json",
       "sha256": "4133f6f485c4891f53c3047e257140d5e34033ba389a9033c00d738872ab48ee",
       "bytes": 8370,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/competitor-matrix.md",
       "sha256": "80d1e73d359751664ced841501712be93c8b5eade18ed0402d231d3f4f07fc19",
       "bytes": 2438,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/frozen-threat-model.md",
       "sha256": "9b4b7e55134dfaf80ef0833f228e23208f349d215e7dec9dfb623fffe62602b9",
       "bytes": 1496,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/tool-budget-policy.md",
       "sha256": "5c78933bafb317168b760a3693b0d187b3d0d522c5a709c2c73743378c743144",
       "bytes": 1331,
-      "category": "evidence"
+      "category": "immutable_evidence"
     },
     {
       "path": "verification-report/verification-summary.md",
       "sha256": "0a30c4f88252b46090e3a6354c926888d47cb30db80a38654c4d17ff0acf7d45",
       "bytes": 2490,
-      "category": "evidence"
+      "category": "immutable_evidence"
     }
+  ],
+  "excluded_volatile": [
+    "showcase-summary.txt",
+    "demo-transcript.txt",
+    ".anvil_state.json"
+  ],
+  "runtime_generated": [
+    "verification-report/scorecard.json",
+    "verification-report/scorecard-integrity.json",
+    "verification-report/showcase.json",
+    "verification-report/showcase-summary.txt",
+    "verification-report/summary.md",
+    "verification-report/balance-reconciliation.json",
+    "verification-report/settlement-audit.md",
+    "verification-report/transaction-receipts.json",
+    "verification-report/demo-transcript.txt",
+    "verification-report/ultimate/concurrency-report.json",
+    "verification-report/ultimate/real-mcp-e2e.json",
+    "verification-report/ultimate/recovery-report.json",
+    "verification-report/ultimate/lifecycle-report.json",
+    "verification-report/ultimate/sk-agent-execution.json",
+    "verification-report/ultimate/sk-edge-execution.json"
   ]
 }
