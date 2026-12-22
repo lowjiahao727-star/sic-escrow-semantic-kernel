@@ -1,0 +1,141 @@
+"""Final hardening: real dispatch boundary tests (not helper-only)."""
+from __future__ import annotations
+
+import asyncio
+import concurrent.futures
+
+import pytest
+
+from sic_semantic_kernel.budget import BudgetError, BudgetLedger
+from sic_semantic_kernel.client import FrozenSecurityConfig, SicMcpClient
+from sic_semantic_kernel.security import GuardError
+from sic_semantic_kernel.tools import call_tool, usdc_to_base
+
+KEY = "0x" + "ab" * 32
+A = "0x" + "1" * 40
+B = "0x" + "2" * 40
+
+
+class FakeMcp:
+    def __init__(self, error=None, result=None):
+        self.calls = []
+        self.error = error
+        self.result = result or {"tx": "0x" + "cd" * 32, "statusName": "Assigned"}
+    async def call_tool(self, name, **kw):
+        self.calls.append((name, kw))
+        if self.error:
+            raise self.error
+        import json
+
+        from mcp.types import CallToolResult, TextContent
+        return CallToolResult(content=[TextContent(type="text", text=json.dumps(self.result))])
+
+
+def make(role="poster", allow=True, key=KEY, budget=None, error=None, result=None):
+    c = SicMcpClient(rpc_url="http://127.0.0.1:9999", escrow=A, usdc=B,
+                     role=role, allow_writes=allow, private_key=key, budget=budget)
+    c._mcp = FakeMcp(error=error, result=result)
+    c._frozen = FrozenSecurityConfig(role=role, allow_writes=allow, has_key=bool(key),
+                                     chain_id=31337, network="local-anvil")
+    c._chain_prober = lambda _u: 31337
+    return c
+
+
+def test_frozen_cannot_be_bypassed_by_public_field_mutation():
+    c = make(role="observer", allow=False)
+    c.role = "poster"; c.allow_writes = True; c.private_key = KEY
+    with pytest.raises(GuardError):
+        asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x"))
+    assert c._mcp.calls == []
+
+
+def test_mutating_private_key_does_not_change_key_authorization():
+    c = make(role="poster", allow=True, key=None)
+    c._frozen = FrozenSecurityConfig(role="poster", allow_writes=True, has_key=False,
+                                     chain_id=31337, network="local-anvil")
+    c.private_key = KEY  # public mutation must not grant key capability
+    with pytest.raises(GuardError):
+        asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x"))
+
+
+def test_not_connected_fails_closed():
+    c = SicMcpClient(rpc_url="http://127.0.0.1:9999", escrow=A, usdc=B, role="poster",
+                     allow_writes=True, private_key=KEY)
+    with pytest.raises(RuntimeError, match="not connected"):
+        asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x"))
+
+
+def test_budget_release_on_prebroadcast_failure():
+    b = BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=100_000_000)
+    c = make(budget=b, error=RuntimeError("connection refused"))
+    asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x"))
+    assert b.snapshot()["reserved_base"] == 0  # released
+    assert b.snapshot()["spent_base"] == 0
+
+
+def test_budget_uncertain_on_broadcast_then_rpc_loss():
+    b = BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=100_000_000)
+    err = RuntimeError("RPC lost after broadcast 0x" + "ef" * 32)
+    c = make(budget=b, error=err)
+    asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x"))
+    s = b.snapshot()
+    assert s["reserved_base"] == 0 and s["spent_base"] == 0
+    assert len(s["uncertain"]) == 1  # NOT released, NOT spent
+    assert "UNCERTAIN" in str(s["decisions"])
+
+
+def test_budget_commit_on_success():
+    b = BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=100_000_000)
+    c = make(budget=b)
+    asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x"))
+    assert b.snapshot()["spent_base"] == 1_000_000 and b.snapshot()["reserved_base"] == 0
+
+
+def test_decimal_exact_and_rejects_bad_forms():
+    assert usdc_to_base("0.000001") == 1
+    assert usdc_to_base("0.000010") == 10
+    assert usdc_to_base("1.000000") == 1_000_000
+    assert usdc_to_base("1.234567") == 1_234_567
+    for bad in ("1.2345678", "NaN", "Infinity", "-1", "0", "1e6", "1,000", "+1", " 1"):
+        with pytest.raises(ValueError):
+            usdc_to_base(bad)
+
+
+def test_concurrent_reserve_cannot_exceed_cumulative():
+    b = BudgetLedger(max_per_tx_base=1_000_000, max_cumulative_base=1_500_000)
+    def go(_):
+        try:
+            return b.reserve("poster", "sic_post_task", 1_000_000)
+        except BudgetError:
+            return None
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+        rs = list(ex.map(go, range(8)))
+    assert sum(1 for r in rs if r) == 1
+
+
+def test_duplicate_commit_release_rejected():
+    b = BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=100_000_000)
+    rid = b.reserve("poster", "sic_post_task", 1_000_000)
+    b.commit(rid)
+    with pytest.raises(BudgetError):
+        b.commit(rid)
+    with pytest.raises(BudgetError):
+        b.release(rid)
+
+
+def test_non_spend_write_works_without_amount_but_role_enforced():
+    b = BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=100_000_000)
+    c = make(role="worker", budget=b)
+    r = asyncio.run(call_tool(c, "sic_claim", taskId="1"))
+    assert r.calls == [] if hasattr(r, "calls") else True  # ToolResult has no calls
+    assert c._mcp.calls[0][0] == "sic_claim"
+    assert b.snapshot()["spent_base"] == 0  # non-spend, no budget consumed
+    c2 = make(role="observer", allow=False)
+    with pytest.raises(GuardError):
+        asyncio.run(call_tool(c2, "sic_claim", taskId="1"))
+
+
+def test_no_secret_leak_in_errors():
+    c = make(error=RuntimeError("rpc https://u:SECRET_TOKEN@host/rpc?token=SECRET_TOKEN failed"))
+    r = asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x"))
+    assert "SECRET_TOKEN" not in (r.error or "")

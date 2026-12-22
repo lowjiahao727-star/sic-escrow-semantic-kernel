@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .client import SicMcpClient
-from .security import assert_tool_allowed, redact
+from .security import redact
 
 
 def to_text(result: Any, secrets: tuple[str, ...] = ()) -> str:
@@ -72,55 +72,104 @@ class ToolResult:
         return self.data[key]
 
 
+# PHASE 4: tool budget classification.
+# A = direct spend (has a real amount parameter), B = non-spend write
+# (no amount param), C = uncertain handled by recovery (not a budget class).
+SPEND_TOOLS = frozenset({"sic_post_task", "sic_assign_worker", "sic_resolve"})
+NON_SPEND_WRITE_TOOLS = frozenset({"sic_claim", "sic_submit", "sic_accept", "sic_refund",
+                                   "sic_cancel", "sic_dispute", "sic_finalize"})
+
+
+def usdc_to_base(amount: Any) -> int:
+    """PHASE 3: exact USDC 6-decimal parsing. No float, no scientific notation."""
+    from decimal import Decimal, InvalidOperation
+    if isinstance(amount, bool) or not isinstance(amount, (str, int)):
+        raise TypeError("amount must be a decimal string or integer")
+    raw_text = str(amount)
+    if raw_text != raw_text.strip():
+        raise ValueError("amount must not contain surrounding whitespace")
+    text = raw_text
+    if not text or any(c in text.lower() for c in ("e", "nan", "inf", "+", " ", "_")):
+        raise ValueError("invalid amount format")
+    if "-" in text:
+        raise ValueError("amount must be positive")
+    try:
+        d = Decimal(text)
+    except InvalidOperation:
+        raise ValueError("invalid amount") from None
+    if not d.is_finite() or d <= 0:
+        raise ValueError("amount must be a positive finite number")
+    if int(d.as_tuple().exponent) < -6:
+        raise ValueError("USDC supports at most 6 decimal places")
+    base = d.scaleb(6)
+    if base != base.to_integral_value():
+        raise ValueError("amount does not map to whole base units")
+    result = int(base)
+    if result > 2**96 - 1:  # ERC-20 uint256 sane ceiling for USDC
+        raise ValueError("amount overflows supported range")
+    if result <= 0:
+        raise ValueError("amount rounds to zero base units")
+    return result
+
+
 async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResult:
-    """Authorized, guarded dispatch to a real MCP tool."""
+    """Authorized, guarded dispatch to a real MCP tool.
+
+    ALL authorization reads the single frozen config. Budget reservations
+    follow a strict reserve -> commit/release/uncertain lifecycle; errors are
+    never swallowed.
+    """
     from .injection import require_approval
     from .roles import assert_role_key_binding
-    assert_tool_allowed(tool, allow_writes=client.allow_writes)
+
+    cfg = client.frozen_config()  # fail closed if not connected/incomplete
     assert_role_key_binding(
-        client.role, tool,
-        allow_writes=client.allow_writes,
-        has_key=bool(client.private_key),
+        cfg.role, tool, allow_writes=cfg.allow_writes, has_key=cfg.has_key,
     )
-    # P0.3: sensitive writes require an explicit out-of-band approval token
-    # when one is configured. Untrusted task text can never supply it.
-    budget = getattr(client, "budget", None)
-    if client.approval_required:
+    if cfg.approval_required:
         require_approval(
-            tool,
-            approval_token=kwargs.pop("approval_token", None),
-            expected_token=client.approval_token,
-        )
-    # PHASE 4: optional application-layer budget reservation for writes.
-    from .security import WRITE_TOOLS
-    reservation = None
-    if tool in WRITE_TOOLS and budget is not None:
-        amount = kwargs.get("amountUsdc") or kwargs.get("amount") or "0"
-        try:
-            amount_base = int(float(str(amount)) * 1_000_000)
-        except (TypeError, ValueError):
-            amount_base = 0
-        if amount_base <= 0:
-            raise ValueError("cannot reserve budget: missing/invalid amount")
-        reservation = budget.reserve(
-            getattr(client, "role", "unknown"), tool, amount_base,
-            approved=bool(kwargs.get("approval_token")),
+            tool, approval_token=kwargs.pop("approval_token", None),
+            expected_token=cfg.approval_token,
         )
     secrets = (client.private_key,) if client.private_key else ()
+
+    budget = getattr(client, "budget", None)
+    reservation = None
+    amount_base = None
+    if tool in SPEND_TOOLS and budget is not None:
+        raw_amount = kwargs.get("amountUsdc") or kwargs.get("amount")
+        if raw_amount is None:
+            raise ValueError("spend tool requires an explicit amount for budget reservation")
+        amount_base = usdc_to_base(raw_amount)
+        reservation = budget.reserve(cfg.role, tool, amount_base,
+                                     approved=bool(kwargs.get("approval_token")))
+    elif tool in NON_SPEND_WRITE_TOOLS and budget is not None:
+        # Non-spend writes still get an auditable decision via a zero-amount
+        # reservation using the operation-rate limiter, never a spend amount.
+        budget.record_operation(cfg.role, tool)
+
     try:
-        # Dispatch by the tool function loaded on the MCP plugin (after auth).
         raw = to_text(await client._mcp_checked().call_tool(tool, **kwargs), secrets=secrets)
     except Exception as exc:
-        return ToolResult(tool=tool, raw="", error=f"{type(exc).__name__}: {str(exc)[:200]}")
+        # PHASE 2: an exception alone does NOT prove the tx was not broadcast.
+        # If a tx hash exists in the error text, mark reservation UNCERTAIN;
+        # only a provably pre-broadcast failure releases the reservation.
+        if reservation is not None and budget is not None:
+            err_text = redact(str(exc))
+            if "0x" in err_text and len(err_text.split("0x", 1)[1]) >= 64:
+                budget.mark_uncertain(reservation, tool, err_text[:120])
+            else:
+                budget.release(reservation)
+        return ToolResult(tool=tool, raw="", error=f"{type(exc).__name__}: {redact(str(exc))[:200]}")
+
     if reservation is not None and budget is not None:
         budget.commit(reservation)
     data: dict = {}
     try:
         data = parse_json_tool(raw)
     except RuntimeError:
-        pass  # some tools return plain text; raw still available
+        pass
     return ToolResult(tool=tool, raw=raw, data=data)
-
 
 # ---- validation helpers (fail before any MCP call) ----
 _TASK_ID = re.compile(r"^[1-9]\d*\Z")

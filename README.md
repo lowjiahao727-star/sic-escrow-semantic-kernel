@@ -304,7 +304,7 @@ All demo failures exit non-zero. No mainnet transaction is ever sent by this rep
 
 ## Test status (Round 2)
 
-**247 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
+**273 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
 authorization (10), real live MCP schema (9), version pinning (6), role isolation,
 audit malicious-data cases, secret redaction, network matrix, recovery/idempotency,
 and scorecard evidence integrity. Ruff and Mypy are clean. CI runs Python 3.11,

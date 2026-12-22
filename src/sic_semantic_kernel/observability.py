@@ -26,10 +26,14 @@ _HEX64 = re.compile(r"0x[0-9a-fA-F]{64}")
 def _redact_free_text(text: str) -> str:
     """Redact secret-shaped values in free text; tx hashes live in their own
     dedicated field and are intentionally preserved there."""
-    out = redact(text)
-    out = _HEX64.sub("[REDACTED]", out)
+    # Redact URLs FIRST (structured parse), then free text. Reversing this
+    # order can mutate a URL into an unparseable shape before redact_url sees
+    # it, losing the host and producing '[redacted-url]'.
+    out = text
     if "http://" in out or "https://" in out:
-        out = re.sub(r"https?://\S+", lambda m: redact_url(m.group(0)), out)
+        out = re.sub(r"https?://[^\s]+", lambda m: redact_url(m.group(0)), out)
+    out = redact(out)
+    out = _HEX64.sub("[REDACTED]", out)
     # URL userinfo / sensitive query values even without http scheme markers.
     out = re.sub(r"(?i)(token|api_key|apikey|secret|password)=([^&\s]+)", r"\1=[REDACTED]", out)
     return out

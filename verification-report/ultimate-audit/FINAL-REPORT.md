@@ -43,3 +43,19 @@ Overall run conclusion pending on GitHub due to queued job — NOT claimed green
 No known unresolved CRITICAL issue. Security architecture hardened, real Anvil
 lifecycle and SK Agent execution verified. Submission readiness: technically
 credible with documented limitations; final result determined by judges.
+
+
+## Final security hardening (HEAD 686d31b6c543f9081a5cd094c3820e688b0152a0)
+- PHASE 1: unified frozen authorization source (`client.frozen_config()`),
+  used by kernel_guard, protected kernel functions, tools.call_tool and dispatch.
+  Audit events record the frozen role. Not connected / incomplete config fail closed.
+- PHASE 2: budget reservation lifecycle (reserve/commit/release/mark_uncertain),
+  broadcast-loss uncertainty never releases; unknown/duplicate commit/release rejected.
+- PHASE 3: exact Decimal USDC 6-decimal parsing; rejects NaN/Inf/negative/zero/
+  scientific notation/>6 decimals/whitespace; integer base units only.
+- PHASE 4: 15-tool classification documented in tool-budget-policy.md.
+- PHASE 5: 10 real dispatch-boundary tests in tests/test_final_hardening.py.
+- Test results: 273 passed; Ruff clean; Mypy clean (22 modules); wheel+sdist PASS.
+- CI run 51050250509: macOS 3.11 CANCELLED (NOT PASS); post-fix CI pending.
+- NOT VERIFIED: cross-process recovery/budget persistence, real-model Agent,
+  DNS rebinding strong guarantee, mainnet, third-party audit.

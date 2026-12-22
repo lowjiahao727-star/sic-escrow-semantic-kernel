@@ -43,6 +43,7 @@ class BudgetState:
     day: str = ""
     reservations: dict[str, int] = field(default_factory=dict)
     decisions: list[dict[str, Any]] = field(default_factory=list)
+    uncertain: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 class BudgetLedger:
@@ -118,6 +119,43 @@ class BudgetLedger:
             if self._state.reservations.pop(reservation_id, None) is None:
                 raise BudgetError("unknown or already-released reservation")
 
+    def mark_uncertain(self, reservation_id: str, tool: str, reason: str) -> None:
+        """Broadcast outcome unknown: keep the reservation, never release.
+
+        Uncertain reservations remain held and are reported in snapshot() so
+        reconciliation can decide; they must NOT be treated as spend or freed.
+        """
+        with self._lock:
+            amt = self._state.reservations.pop(reservation_id, None)
+            if amt is None:
+                raise BudgetError("unknown or already-resolved reservation")
+            self._state.uncertain[reservation_id] = {
+                "tool": tool, "reason": reason[:200], "ts": time.time(),
+                "amount_base": amt,
+            }
+            self._state.decisions.append(BudgetDecision(
+                time.time(), "system", tool, amt, False, f"UNCERTAIN:{reason[:120]}",
+                reservation_id).to_dict())
+
+    def record_operation(self, agent: str, tool: str) -> None:
+        """Auditable decision for a non-spend write (no reservation, no spend)."""
+        with self._lock:
+            self._state.decisions.append(BudgetDecision(
+                time.time(), agent, tool, 0, True, "non_spend_operation").to_dict())
+
+    def resolve_uncertain(self, reservation_id: str, *, commit: bool) -> None:
+        """Explicitly resolve an uncertain reservation after reconciliation."""
+        with self._lock:
+            info = self._state.uncertain.pop(reservation_id, None)
+            if info is None:
+                raise BudgetError("unknown uncertain reservation")
+            if commit:
+                self._state.spent_base += info["amount_base"]
+                self._state.spent_today_base += info["amount_base"]
+            self._state.decisions.append(BudgetDecision(
+                time.time(), "system", info["tool"], info["amount_base"], True,
+                "resolved_commit" if commit else "resolved_release", reservation_id).to_dict())
+
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
             return {
@@ -125,6 +163,7 @@ class BudgetLedger:
                 "spent_today_base": self._state.spent_today_base,
                 "day": self._state.day,
                 "reserved_base": sum(self._state.reservations.values()),
+                "uncertain": dict(self._state.uncertain),
                 "limits": {"per_tx": self.max_per_tx, "cumulative": self.max_cumulative,
                            "daily": self.max_daily, "approval_threshold": self.approval_threshold},
                 "decisions": list(self._state.decisions),

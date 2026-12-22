@@ -44,12 +44,41 @@ class _RedactingErrLog:
 
 @dataclass(frozen=True)
 class FrozenSecurityConfig:
-    """Immutable security config captured at connect time (PHASE 2 A1/A4/C4)."""
+    """SINGLE immutable authorization source captured at connect time.
+
+    All authorization boundaries (kernel filter, protected kernel functions,
+    SicTools.call_tool, guarded dispatch) MUST read this object via
+    client.frozen_config(), never the mutable public dataclass fields.
+    """
     role: str
     allow_writes: bool
     has_key: bool
     chain_id: int
     network: str
+    approval_required: bool = False
+    approval_token: str | None = None
+    signer: str | None = None
+
+    def validate(self) -> None:
+        """Fail closed if any required authorization field is missing/invalid."""
+        from .roles import VALID_ROLES
+        if self.role not in VALID_ROLES:
+            raise RuntimeError("invalid frozen role")
+        if not isinstance(self.allow_writes, bool) or not isinstance(self.has_key, bool):
+            raise TypeError("invalid frozen authorization flags")
+        if not isinstance(self.chain_id, int) or self.chain_id <= 0 or not self.network:
+            raise RuntimeError("invalid frozen chain identity")
+        if self.approval_required and not self.approval_token:
+            raise RuntimeError("approval_required without token")
+
+
+def _derive_signer(key: str) -> str | None:
+    """Best-effort public signer address from a private key (never expose key)."""
+    try:
+        from eth_account import Account
+        return Account.from_key(key).address
+    except Exception:
+        return None
 
 
 @dataclass
@@ -87,6 +116,14 @@ class SicMcpClient:
         self.network: NetworkInfo | None = None
         self._chain_prober = probe_chain_id
 
+    def frozen_config(self) -> FrozenSecurityConfig:
+        """Return the single authoritative frozen config, or fail closed."""
+        cfg = self._frozen
+        if cfg is None:
+            raise RuntimeError("not connected; no frozen authorization config")
+        cfg.validate()
+        return cfg
+
     def _validate_network(self) -> None:
         # Full validation with a real eth_chainId probe + explicit addresses.
         self.network = NetworkConfig(
@@ -101,11 +138,16 @@ class SicMcpClient:
         assert self.network is not None
         # Freeze the security config at connect time. Later mutations of the
         # public fields must NOT change authorization (PHASE 2 A1/A4).
+        key = resolve_key(self.private_key)
         self._frozen = FrozenSecurityConfig(
             role=self.role, allow_writes=self.allow_writes,
-            has_key=bool(resolve_key(self.private_key)),
+            has_key=bool(key),
             chain_id=self.network.chain_id, network=self.network.network,
+            approval_required=self.approval_required,
+            approval_token=self.approval_token,
+            signer=_derive_signer(key) if key else None,
         )
+        self._frozen.validate()
         self._mcp = MCPStdioPlugin(
             name="SIC",
             load_tools=True,    # SK requires this to dispatch by tool name
@@ -141,9 +183,7 @@ class SicMcpClient:
         class _GuardedDispatch:
             async def call_tool(self, tool_name: str, **kwargs):
                 from .roles import WRITE_TOOLS, assert_role_key_binding
-                cfg = client._frozen
-                if cfg is None:
-                    raise RuntimeError("not connected")
+                cfg = client.frozen_config()
                 assert_role_key_binding(
                     cfg.role, tool_name,
                     allow_writes=cfg.allow_writes, has_key=cfg.has_key,

@@ -71,3 +71,7 @@ by tx hash via `recovery.status_by_hash()`. VERIFIED by fault injection.
 - macOS/Windows execution was NOT VERIFIED (only Linux environment available).
 - Theoretical protection: a user with filesystem access can introspect Python
   private attributes; out of scope for the agent threat model.
+
+## Final hardening
+
+Authorization uses a single frozen config (`client.frozen_config()`); public field mutations after connect cannot change authorization. Budget reservations follow reserve/commit/release/uncertain with exact Decimal USDC parsing. See `verification-report/ultimate-audit/tool-budget-policy.md` for the 15-tool classification. Cross-process recovery/budget persistence is NOT IMPLEMENTED (accepted risk).

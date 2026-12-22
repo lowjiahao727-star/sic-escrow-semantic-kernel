@@ -158,6 +158,9 @@ def redact(text: str, secrets: tuple[str, ...] = ()) -> str:
             return m.group(0)  # public hash, keep
         return m.group(1) + m.group(2) + "[REDACTED]"
     result = _re.sub(kw, _sub, result)
+    # URL userinfo: scheme://user:password@host -> redact credentials
+    # URL userinfo only when credentials precede '@' (host:port has no '@').
+    result = _re.sub(r"(?i)(://)([^/@\s:]+:[^/@\s]+)@", r"\1[REDACTED]@", result)
     return result
 
 def redact_url(url: str) -> str:

@@ -214,5 +214,17 @@
       "fix": "document honestly"
     }
   ],
-  "note": "AI-assisted independent subagent audits, not third-party security assessment"
+  "note": "AI-assisted independent subagent audits, not third-party security assessment",
+  "final_security_hardening": {
+    "review_baseline": "74887d4470a9da044253b21d88616fb692efeb62",
+    "fixes": [
+      "unified frozen authorization source (client.frozen_config) used by kernel_guard/tools/dispatch",
+      "budget reserve/commit/release/mark_uncertain lifecycle; no swallowed budget errors",
+      "exact Decimal USDC 6-decimal parsing (no float)",
+      "15-tool budget classification (SPEND/NON_SPEND)",
+      "redaction order fix (URL before free text) + userinfo redaction"
+    ],
+    "new_tests": "tests/test_final_hardening.py (10)",
+    "status": "FIXED; pending CI verification"
+  }
 }

@@ -123,6 +123,10 @@ def test_sensitive_write_requires_approval_at_execution_boundary():
                      private_key="0x"+"ab"*32, approval_required=True,
                      approval_token="OUT_OF_BAND_TOKEN")
     c._mcp = None
+    from sic_semantic_kernel.client import FrozenSecurityConfig
+    c._frozen = FrozenSecurityConfig(role="poster", allow_writes=True, has_key=True,
+        chain_id=31337, network="local-anvil", approval_required=True, approval_token="OUT_OF_BAND_TOKEN")
+    c._chain_prober = lambda _u: 31337
     # No approval token provided: must be denied before any dispatch.
     import pytest
 

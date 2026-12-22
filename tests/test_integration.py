@@ -42,12 +42,20 @@ def test_to_text_keeps_tx_hash_and_redacts_secret():
 
 def test_call_path_read_only_blocks_write_without_connect(local_addrs):
     p = SicSemanticKernelPlugin(rpc_url="http://127.0.0.1:18545", **local_addrs)
-    with pytest.raises(GuardError, match="write tool"):
+    from sic_semantic_kernel.client import FrozenSecurityConfig
+    p._client._frozen = FrozenSecurityConfig(role="observer", allow_writes=False,
+        has_key=False, chain_id=31337, network="local-anvil")
+    p._client._chain_prober = lambda _u: 31337
+    with pytest.raises(GuardError, match="cannot perform write"):
         asyncio.run(p.call("sic_post_task"))
 
 
 def test_call_path_unknown_tool_denied(local_addrs):
     p = SicSemanticKernelPlugin(rpc_url="http://127.0.0.1:18545", allow_writes=True, **local_addrs)
+    from sic_semantic_kernel.client import FrozenSecurityConfig
+    p._client._frozen = FrozenSecurityConfig(role="poster", allow_writes=True, has_key=True,
+                                            chain_id=31337, network="local-anvil")
+    p._client._chain_prober = lambda _u: 31337
     with pytest.raises(GuardError, match="Unknown"):
         asyncio.run(p.call("sic_drop_all"))
 
