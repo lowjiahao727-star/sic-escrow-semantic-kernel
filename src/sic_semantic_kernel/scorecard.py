@@ -196,8 +196,13 @@ def to_dict(results: list[Criterion]) -> dict:
     }
 
 
-def main() -> int:
-    """CLI: evaluate criteria and write verification-report artifacts."""
+def main(*, allow_not_verified: bool = False) -> int:
+    """CLI: evaluate criteria and write verification-report artifacts.
+
+    By default NOT VERIFIED / NOT RUN / integrity failure exit non-zero (F4).
+    `allow_not_verified=True` is an explicit opt-in for local showcase runs
+    where CI has not executed yet; it still fails on FAIL>0 or bad integrity.
+    """
     out = ROOT / "verification-report"
     out.mkdir(exist_ok=True)
     # Round-3: evidence-driven evaluation (full suite + evidence.py validation).
@@ -224,9 +229,13 @@ def main() -> int:
         )
     (out / "summary.md").write_text("\n".join(md), encoding="utf-8")
     print(f"scorecard: {data['summary']['PASS']}/{data['summary']['total']} PASS")
-    # NOT VERIFIED is reported honestly (not PASS) but does not fail the run;
-    # FAIL means actual broken evidence or failing tests.
-    return 0 if data["summary"]["FAIL"] == 0 else 1
+    # F4: incomplete evidence is NOT a pass. NOT VERIFIED / NOT RUN / integrity
+    # failure must produce a non-zero exit code so CI cannot report fake green.
+    s = data["summary"]
+    ok = (s["FAIL"] == 0 and data["integrity"]["integrity_ok"]
+          and (allow_not_verified or (s["NOT VERIFIED"] == 0 and s["NOT RUN"] == 0
+                                      and s["PASS"] == s["total"])))
+    return 0 if ok else 1
 
 
 
@@ -334,4 +343,5 @@ def _run_full_suite() -> tuple[int, int, str]:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    import sys
+    raise SystemExit(main(allow_not_verified="--allow-not-verified" in sys.argv[1:]))

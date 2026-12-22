@@ -152,16 +152,36 @@ class InMemoryConsumptionStore:
 
 
 class ApprovalManager:
+    """Immutable approval verifier; secret and consumption store cannot be swapped.
+
+    F1 fix: previous public `store` and writable `_secret` allowed an in-process
+    attacker to replace consumption backends or forge tokens with a new secret
+    without touching `_frozen` or `_mcp`. All auth state is now read-only.
+    """
+    __slots__ = ("_secret", "_store", "_ttl_seconds")
+
     def __init__(self, secret: str, *, ttl_seconds: float = 60.0,
                  store: ConsumptionStore | None = None) -> None:
         if not secret or len(secret) < 8:
             raise ValueError("approval secret must be at least 8 chars")
-        self._secret = secret.encode()
-        self.ttl_seconds = ttl_seconds
-        self.store: ConsumptionStore = store or InMemoryConsumptionStore()
+        object.__setattr__(self, "_secret", secret.encode())
+        object.__setattr__(self, "_ttl_seconds", ttl_seconds)
+        object.__setattr__(self, "_store", store or InMemoryConsumptionStore())
 
-    def _sign(self, payload: str) -> str:
-        return hmac.new(self._secret, payload.encode(), hashlib.sha256).hexdigest()
+    @property
+    def ttl_seconds(self) -> float:
+        return self._ttl_seconds  # type: ignore[attr-defined]
+
+    @property
+    def store(self) -> ConsumptionStore:
+        return self._store  # type: ignore[attr-defined]
+
+    def __setattr__(self, name: str, value: object) -> None:
+        raise AttributeError("ApprovalManager is immutable")
+
+    def _sign(self, payload: str, secret: bytes | None = None) -> str:
+        return hmac.new(secret if secret is not None else self._secret,  # type: ignore[attr-defined]
+                        payload.encode(), hashlib.sha256).hexdigest()
 
     def issue(self, tool: str, params: dict, *, ttl_seconds: float | None = None) -> str:
         """Issue a one-time token bound to tool + exact parameters + expiry."""
@@ -170,7 +190,8 @@ class ApprovalManager:
         payload = f"{exp}.{tool}.{_digest(tool, params)}.{nonce}"
         return f"{exp}.{nonce}.{self._sign(payload)}"
 
-    def verify_and_consume(self, tool: str, params: dict, token: str | None) -> None:
+    def verify_and_consume(self, tool: str, params: dict, token: str | None,
+                           *, expected_secret: str | None = None) -> None:
         """Verify signature/binding/expiry then atomically consume once.
 
         Storage errors fail closed (never grant approval on journal failure).
@@ -188,7 +209,8 @@ class ApprovalManager:
         if exp < time.time():
             raise ApprovalError("approval token expired")
         payload = f"{exp}.{tool}.{_digest(tool, params)}.{nonce}"
-        expected = self._sign(payload)
+        key = expected_secret.encode() if expected_secret is not None else None
+        expected = self._sign(payload, secret=key)
         if not hmac.compare_digest(sig, expected):
             raise ApprovalError("approval token does not match tool/parameters")
         try:

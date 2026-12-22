@@ -1,17 +1,17 @@
 {
   "execution": {
-    "commit": "c32e0198e5d88d6ce44df1acc0a0884fc534dc05",
-    "branch": "master",
+    "commit": "db4bf225c34d278f31182a50b70c85bfca9b15f8",
+    "branch": "",
     "ci_run_id": "",
     "ci_url": "",
     "test_command": "python3 -m pytest tests/ -q",
     "test_exit_code": 0,
-    "test_count": 313,
-    "started_at": 1797960463.9484785,
-    "finished_at": 1797960463.9484835
+    "test_count": 320,
+    "started_at": 1797964513.394204,
+    "finished_at": 1797964513.3942099
   },
-  "current_commit": "c32e0198e5d88d6ce44df1acc0a0884fc534dc05",
-  "current_branch": "master",
+  "current_commit": "db4bf225c34d278f31182a50b70c85bfca9b15f8",
+  "current_branch": "",
   "evidence": [
     {
       "path": "examples/anvil-real-run.txt",
@@ -29,7 +29,7 @@
     },
     {
       "path": "verification-report/balance-reconciliation.json",
-      "sha256": "ccf50c8dcfd996f55316a0efc7c50f90ff2639b2010f073a091e79213910f2bb",
+      "sha256": "eab35179fd057cc157506a42ecd2f9fdf878f7634a832ad6436536a4b0f36919",
       "size": 1642,
       "commit": "",
       "nonempty": true
@@ -50,8 +50,8 @@
     },
     {
       "path": "verification-report/summary.md",
-      "sha256": "06994e63e737d702b7f14d700903cbdca737fff1a11a2316af67081336760011",
-      "size": 1193,
+      "sha256": "159c58ae65c529bc0422e3b05d130530062dc5b74fe09c94d6702b826e3654ed",
+      "size": 225,
       "commit": "",
       "nonempty": true
     },

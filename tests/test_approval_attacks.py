@@ -6,7 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from sic_semantic_kernel.approval import ApprovalError
+from sic_semantic_kernel.approval import (
+    ApprovalError,
+    ApprovalManager,
+    FileConsumptionStore,
+    InMemoryConsumptionStore,
+)
 from sic_semantic_kernel.client import FrozenSecurityConfig, SicMcpClient
 from sic_semantic_kernel.tools import call_tool
 
@@ -28,8 +33,9 @@ def make(ttl=60, journal=None):
                      role="poster", allow_writes=True, private_key=KEY,
                      approval_required=True, approval_token="APPROVAL_SECRET_123",
                      approval_journal=str(journal or (Path(__import__("tempfile").mkdtemp()) / "approval.jsonl")))
-    mgr = c.approval_manager
-    mgr.ttl_seconds = ttl
+    mgr = ApprovalManager("APPROVAL_SECRET_123", ttl_seconds=ttl,
+                          store=FileConsumptionStore(journal or (Path(__import__("tempfile").mkdtemp()) / "approval.jsonl")))
+    c.approval_manager = mgr
     c._mcp = FakeMcp()
     c._frozen = FrozenSecurityConfig(role="poster", allow_writes=True, has_key=True,
         chain_id=31337, network="local-anvil", approval_required=True,
@@ -108,3 +114,25 @@ def _attach(c, mgr):
     c._frozen = FrozenSecurityConfig(role="poster", allow_writes=True, has_key=True,
         chain_id=31337, network="local-anvil", approval_required=True,
         approval_token=SECRET, approval_manager=mgr, rpc_url=c.rpc_url, secrets=(KEY,))
+
+
+def test_f1_approval_manager_immutable_and_authoritative_secret(tmp_path):
+    """F1: public store swap and _secret tamper must be impossible."""
+    j = tmp_path / "approval.jsonl"
+    c = make(journal=j)
+    _attach(c, c.approval_manager)
+    mgr = c.approval_manager
+    kw = {"amountUsdc": "1", "inSeconds": "60", "spec": "x"}
+    tok = mgr.issue("sic_post_task", kw)
+    assert asyncio.run(call_tool(c, "sic_post_task", **kw, approval_token=tok)).error is None
+    # Cannot swap store or secret on the manager object.
+    with pytest.raises(AttributeError, match="immutable"):
+        mgr.store = InMemoryConsumptionStore()
+    with pytest.raises(AttributeError, match="immutable"):
+        mgr._secret = b"ATTACKER_SECRET_99"
+    # Even if frozen config's approval_token were mutated via reflection,
+    # verification uses cfg.approval_token (frozen) — tamper attempt fails
+    # because frozen config is immutable; forged token with wrong secret fails.
+    forged = ApprovalManager("ATTACKER_SECRET_99", store=mgr.store).issue("sic_post_task", kw)
+    with pytest.raises(ApprovalError):
+        asyncio.run(call_tool(c, "sic_post_task", **kw, approval_token=forged))

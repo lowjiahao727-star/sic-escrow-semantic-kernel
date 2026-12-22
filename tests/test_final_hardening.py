@@ -26,9 +26,7 @@ class FakeMcp:
         if self.error:
             raise self.error
         import json
-
-        from mcp.types import CallToolResult, TextContent
-        return CallToolResult(content=[TextContent(type="text", text=json.dumps(self.result))])
+        return type("R", (), {"text": json.dumps(self.result), "isError": False})()
 
 
 def make(role="poster", allow=True, key=KEY, budget=None, error=None, result=None):

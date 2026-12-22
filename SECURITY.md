@@ -52,9 +52,12 @@ printed, never in repr/exception/logs/JSON. No real key is required from users.
 
 ## Replay protection
 
-No application-level nonce; replay resistance comes from on-chain task state:
-terminal states reject further writes, and the guarded dispatch re-checks role
-on every call. UNCERTAIN/NEEDS_RECONCILIATION transactions are never auto-retried.
+Application-level replay protection: approval tokens are HMAC-signed with a
+per-issuance random nonce, TTL, tool name and canonical parameter digest, and
+consumed exactly once via a durable cross-process `FileConsumptionStore`
+(`approval.py`). On-chain task state is a second line of defence. UNCERTAIN /
+NEEDS_RECONCILIATION transactions are never auto-retried, and resolving an
+uncertain reservation keeps its exposure counted (`consumed_uncertain_base`).
 
 ## Transaction recovery
 

@@ -33,21 +33,29 @@ def to_text(result: Any, secrets: tuple[str, ...] = ()) -> str:
 
 
 def parse_json_tool(text: str | ToolResult) -> dict:
-    """Parse a SIC tool's JSON payload, tolerating surrounding prose.
+    """Parse EXACTLY ONE JSON object (no trailing prose, no second document).
 
-    Accepts a ToolResult (uses .data/.raw) for backwards compatibility.
+    F2 fix: previously accepted non-dict JSON ("ok", 123, null), multiple
+    JSON documents, and trailing prose; multi-object responses raised
+    JSONDecodeError which call_tool did not catch, leaking budget reservations.
     """
     if isinstance(text, ToolResult):
         if text.data:
+            if not isinstance(text.data, dict):
+                raise RuntimeError("tool data must be a JSON object")
             return text.data
         text = text.raw
+    if not isinstance(text, str):
+        raise RuntimeError("tool did not return JSON text")  # noqa: TRY004
     try:
-        return json.loads(text)
-    except Exception:
-        m = re.search(r"\{.*\}", text, re.DOTALL)
-        if m:
-            return json.loads(m.group(0))
-        raise RuntimeError(f"tool did not return JSON: {text[:200]}")
+        obj, end = json.JSONDecoder().raw_decode(text.lstrip())
+    except (ValueError, TypeError):
+        raise RuntimeError(f"tool did not return JSON: {text[:200]}") from None
+    if not isinstance(obj, dict):
+        raise RuntimeError("tool JSON root must be an object")  # noqa: TRY004
+    if text.lstrip()[end:].strip():
+        raise RuntimeError("tool returned trailing data after JSON object")
+    return obj
 
 
 @dataclass
@@ -156,27 +164,32 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
                 budget.release(reservation)
             raise RuntimeError("approval_required without ApprovalManager (fail closed)")
         try:
-            mgr.verify_and_consume(tool, kwargs, supplied_token)
+            mgr.verify_and_consume(tool, kwargs, supplied_token,
+                                   expected_secret=cfg.approval_token)
         except Exception:
             if reservation is not None and budget is not None:
                 budget.release(reservation)
             raise
-    elif tool in SETTLEMENT_TOOLS and budget is not None:
-        # Settlement tools move already-locked USDC. Read the authoritative
-        # task amount from the same MCP connection and reserve it; fail closed
-        # if the amount cannot be determined (never bypass budget silently).
+    settlement_amount = None
+    if tool in SETTLEMENT_TOOLS and budget is not None:
+        # Settlement tools move already-locked USDC. Read authoritative task
+        # amount from the same MCP connection and reserve it; strict integer
+        # validation; fail closed on any ambiguity (never bypass budget).
         tid = kwargs.get("taskId")
         try:
             if tid is None:
                 raise ValueError("taskId required for settlement budget")
             read_res = await client._raw_mcp_call("sic_read_task", taskId=str(tid))
-            read_text = to_text(read_res, secrets=secrets)
-            read_data = parse_json_tool(read_text)
-            amount_base = int(read_data["amount"])
-            if amount_base <= 0 or isinstance(amount_base, bool):
-                raise ValueError("invalid task amount")
+            read_data = parse_json_tool(to_text(read_res, secrets=secrets))
+            raw_amt = read_data["amount"]
+            if isinstance(raw_amt, bool) or not isinstance(raw_amt, (str, int)):
+                raise TypeError("invalid task amount type")
+            amount_base = int(raw_amt)
+            if amount_base <= 0 or amount_base > 2**96 - 1:
+                raise ValueError("invalid task amount range")
         except Exception as exc:
             raise ValueError(f"cannot determine settlement amount for budget: {type(exc).__name__}") from None
+        settlement_amount = amount_base
         reservation = budget.reserve(cfg.role, tool, amount_base,
                                      approved=bool(cfg.approval_required))
     elif tool in NON_SPEND_WRITE_TOOLS and budget is not None:
@@ -216,10 +229,11 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
     data: dict = {}
     try:
         data = parse_json_tool(raw)
-    except RuntimeError:
-        # Non-JSON text (e.g. SK-flattened isError text) MUST NOT be success.
+    except (RuntimeError, ValueError, TypeError):
+        # Non-JSON / malformed / non-dict / multi-object responses MUST NOT be
+        # success, and must settle the reservation (no orphan hold).
         if reservation is not None and budget is not None:
-            budget.mark_uncertain(reservation, tool, "non-JSON MCP response",
+            budget.mark_uncertain(reservation, tool, "invalid MCP JSON response",
                                   lifecycle=TxLifecycle.BROADCAST_UNKNOWN)
         return ToolResult(tool=tool, raw=raw[:MAX_MCP_RESPONSE_BYTES],
                           error=redact(raw[:200]) or "MCP did not return JSON")
@@ -233,13 +247,19 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
     )
     tx = data.get("tx") if isinstance(data, dict) else None
     bad_tx = tx is not None and (not isinstance(tx, str) or not _TX_HASH.match(tx))
+    # F5: scan ONLY structured error fields (or plain-text non-JSON errors),
+    # never legal business data fields such as spec/result/note.
     REFUSAL = ("refusing", "reverted", "denied", "insufficient", "not permitted")
-    refusal_text = any(k in raw.lower() for k in REFUSAL)
+    err_fields = " ".join(str(data.get(k, "")) for k in
+                          ("error", "message", "reason", "revertReason", "revert_reason")
+                          if isinstance(data, dict))
+    err_text = (err_fields or ("" if isinstance(data, dict) else raw)).lower()
+    refusal_text = any(k in err_text for k in REFUSAL)
     from .injection import check_untrusted
-    injection_hit = bool(check_untrusted(raw).suspicious)
+    injection_hit = bool(check_untrusted(err_fields or ("" if isinstance(data, dict) else raw)).suspicious)
     if mcp_is_error or payload_is_error or is_dry_run or bad_tx or refusal_text or injection_hit:
         if reservation is not None and budget is not None:
-            if is_dry_run and not (mcp_is_error or payload_is_error or bad_tx or refusal_text):
+            if is_dry_run and not (mcp_is_error or payload_is_error or bad_tx or refusal_text or injection_hit):
                 budget.release(reservation)  # no transaction broadcast
             else:
                 budget.mark_uncertain(reservation, tool, "MCP error/dryRun/invalid result",
@@ -247,6 +267,24 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
         err = redact(str(data.get("error") or raw)[:200]) if isinstance(data, dict) else redact(raw[:200])
         return ToolResult(tool=tool, raw=raw[:MAX_MCP_RESPONSE_BYTES], data=data, error=err)
     if reservation is not None and budget is not None:
+        # F3: post-settlement reconciliation. If the task amount changed
+        # between pre-read and settlement (TOCTOU), NEVER commit the reserved
+        # amount as settled — keep the exposure UNCERTAIN.
+        if settlement_amount is not None and tool in SETTLEMENT_TOOLS:
+            try:
+                tid = kwargs.get("taskId")
+                check_res = await client._raw_mcp_call("sic_read_task", taskId=str(tid))
+                check_data = parse_json_tool(to_text(check_res, secrets=secrets))
+                if int(check_data.get("amount", -1)) != settlement_amount:
+                    budget.mark_uncertain(reservation, tool, "settlement amount changed (TOCTOU)",
+                                          lifecycle=TxLifecycle.BROADCAST_UNKNOWN)
+                    return ToolResult(tool=tool, raw=raw, data=data,
+                                      error="settlement amount mismatch; UNCERTAIN")
+            except Exception:
+                budget.mark_uncertain(reservation, tool, "settlement reconciliation failed",
+                                      lifecycle=TxLifecycle.BROADCAST_UNKNOWN)
+                return ToolResult(tool=tool, raw=raw, data=data,
+                                  error="settlement reconciliation failed; UNCERTAIN")
         budget.commit(reservation)
     return ToolResult(tool=tool, raw=raw, data=data)
 

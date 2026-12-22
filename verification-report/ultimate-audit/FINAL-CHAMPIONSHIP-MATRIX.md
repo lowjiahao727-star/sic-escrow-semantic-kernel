@@ -11,5 +11,28 @@
 | Agent integration | SK protected kernel functions, two independent Agents + arbiter, deterministic mode | ElizaOS Plugin/Service/Action; PydanticAI two Agent+MCPToolset | ours `kernel_guard.py`, `sk_agent_demo.py` | real-model mode NOT RUN |
 | Install experience | pip install -e ".[dev]" + showcase.sh auto-clone/pin + wheel/sdist clean install | PydanticAI run_demo.sh; LlamaIndex Release wheel | ours `REPRODUCE.md`, `CHAMPIONSHIP-SHOWCASE.md` | PydanticAI/LlamaIndex downloadable wheel (owner-gated) |
 | CI reliability | 3OS×3Python + lint/mypy/tests/schema/scorecard + real Anvil e2e job | 5 competitors latest CI all success | ours `.github/workflows/ci.yml`; run 51077541325 overall failure | **biggest gap**: visible red CI (macOS 3.13 CANCELLED steps=0); fix NOT VERIFIED without push |
-| Documentation | README quick-start + CHAMPIONSHIP-SHOWCASE + SECURITY + REPRODUCE, synced to 313 tests | ElizaOS docs+SVG; LlamaIndex API docs | ours `README.md:1-40` | ElizaOS demo narrative more productized; PR #126 stale (owner-gated) |
+| Documentation | README quick-start + CHAMPIONSHIP-SHOWCASE + SECURITY + REPRODUCE, synced to 320 tests | ElizaOS docs+SVG; LlamaIndex API docs | ours `README.md:1-40` | ElizaOS demo narrative more productized; PR #126 stale (owner-gated) |
 | Maintainability | 24 modules, ruff/mypy clean, single dispatch gate, evidence verifier, baseline tag | ElizaOS modular guards/actions | ours `src/sic_semantic_kernel/` | no published Release |
+
+## F1–F7 hostile-review remediation (post-db4bf225)
+
+Independent hostile review found 6 CONFIRMED PoC issues (F1–F7) on fe3443e1
+(source identical to db4bf225). All fixed with executable regression tests:
+- F1 [HIGH] ApprovalManager immutable __slots__ + read-only store/secret;
+  verification uses authoritative frozen config secret (`test_f1_approval_manager_immutable_and_authoritative_secret`).
+- F2 [MEDIUM] `parse_json_tool` strict single JSON object (no non-dict, no
+  multi-document/trailing prose); all parse failures settle reservation as UNCERTAIN
+  (`tests/test_f2_f7_regressions.py`).
+- F3 [MEDIUM] settlement budget independent of approval branch + strict amount
+  type/range + post-settlement reconciliation (TOCTOU → UNCERTAIN, never commit)
+  (`test_f3_settlement_toctou_marks_uncertain`).
+- F4 [MEDIUM] scorecard exits non-zero on NOT VERIFIED/NOT RUN/integrity failure
+  (`test_f4_scorecard_rejects_not_verified_and_bad_integrity`).
+- F5 [LOW] refusal/injection keyword scan restricted to structured error fields
+  (legal business text no longer rejected) (`test_f5_legal_spec_with_refusal_word_not_rejected`).
+- F6 [LOW] `audit_settlement` empty receipts no longer reports all_receipts_success
+  (`test_f6_empty_receipts_not_all_success`).
+- F7 [INFO] SECURITY.md and tool-budget-policy.md synced to TxLifecycle,
+  durable budget/approval, nonce-bound approval tokens.
+
+Regression: 320 passed; Ruff/Mypy clean; old 5 High PoCs re-verified.

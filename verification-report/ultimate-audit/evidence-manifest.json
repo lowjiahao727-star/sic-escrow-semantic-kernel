@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "binding": "bundle_tree_sha=SHA256 of sorted (path:sha256) over all evidence files excluding this manifest; stable under amend. External CI attestation binds full commit SHA.",
-  "bundle_tree_sha": "e7ba32f858fb11fa8d3866119934854e3111b9a36276a0ec5d953345e78084ee",
+  "bundle_tree_sha": "1aa34ee86a517b2adfd6e71dc3e47c201671c4d63a287a82df5c89bf70e81b28",
   "ci": {
     "commit_sha": "NOT RUN (no push; local HEAD see git rev-parse HEAD)",
     "workflow_run_id": null,
@@ -21,7 +21,7 @@
   "commands": [
     {
       "cmd": "python3 -m pytest tests/ -q",
-      "result": "303 passed"
+      "result": "320 passed"
     },
     {
       "cmd": "python3 -m ruff check src/ tests/ examples/",
@@ -461,14 +461,14 @@
     },
     {
       "path": "verification-report/ultimate-audit/FINAL-CHAMPIONSHIP-MATRIX.md",
-      "sha256": "9d49ce1650766a4d0a2f87c5b5ab7cd08ffb3944269f883f35f204461a0e4d5b",
-      "bytes": 2961,
+      "sha256": "11ab67153eafa59c49d7a50e59dda6b246216b92306ec740839ec099fa5821bc",
+      "bytes": 4428,
       "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/FINAL-FIRST-PLACE-REPORT.md",
-      "sha256": "d28ec1dd92a4d11907f7f00cf79264e3a1bb4b182d50a176cf5327bdf7663ba9",
-      "bytes": 4323,
+      "sha256": "4457c7ce1979bc659cd4afa3649adc1a9511890069e02d963716e8bdeba5dd2c",
+      "bytes": 5790,
       "category": "immutable_evidence"
     },
     {
@@ -497,8 +497,8 @@
     },
     {
       "path": "verification-report/ultimate-audit/THREE-JUDGE-SIMULATION.md",
-      "sha256": "955ec9a643910a9bc767b7c72056703ed8e9e362078cfe661df9206155987af5",
-      "bytes": 1026,
+      "sha256": "f4728df82a286964c9d41281a422d1e63e7113a570e4096f1f0b582225ef53ff",
+      "bytes": 2493,
       "category": "immutable_evidence"
     },
     {
@@ -532,6 +532,12 @@
       "category": "immutable_evidence"
     },
     {
+      "path": "verification-report/ultimate-audit/f1-f7-poc-before.json",
+      "sha256": "b254d371203921f94b4bd064c7fba7efda2519137d382c85431823b8d5fdeecb",
+      "bytes": 2241,
+      "category": "immutable_evidence"
+    },
+    {
       "path": "verification-report/ultimate-audit/frozen-threat-model.md",
       "sha256": "9b4b7e55134dfaf80ef0833f228e23208f349d215e7dec9dfb623fffe62602b9",
       "bytes": 1496,
@@ -539,8 +545,8 @@
     },
     {
       "path": "verification-report/ultimate-audit/tool-budget-policy.md",
-      "sha256": "5c78933bafb317168b760a3693b0d187b3d0d522c5a709c2c73743378c743144",
-      "bytes": 1331,
+      "sha256": "f08066ef4a54fb827c796ba95a646c34b0e713a391e01c222b3d3ac9764ecd83",
+      "bytes": 1737,
       "category": "immutable_evidence"
     },
     {

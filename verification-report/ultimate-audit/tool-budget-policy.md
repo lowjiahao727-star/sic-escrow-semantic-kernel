@@ -16,8 +16,14 @@ captured at connect; public field mutations never change authorization.
 - `sic_config`, `sic_quote`, `sic_list_tasks`, `sic_read_task`, `sic_preview_resolve`
 
 ## Uncertain transaction handling
-If MCP call raises an exception whose text contains a 32-byte tx hash, the
-reservation is moved to `budget.uncertain` (not released, not spent) and must be
-explicitly resolved after reconciliation via `resolve_uncertain()`.
-Provably pre-broadcast exceptions release the reservation.
-Cross-process persistence of budget/recovery state: NOT IMPLEMENTED (accepted risk).
+Explicit `TxLifecycle` enum (`budget.py`) replaces string/hex inference:
+`NOT_BROADCAST`, `BROADCAST_CONFIRMED`, `BROADCAST_UNKNOWN`,
+`CONFIRMED_SUCCESS`, `CONFIRMED_FAILURE`. Any MCP write exception without a
+positive `error_code=NOT_BROADCAST` proof is classified `BROADCAST_UNKNOWN`
+and kept in `budget.uncertain` (counted against effective risk budget, never
+released). `resolve_uncertain(commit=False)` moves the amount to
+`consumed_uncertain_base` so it is never freed back into the cumulative limit.
+Cross-process persistence of BUDGET and APPROVAL state is IMPLEMENTED
+(`PersistentBudgetLedger` / `FileConsumptionStore`: append-only JSONL + flock +
+fsync + crash recovery). Cross-process persistence of transaction-recovery
+state is NOT IMPLEMENTED (accepted risk).

@@ -16,7 +16,7 @@
     {
       "id": "F2",
       "injection_point": "RPC proxy drops first eth_getTransactionReceipt after real broadcast",
-      "tx_hash": "0x27d674f15445b994bdb376ed2a1d76d2dbd93f4b7f2918bd7e02afc7f3e91b39",
+      "tx_hash": "0x142ab6fa43987f308c68625c21d71aa74b5365d54564aea2abde19bebd1b7dcc",
       "observed_chain_state": "task Accepted on chain",
       "observed_receipt": "NEEDS_RECONCILIATION",
       "recovery_decision": "reconcile",
@@ -28,7 +28,7 @@
     {
       "id": "F3",
       "injection_point": "receipt queried again after injected delay",
-      "tx_hash": "0x27d674f15445b994bdb376ed2a1d76d2dbd93f4b7f2918bd7e02afc7f3e91b39",
+      "tx_hash": "0x142ab6fa43987f308c68625c21d71aa74b5365d54564aea2abde19bebd1b7dcc",
       "observed_chain_state": "task Accepted on chain",
       "observed_receipt": "CONFIRMED",
       "recovery_decision": "done",
@@ -40,7 +40,7 @@
     {
       "id": "F4b",
       "injection_point": "anvil_dumpState -> restart --load-state",
-      "tx_hash": "0x27d674f15445b994bdb376ed2a1d76d2dbd93f4b7f2918bd7e02afc7f3e91b39",
+      "tx_hash": "0x142ab6fa43987f308c68625c21d71aa74b5365d54564aea2abde19bebd1b7dcc",
       "observed_chain_state": "state restored",
       "observed_receipt": "CONFIRMED",
       "recovery_decision": "done",
@@ -64,7 +64,7 @@
     {
       "id": "F5",
       "injection_point": "RPC proxy returns malformed JSON-RPC body",
-      "tx_hash": "0x27d674f15445b994bdb376ed2a1d76d2dbd93f4b7f2918bd7e02afc7f3e91b39",
+      "tx_hash": "0x142ab6fa43987f308c68625c21d71aa74b5365d54564aea2abde19bebd1b7dcc",
       "observed_chain_state": "unavailable",
       "observed_receipt": "NEEDS_RECONCILIATION",
       "recovery_decision": "reconcile",
@@ -74,7 +74,7 @@
       "result": "PASS"
     }
   ],
-  "tx_hash": "0x27d674f15445b994bdb376ed2a1d76d2dbd93f4b7f2918bd7e02afc7f3e91b39",
+  "tx_hash": "0x142ab6fa43987f308c68625c21d71aa74b5365d54564aea2abde19bebd1b7dcc",
   "passed": 6,
   "total": 6,
   "all_passed": true

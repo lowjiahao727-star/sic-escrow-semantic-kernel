@@ -136,7 +136,7 @@ def audit_settlement(facts: SettlementFacts) -> AuditResult:
         "tx_hashes_well_formed": all(_TX_HASH_RE.match(h) for h in facts.tx_hashes),
         "tx_hashes_unique": len({h.lower() for h in facts.tx_hashes}) == len(facts.tx_hashes),
         "receipt_count_exact": len(facts.receipt_statuses) == facts.expected_steps,
-        "all_receipts_success": all(facts.receipt_statuses),
+        "all_receipts_success": bool(facts.receipt_statuses) and all(facts.receipt_statuses),
     }
     failures = [k for k, v in checks.items() if not v]
     return AuditResult(

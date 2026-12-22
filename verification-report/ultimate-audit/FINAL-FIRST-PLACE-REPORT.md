@@ -10,13 +10,13 @@
 3. `resolve_uncertain(commit=False)` double-spend → `consumed_uncertain_base` persisted (`restart consumed_uncertain=1000000`, `double spend denied`).
 4. Settlement tools bypass budget → authoritative `task.amount` via `sic_read_task`, fail closed (`accept spent=2000000`).
 5. Torn journal tail revival → truncate under lock + strict write check (`revive denied`).
-Additional local fix: README/REPRODUCE/SHOWCASE test counts unified to 313.
+Additional local fix: README/REPRODUCE/SHOWCASE test counts unified to 320.
 
 ## 3. Fixes & regression tests
 `COMPETITOR-DEEP-AUDIT.md` §5 + `THREE-JUDGE-SIMULATION.md`; dedicated tests for all 5 fixes.
 
 ## 4. Full test results
-- `pytest tests/ -q` → **313 passed**
+- `pytest tests/ -q` → **320 passed**
 - `ruff check src/ tests/ examples/` → All checks passed
 - `mypy src/sic_semantic_kernel --ignore-missing-imports` → Success (24 modules)
 - `python3 -m build` → wheel (29 files) + sdist (76 members), no secrets
@@ -52,3 +52,26 @@ Pushed CI red (macOS runner cancellation); PR #126 stale; no Release; single-mac
 2. **Where we still lose?** Visible CI status, ElizaOS standard plugin contract/presentation, PydanticAI/LlamaIndex Release wheel.
 3. **Why judge gives first place to someone else?** First: red CI badge on pushed HEAD; second: ElizaOS plugin shape + demo:edge narrative; third: stale PR #126.
 4. **Highest-leverage actions:** (a) authorize push so `concurrency`/`max-parallel: 2` can be verified and CI turns green; (b) update PR #126 from `PR-126-DRAFT.md`; (c) optionally publish v0.1.0 wheel Release. Estimated range: 2nd-4th while CI red; legitimate 1st contender if CI green + PR updated. NOT official ranking.
+
+## F1–F7 hostile-review remediation (post-db4bf225)
+
+Independent hostile review found 6 CONFIRMED PoC issues (F1–F7) on fe3443e1
+(source identical to db4bf225). All fixed with executable regression tests:
+- F1 [HIGH] ApprovalManager immutable __slots__ + read-only store/secret;
+  verification uses authoritative frozen config secret (`test_f1_approval_manager_immutable_and_authoritative_secret`).
+- F2 [MEDIUM] `parse_json_tool` strict single JSON object (no non-dict, no
+  multi-document/trailing prose); all parse failures settle reservation as UNCERTAIN
+  (`tests/test_f2_f7_regressions.py`).
+- F3 [MEDIUM] settlement budget independent of approval branch + strict amount
+  type/range + post-settlement reconciliation (TOCTOU → UNCERTAIN, never commit)
+  (`test_f3_settlement_toctou_marks_uncertain`).
+- F4 [MEDIUM] scorecard exits non-zero on NOT VERIFIED/NOT RUN/integrity failure
+  (`test_f4_scorecard_rejects_not_verified_and_bad_integrity`).
+- F5 [LOW] refusal/injection keyword scan restricted to structured error fields
+  (legal business text no longer rejected) (`test_f5_legal_spec_with_refusal_word_not_rejected`).
+- F6 [LOW] `audit_settlement` empty receipts no longer reports all_receipts_success
+  (`test_f6_empty_receipts_not_all_success`).
+- F7 [INFO] SECURITY.md and tool-budget-policy.md synced to TxLifecycle,
+  durable budget/approval, nonce-bound approval tokens.
+
+Regression: 320 passed; Ruff/Mypy clean; old 5 High PoCs re-verified.
