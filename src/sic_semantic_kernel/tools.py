@@ -75,9 +75,10 @@ class ToolResult:
 # PHASE 4: tool budget classification.
 # A = direct spend (has a real amount parameter), B = non-spend write
 # (no amount param), C = uncertain handled by recovery (not a budget class).
-SPEND_TOOLS = frozenset({"sic_post_task", "sic_assign_worker", "sic_resolve"})
+SPEND_TOOLS = frozenset({"sic_post_task"})  # only tool that LOCKs new funds
 NON_SPEND_WRITE_TOOLS = frozenset({"sic_claim", "sic_submit", "sic_accept", "sic_refund",
-                                   "sic_cancel", "sic_dispute", "sic_finalize"})
+                                   "sic_cancel", "sic_dispute", "sic_finalize",
+                                   "sic_assign_worker", "sic_resolve"})
 
 
 def usdc_to_base(amount: Any) -> int:
@@ -126,49 +127,78 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
     assert_role_key_binding(
         cfg.role, tool, allow_writes=cfg.allow_writes, has_key=cfg.has_key,
     )
+    supplied_token = kwargs.pop("approval_token", None)  # NEVER forwarded to MCP
+    approved = bool(supplied_token and cfg.approval_token and supplied_token == cfg.approval_token)
     if cfg.approval_required:
-        require_approval(
-            tool, approval_token=kwargs.pop("approval_token", None),
-            expected_token=cfg.approval_token,
-        )
-    secrets = (client.private_key,) if client.private_key else ()
+        require_approval(tool, approval_token=supplied_token, expected_token=cfg.approval_token)
+    secrets = cfg.secrets  # frozen key material; public mutation cannot disable redaction
 
-    budget = getattr(client, "budget", None)
+    budget = cfg.budget  # frozen policy reference; public mutation cannot bypass
     reservation = None
     amount_base = None
     if tool in SPEND_TOOLS and budget is not None:
-        raw_amount = kwargs.get("amountUsdc") or kwargs.get("amount")
-        if raw_amount is None:
+        if "amountUsdc" in kwargs and kwargs["amountUsdc"] is not None:
+            amount_base = usdc_to_base(kwargs["amountUsdc"])  # human-readable USDC
+        elif "amount" in kwargs and kwargs["amount"] is not None:
+            raw = kwargs["amount"]
+            if isinstance(raw, bool) or not str(raw).isdigit():
+                raise ValueError("amount must be an integer base-unit string")
+            amount_base = int(raw)  # already base units; do NOT multiply again
+        else:
             raise ValueError("spend tool requires an explicit amount for budget reservation")
-        amount_base = usdc_to_base(raw_amount)
-        reservation = budget.reserve(cfg.role, tool, amount_base,
-                                     approved=bool(kwargs.get("approval_token")))
+        reservation = budget.reserve(cfg.role, tool, amount_base, approved=approved)
     elif tool in NON_SPEND_WRITE_TOOLS and budget is not None:
         # Non-spend writes still get an auditable decision via a zero-amount
         # reservation using the operation-rate limiter, never a spend amount.
         budget.record_operation(cfg.role, tool)
 
     try:
-        raw = to_text(await client._mcp_checked().call_tool(tool, **kwargs), secrets=secrets)
+        mcp_result = await client._raw_mcp_call(tool, **kwargs)
+        raw = to_text(mcp_result, secrets=secrets)
     except Exception as exc:
-        # PHASE 2: an exception alone does NOT prove the tx was not broadcast.
-        # If a tx hash exists in the error text, mark reservation UNCERTAIN;
-        # only a provably pre-broadcast failure releases the reservation.
+        # Explicit lifecycle classification; NEVER infer broadcast from "0x"
+        # or hex length in an error string. Without a positive proof of
+        # NOT_BROADCAST, a write exception is BROADCAST_UNKNOWN (conservative).
+        from .budget import TxLifecycle
         if reservation is not None and budget is not None:
             err_text = redact(str(exc))
-            if "0x" in err_text and len(err_text.split("0x", 1)[1]) >= 64:
-                budget.mark_uncertain(reservation, tool, err_text[:120])
-            else:
+            code = getattr(exc, "error_code", None)
+            if code == "NOT_BROADCAST":
                 budget.release(reservation)
+            else:
+                budget.mark_uncertain(
+                    reservation, tool, err_text[:120],
+                    lifecycle=TxLifecycle.BROADCAST_CONFIRMED if code == "BROADCAST_CONFIRMED"
+                    else TxLifecycle.BROADCAST_UNKNOWN,
+                )
         return ToolResult(tool=tool, raw="", error=f"{type(exc).__name__}: {redact(str(exc))[:200]}")
 
-    if reservation is not None and budget is not None:
-        budget.commit(reservation)
     data: dict = {}
     try:
         data = parse_json_tool(raw)
     except RuntimeError:
         pass
+    # MCP returns isError=true (or structured error/dryRun) WITHOUT raising
+    # a Python exception. Never commit budget on such a result.
+    mcp_is_error = bool(getattr(mcp_result, "isError", False))
+    payload_is_error = isinstance(data, dict) and (
+        data.get("isError") is True or data.get("error") is not None
+    )
+    is_dry_run = isinstance(data, dict) and (
+        data.get("dryRun") is True or data.get("writesAllowed") is False
+    )
+    if mcp_is_error or payload_is_error or is_dry_run:
+        if reservation is not None and budget is not None:
+            from .budget import TxLifecycle
+            if is_dry_run and not mcp_is_error and not payload_is_error:
+                budget.release(reservation)  # no transaction broadcast
+            else:
+                budget.mark_uncertain(reservation, tool, "MCP isError/dryRun result",
+                                      lifecycle=TxLifecycle.BROADCAST_UNKNOWN)
+        err = redact(str(data.get("error") or raw)[:200]) if isinstance(data, dict) else redact(raw[:200])
+        return ToolResult(tool=tool, raw=raw, data=data, error=err)
+    if reservation is not None and budget is not None:
+        budget.commit(reservation)
     return ToolResult(tool=tool, raw=raw, data=data)
 
 # ---- validation helpers (fail before any MCP call) ----

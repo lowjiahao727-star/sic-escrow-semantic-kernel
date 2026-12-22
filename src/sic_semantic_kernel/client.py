@@ -11,7 +11,7 @@ from semantic_kernel import Kernel
 from semantic_kernel.connectors.mcp import MCPStdioPlugin
 
 from .network import NetworkConfig, NetworkInfo, probe_chain_id
-from .security import assert_rpc_allowed, build_env, redact_url, resolve_key
+from .security import assert_rpc_allowed, build_env, redact, redact_url, resolve_key
 from .version import MCP_NPX_ARGS
 
 BASE_ESCROW = "0x6a156bb17046cb941b79ac7691b242163f98a472"
@@ -58,6 +58,9 @@ class FrozenSecurityConfig:
     approval_required: bool = False
     approval_token: str | None = None
     signer: str | None = None
+    budget: Any = None  # frozen reference to BudgetLedger (None = no budget configured)
+    rpc_url: str = ""
+    secrets: tuple[str, ...] = ()
 
     def validate(self) -> None:
         """Fail closed if any required authorization field is missing/invalid."""
@@ -146,6 +149,9 @@ class SicMcpClient:
             approval_required=self.approval_required,
             approval_token=self.approval_token,
             signer=_derive_signer(key) if key else None,
+            budget=self.budget,
+            rpc_url=self.rpc_url,
+            secrets=(key,) if key else (),
         )
         self._frozen.validate()
         self._mcp = MCPStdioPlugin(
@@ -179,21 +185,27 @@ class SicMcpClient:
         """
         if self._mcp is None:
             raise RuntimeError("Not connected; use 'async with' or call connect().")
+        cfg = self.frozen_config()
         client = self
         class _GuardedDispatch:
             async def call_tool(self, tool_name: str, **kwargs):
-                from .roles import WRITE_TOOLS, assert_role_key_binding
-                cfg = client.frozen_config()
-                assert_role_key_binding(
-                    cfg.role, tool_name,
-                    allow_writes=cfg.allow_writes, has_key=cfg.has_key,
-                )
-                # PHASE 2 C4: re-probe chain before every write; a changed chain
-                # invalidates the original authorization.
-                if tool_name in WRITE_TOOLS and client._chain_prober(client.rpc_url) != cfg.chain_id:
+                # SINGLE authoritative gate: role/key/frozen, approval, budget,
+                # audit, secrets, chain re-probe ALL enforced in tools.call_tool.
+                from .roles import WRITE_TOOLS
+                from .tools import call_tool as authorized_call_tool
+                if tool_name in WRITE_TOOLS and client._chain_prober(cfg.rpc_url) != cfg.chain_id:
                     raise RuntimeError("chain changed after connection; refusing write")
-                return await client._mcp.call_tool(tool_name, **kwargs)
+                result = await authorized_call_tool(client, tool_name, **kwargs)
+                if result.error:
+                    raise RuntimeError(redact(result.error))
+                return result.data
         return _GuardedDispatch()
+
+    async def _raw_mcp_call(self, tool_name: str, **kwargs):
+        """Raw MCP call. ONLY tools.call_tool may invoke this (single gate)."""
+        if self._mcp is None:
+            raise RuntimeError("Not connected; use 'async with' or call connect().")
+        return await self._mcp.call_tool(tool_name, **kwargs)
 
     def register_with_kernel(self) -> Kernel:
         """Register ONLY protected SIC wrappers on a Kernel for agents.

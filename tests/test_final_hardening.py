@@ -36,7 +36,7 @@ def make(role="poster", allow=True, key=KEY, budget=None, error=None, result=Non
                      role=role, allow_writes=allow, private_key=key, budget=budget)
     c._mcp = FakeMcp(error=error, result=result)
     c._frozen = FrozenSecurityConfig(role=role, allow_writes=allow, has_key=bool(key),
-                                     chain_id=31337, network="local-anvil")
+                                     chain_id=31337, network="local-anvil", budget=budget)
     c._chain_prober = lambda _u: 31337
     return c
 
@@ -65,12 +65,24 @@ def test_not_connected_fails_closed():
         asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x"))
 
 
-def test_budget_release_on_prebroadcast_failure():
+def test_budget_uncertain_on_unclassified_exception():
+    """Without positive NOT_BROADCAST proof, an exception must be UNCERTAIN."""
     b = BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=100_000_000)
     c = make(budget=b, error=RuntimeError("connection refused"))
     asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x"))
-    assert b.snapshot()["reserved_base"] == 0  # released
-    assert b.snapshot()["spent_base"] == 0
+    s = b.snapshot()
+    assert s["spent_base"] == 0 and len(s["uncertain"]) == 1
+    assert s["uncertain_exposure_base"] == 1_000_000
+
+
+def test_budget_release_on_explicit_not_broadcast():
+    class NotBroadcast(RuntimeError):
+        error_code = "NOT_BROADCAST"
+    b = BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=100_000_000)
+    c = make(budget=b, error=NotBroadcast("validation failed before broadcast"))
+    asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x"))
+    s = b.snapshot()
+    assert s["reserved_base"] == 0 and s["uncertain_exposure_base"] == 0 and s["spent_base"] == 0
 
 
 def test_budget_uncertain_on_broadcast_then_rpc_loss():
@@ -139,3 +151,54 @@ def test_no_secret_leak_in_errors():
     c = make(error=RuntimeError("rpc https://u:SECRET_TOKEN@host/rpc?token=SECRET_TOKEN failed"))
     r = asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x"))
     assert "SECRET_TOKEN" not in (r.error or "")
+
+
+def test_budget_policy_cannot_be_disabled_by_public_field_mutation():
+    b = BudgetLedger(max_per_tx_base=1_000_000, max_cumulative_base=1_000_000)
+    c = make(budget=b)
+    c._frozen = FrozenSecurityConfig(role="poster", allow_writes=True, has_key=True,
+                                     chain_id=31337, network="local-anvil", budget=b)
+    asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x"))
+    c.budget = None  # public mutation must not disable budget
+    with pytest.raises(BudgetError, match="cumulative"):
+        asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x"))
+    assert len(c._mcp.calls) == 1
+
+
+def test_mcp_is_error_does_not_commit_budget():
+    class ErrResult:
+        isError = True
+        def __init__(self):
+            self.content = [type("T", (), {"text": '{"isError":true,"error":"reverted"}'})()]
+    b = BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=100_000_000)
+    c = make(budget=b)
+    c._mcp.call_tool = lambda *a, **k: ErrResult()  # sync isError (no exception)
+    r = asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x"))
+    assert r.error and b.snapshot()["spent_base"] == 0
+    assert b.snapshot()["uncertain_exposure_base"] == 1_000_000
+
+
+def test_amount_base_units_not_multiplied_again():
+    b = BudgetLedger(max_per_tx_base=2_000_000, max_cumulative_base=10_000_000)
+    c = make(budget=b)
+    r = asyncio.run(call_tool(c, "sic_post_task", amount="1000000", inSeconds="60", spec="x"))
+    assert r.error is None and b.snapshot()["spent_base"] == 1_000_000
+
+
+def test_assign_worker_no_amount_required():
+    c = make(role="poster", budget=BudgetLedger(max_per_tx_base=10, max_cumulative_base=10))
+    r = asyncio.run(call_tool(c, "sic_assign_worker", taskId="1", worker="0x"+"3"*40))
+    assert r.error is None and c._mcp.calls[0][0] == "sic_assign_worker"
+
+
+def test_approval_token_not_forwarded_and_budget_approved():
+    b = BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=100_000_000,
+                     approval_threshold_base=500_000)
+    c = make(budget=b)
+    c._frozen = FrozenSecurityConfig(role="poster", allow_writes=True, has_key=True,
+        chain_id=31337, network="local-anvil", budget=b, approval_required=True,
+        approval_token="OUT_OF_BAND")
+    r = asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x",
+                              approval_token="OUT_OF_BAND"))
+    assert r.error is None and b.snapshot()["spent_base"] == 1_000_000
+    assert all("approval_token" not in kw for _n, kw in c._mcp.calls)

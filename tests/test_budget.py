@@ -71,3 +71,33 @@ def test_audit_trail_has_amounts_and_decisions():
     assert s["decisions"] and s["decisions"][0]["allowed"] is True
     assert s["decisions"][0]["amount_base"] == 50
     assert "private" not in str(s).lower()
+
+
+def test_uncertain_exposure_counts_against_budget():
+    """UNCERTAIN must not free spend capacity (confirmed HIGH regression)."""
+    b = BudgetLedger(max_per_tx_base=1_000_000, max_cumulative_base=1_000_000)
+    rid = b.reserve("poster", "sic_post_task", 1_000_000)
+    b.mark_uncertain(rid, "sic_post_task", "broadcast lost")
+    with pytest.raises(BudgetError, match="cumulative"):
+        b.reserve("poster", "sic_post_task", 1_000_000)
+    assert b.snapshot()["uncertain_exposure_base"] == 1_000_000
+
+
+def test_resolve_uncertain_then_budget_available():
+    b = BudgetLedger(max_per_tx_base=1_000_000, max_cumulative_base=2_000_000)
+    rid = b.reserve("poster", "sic_post_task", 1_000_000)
+    b.mark_uncertain(rid, "sic_post_task", "lost")
+    b.resolve_uncertain(rid, commit=False)  # confirmed failure -> release
+    rid2 = b.reserve("poster", "sic_post_task", 1_000_000)
+    assert rid2 and b.snapshot()["uncertain_exposure_base"] == 0
+    with pytest.raises(BudgetError):
+        b.resolve_uncertain(rid, commit=False)  # duplicate rejected
+
+
+def test_operation_rate_limit_is_enforced():
+    b = BudgetLedger(max_per_tx_base=100, max_cumulative_base=1000, max_ops_per_minute=2)
+    b.record_operation("a", "sic_cancel")
+    b.record_operation("a", "sic_cancel")
+    with pytest.raises(BudgetError, match="rate limit"):
+        b.record_operation("a", "sic_cancel")
+    assert b.snapshot()["decisions"][-1]["allowed"] is False

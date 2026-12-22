@@ -51,9 +51,7 @@ class ProtectedKernelTools:
         # Use the SAME frozen config as the dispatch gate (client._mcp_checked).
         # Reading mutable public fields here would let a post-connect mutation
         # produce an authorization decision that dispatch later rejects.
-        cfg = self.client._frozen
-        if cfg is None:
-            raise RuntimeError("not connected; authorization unavailable")
+        cfg = self.client.frozen_config()
         assert_role_key_binding(
             cfg.role, tool,
             allow_writes=cfg.allow_writes,
@@ -74,9 +72,9 @@ class ProtectedKernelTools:
             if name in ALL_TOOLS_MAPPING:
                 try:
                     outer._authorize(name)
-                    outer.events.append(_audit_event(outer.client.role, name, True))
+                    outer.events.append(_audit_event(outer.client.frozen_config().role, name, True))
                 except GuardError as exc:
-                    outer.events.append(_audit_event(outer.client.role, name, False, str(exc)))
+                    outer.events.append(_audit_event(outer.client.frozen_config().role, name, False, str(exc)))
                     raise
             await next_fn(context)
 
@@ -90,7 +88,7 @@ class ProtectedKernelTools:
             # SK does not support **kwargs on kernel functions; arguments are
             # passed as a single dict. Authorize BEFORE any MCP dispatch.
             outer._authorize(tool_name)
-            outer.events.append(_audit_event(outer.client.role, tool_name, True))
+            outer.events.append(_audit_event(outer.client.frozen_config().role, tool_name, True))
             result = await outer.tools.call(tool_name, **(arguments or {}))
             return result.raw
 

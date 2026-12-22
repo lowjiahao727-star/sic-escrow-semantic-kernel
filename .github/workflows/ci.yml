@@ -3,11 +3,18 @@ on:
   push:
   pull_request:
 
+# Cancel superseded runs on the same ref so macOS runners do not queue up
+# behind stale commits (caused cancelled jobs on HEAD runs).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     # Cross-platform install/import/unit coverage (PHASE 5). E2E stays on
     # Ubuntu because Foundry/Anvil support differs per platform (documented).
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:

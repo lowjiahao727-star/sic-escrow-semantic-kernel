@@ -13,8 +13,18 @@ import json
 import threading
 import time
 from dataclasses import asdict, dataclass, field
+from enum import Enum
 from pathlib import Path
 from typing import Any
+
+
+class TxLifecycle(Enum):
+    """Explicit transaction lifecycle; never infer from raw error strings."""
+    NOT_BROADCAST = "NOT_BROADCAST"
+    BROADCAST_CONFIRMED = "BROADCAST_CONFIRMED"
+    BROADCAST_UNKNOWN = "BROADCAST_UNKNOWN"
+    CONFIRMED_SUCCESS = "CONFIRMED_SUCCESS"
+    CONFIRMED_FAILURE = "CONFIRMED_FAILURE"
 
 
 class BudgetError(RuntimeError):
@@ -51,7 +61,8 @@ class BudgetLedger:
 
     def __init__(self, *, max_per_tx_base: int, max_cumulative_base: int,
                  max_daily_base: int | None = None,
-                 approval_threshold_base: int | None = None) -> None:
+                 approval_threshold_base: int | None = None,
+                 max_ops_per_minute: int | None = None) -> None:
         if any(isinstance(v, bool) or not isinstance(v, int) or v < 0
                for v in (max_per_tx_base, max_cumulative_base)):
             raise ValueError("budget limits must be non-negative integers")
@@ -62,6 +73,8 @@ class BudgetLedger:
         self.max_cumulative = max_cumulative_base
         self.max_daily = max_daily_base
         self.approval_threshold = approval_threshold_base
+        self.max_ops_per_minute = max_ops_per_minute
+        self._op_counts: dict[str, list[float]] = {}
         self._state = BudgetState()
         self._lock = threading.Lock()
 
@@ -88,7 +101,10 @@ class BudgetLedger:
             if self._state.day != day:
                 self._state.day = day
                 self._state.spent_today_base = 0
-            reserved = sum(self._state.reservations.values())
+            # UNCERTAIN exposure MUST count against effective risk budget;
+            # moving a reservation to uncertain must never free spend capacity.
+            reserved = (sum(self._state.reservations.values())
+                        + sum(u["amount_base"] for u in self._state.uncertain.values()))
             if amount_base > self.max_per_tx:
                 self._record(agent_id, operation, amount_base, False, "per_tx_exceeded")
                 raise BudgetError("amount exceeds per-transaction limit")
@@ -119,29 +135,45 @@ class BudgetLedger:
             if self._state.reservations.pop(reservation_id, None) is None:
                 raise BudgetError("unknown or already-released reservation")
 
-    def mark_uncertain(self, reservation_id: str, tool: str, reason: str) -> None:
+    def mark_uncertain(self, reservation_id: str, tool: str, reason: str,
+                       lifecycle: TxLifecycle = TxLifecycle.BROADCAST_UNKNOWN) -> None:
         """Broadcast outcome unknown: keep the reservation, never release.
 
         Uncertain reservations remain held and are reported in snapshot() so
         reconciliation can decide; they must NOT be treated as spend or freed.
         """
+        if lifecycle not in (TxLifecycle.BROADCAST_UNKNOWN, TxLifecycle.BROADCAST_CONFIRMED):
+            raise BudgetError(f"invalid uncertain lifecycle: {lifecycle}")
         with self._lock:
             amt = self._state.reservations.pop(reservation_id, None)
             if amt is None:
                 raise BudgetError("unknown or already-resolved reservation")
             self._state.uncertain[reservation_id] = {
                 "tool": tool, "reason": reason[:200], "ts": time.time(),
-                "amount_base": amt,
+                "amount_base": amt, "lifecycle": lifecycle.value,
             }
             self._state.decisions.append(BudgetDecision(
                 time.time(), "system", tool, amt, False, f"UNCERTAIN:{reason[:120]}",
                 reservation_id).to_dict())
 
     def record_operation(self, agent: str, tool: str) -> None:
-        """Auditable decision for a non-spend write (no reservation, no spend)."""
+        """REAL rate-limited audit for non-spend writes.
+
+        When max_ops_per_minute is configured, exceeding the window raises
+        BudgetError (fail closed). Always emits an auditable decision.
+        """
         with self._lock:
+            now = time.time()
+            if self.max_ops_per_minute is not None:
+                window = self._op_counts.setdefault(agent, [])
+                window[:] = [t for t in window if now - t < 60]
+                if len(window) >= self.max_ops_per_minute:
+                    self._state.decisions.append(BudgetDecision(
+                        now, agent, tool, 0, False, "rate_limit_exceeded").to_dict())
+                    raise BudgetError("operation rate limit exceeded")
+                window.append(now)
             self._state.decisions.append(BudgetDecision(
-                time.time(), agent, tool, 0, True, "non_spend_operation").to_dict())
+                now, agent, tool, 0, True, "non_spend_operation").to_dict())
 
     def resolve_uncertain(self, reservation_id: str, *, commit: bool) -> None:
         """Explicitly resolve an uncertain reservation after reconciliation."""
@@ -163,9 +195,11 @@ class BudgetLedger:
                 "spent_today_base": self._state.spent_today_base,
                 "day": self._state.day,
                 "reserved_base": sum(self._state.reservations.values()),
+                "uncertain_exposure_base": sum(u["amount_base"] for u in self._state.uncertain.values()),
                 "uncertain": dict(self._state.uncertain),
                 "limits": {"per_tx": self.max_per_tx, "cumulative": self.max_cumulative,
-                           "daily": self.max_daily, "approval_threshold": self.approval_threshold},
+                           "daily": self.max_daily, "approval_threshold": self.approval_threshold,
+                           "max_ops_per_minute": self.max_ops_per_minute},
                 "decisions": list(self._state.decisions),
             }
 

@@ -83,7 +83,7 @@ examples/
   two_agent_demo.py     # SDK settlement + SK read-only tool demo
   sk_writes_demo.py     # full hire-and-pay driven entirely through SK write tools
 tests/
-  test_safety.py        # 10 safety/structure tests
+  test_safety.py        # 10 safety/structure tests (282 tests total in tests/)
 ```
 
 ## Safety model

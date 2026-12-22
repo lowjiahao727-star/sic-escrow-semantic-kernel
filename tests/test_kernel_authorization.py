@@ -161,6 +161,10 @@ async def test_guarded_dispatch_denies_post_for_observer():
     c = SicMcpClient(rpc_url="http://127.0.0.1:9999", escrow=ADDR, usdc=ADDR,
                      allow_writes=True, private_key=KEY, role="observer")
     c._mcp = FakeMcp()
+    from sic_semantic_kernel.client import FrozenSecurityConfig
+    c._frozen = FrozenSecurityConfig(role="observer", allow_writes=True, has_key=True,
+        chain_id=31337, network="local-anvil", rpc_url=c.rpc_url)
+    c._chain_prober = lambda _u: 31337
     guarded = c._mcp_checked()
     # Fail-closed: either "not connected" or role denial; never dispatch.
     with pytest.raises((RuntimeError, PermissionError)):
@@ -172,6 +176,9 @@ def test_guarded_dispatch_has_no_raw_tool_attributes():
     from sic_semantic_kernel.client import SicMcpClient
     c = SicMcpClient(rpc_url="http://127.0.0.1:9999", escrow=ADDR, usdc=ADDR)
     c._mcp = FakeMcp()
+    from sic_semantic_kernel.client import FrozenSecurityConfig
+    c._frozen = FrozenSecurityConfig(role="observer", allow_writes=False, has_key=False,
+        chain_id=31337, network="local-anvil", rpc_url=c.rpc_url)
     guarded = c._mcp_checked()
     assert not hasattr(guarded, "sic_post_task")
     assert not hasattr(guarded, "sic_accept")

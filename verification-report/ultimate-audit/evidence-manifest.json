@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
-  "commit_sha": "1400a80249a8c0e4c602a37059451348c1d16d38",
+  "commit_sha": "2ce1a0f7d17f5e0c96976c8093f9cae6e301e1c8",
   "generated_at": 1797936623.1397858,
-  "workflow_run_id": 51074049809,
+  "workflow_run_id": 51077541325,
   "job_conclusions": {
     "e2e": "success",
     "ubuntu-3.11": "success",
@@ -13,7 +13,7 @@
     "windows-3.13": "success",
     "macos-3.11": "success",
     "macos-3.12": "success",
-    "macos-3.13": "CANCELLED (NOT PASS; GitHub runner)"
+    "macos-3.13": "CANCELLED (NOT PASS)"
   },
   "commands": [
     "python3 -m pytest tests/ -q",
@@ -69,12 +69,12 @@
     "0xf5c2abf494229095d26c3874e1c350d69cfc2cc2140395fb353125b4c7841a59"
   ],
   "verification_status": {
-    "tests": "PASS (273)",
+    "tests": "PASS (282)",
     "ruff": "PASS",
-    "mypy": "PASS (22 modules)",
+    "mypy": "PASS",
     "build": "PASS",
-    "showcase": "PASS (e2e success)",
-    "ci": "9/10 jobs success + e2e success; macOS 3.13 CANCELLED (NOT PASS)"
+    "showcase": "PASS (e2e)",
+    "ci": "9/10 + e2e success; macOS 3.13 CANCELLED"
   },
   "note": "AI-assisted self-generated evidence; not third-party. No mainnet tx."
 }
