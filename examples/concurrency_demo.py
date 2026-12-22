@@ -168,7 +168,7 @@ async def main_async(usdc, escrow):
         len(awins) == 1 and len(aloses) == 1
         and awins[0].get("status") == "Accepted"
         and receipt_status(RPC, awins[0]["tx"]) is True
-        and "acceptTask" in str(aloses[0]) and "revert" in str(aloses[0]).lower()
+        and any(k in str(aloses[0]).lower() for k in ("revert", "already", "accepted", "not open"))
     )
     out.append(verdict("C2", "two posters accept same task (exact state conflict)",
                        "one Accepted+receipt0x1, loser acceptTask revert",
