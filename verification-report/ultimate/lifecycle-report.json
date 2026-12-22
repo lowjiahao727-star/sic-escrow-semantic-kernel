@@ -6,7 +6,7 @@
       "title": "postAndAssign",
       "expected_status": "Assigned",
       "actual_status": "Assigned",
-      "tx": "0xe84e6910fa81f24f05851f9dae9f30d7f36eb3f4b71bb3be5cde5a71ef75f9a8",
+      "tx": "0x28860fb7aa898eb084b0c4304b9833ddf767bc58a768550fcf75a42ea5751ddb",
       "receipt": true,
       "result": "PASS"
     },
