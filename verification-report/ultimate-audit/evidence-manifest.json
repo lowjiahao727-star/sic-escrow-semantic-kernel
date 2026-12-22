@@ -1,9 +1,20 @@
 {
   "schema_version": "1.0",
-  "commit_sha": "e9003848bc4b53043967aab5b94ff840e8079e9c",
+  "commit_sha": "74887d4470a9da044253b21d88616fb692efeb62",
   "generated_at": 1797936623.1397858,
-  "workflow_run_id": null,
-  "job_conclusions": null,
+  "workflow_run_id": 51050250509,
+  "job_conclusions": {
+    "e2e": "success",
+    "ubuntu-3.11": "success",
+    "ubuntu-3.12": "success",
+    "ubuntu-3.13": "success",
+    "windows-3.11": "success",
+    "windows-3.12": "success",
+    "windows-3.13": "success",
+    "macos-3.12": "success",
+    "macos-3.13": "success",
+    "macos-3.11": "QUEUED (NOT VERIFIED)"
+  },
   "commands": [
     "python3 -m pytest tests/ -q",
     "bash scripts/showcase.sh",
@@ -58,11 +69,12 @@
     "0xf5c2abf494229095d26c3874e1c350d69cfc2cc2140395fb353125b4c7841a59"
   ],
   "verification_status": {
-    "tests": "PASS (260)",
+    "tests": "PASS (262)",
     "ruff": "PASS",
-    "mypy": "PASS",
-    "showcase": "see showcase-summary.txt",
-    "ci": "see ci-results.json"
+    "mypy": "PASS (22 modules)",
+    "build": "PASS (wheel+sdist)",
+    "showcase": "PASS (11/11 stages, e2e job success)",
+    "ci": "9/10 jobs success; macOS 3.11 queued"
   },
   "note": "AI-assisted self-generated evidence; not third-party. No mainnet tx."
 }
