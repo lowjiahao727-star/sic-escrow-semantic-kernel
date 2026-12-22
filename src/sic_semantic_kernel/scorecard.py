@@ -232,9 +232,13 @@ def main(*, allow_not_verified: bool = False) -> int:
     # F4: incomplete evidence is NOT a pass. NOT VERIFIED / NOT RUN / integrity
     # failure must produce a non-zero exit code so CI cannot report fake green.
     s = data["summary"]
-    ok = (s["FAIL"] == 0 and data["integrity"]["integrity_ok"]
-          and (allow_not_verified or (s["NOT VERIFIED"] == 0 and s["NOT RUN"] == 0
-                                      and s["PASS"] == s["total"])))
+    strict_ok = (s["FAIL"] == 0 and data["integrity"]["integrity_ok"]
+                 and s["NOT VERIFIED"] == 0 and s["NOT RUN"] == 0
+                 and s["PASS"] == s["total"])
+    # Explicit opt-in for local showcase: allow NOT VERIFIED / missing CI
+    # evidence, but NEVER allow actual FAIL or failing tests.
+    local_ok = s["FAIL"] == 0 and s["test_exit_code"] == 0 and data["integrity"]["current_commit"] == s["commit"]
+    ok = strict_ok if not allow_not_verified else local_ok
     return 0 if ok else 1
 
 

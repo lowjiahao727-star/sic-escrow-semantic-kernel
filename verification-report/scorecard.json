@@ -7,9 +7,9 @@
     "NOT RUN": 0,
     "test_exit_code": 0,
     "test_count": 320,
-    "test_tail": "320 passed in 26.66s",
+    "test_tail": "320 passed in 28.99s",
     "integrity_ok": false,
-    "commit": "db4bf225c34d278f31182a50b70c85bfca9b15f8",
+    "commit": "2addbb148395660e22f6ac464594bf29d4110c26",
     "branch": ""
   },
   "criteria": [
@@ -143,7 +143,7 @@
       "evidence": [
         {
           "path": "verification-report/balance-reconciliation.json",
-          "sha256": "eab35179fd057cc157506a42ecd2f9fdf878f7634a832ad6436536a4b0f36919",
+          "sha256": "6464c4e77b4451ffd132c181236c4418802151b573b7b149b36b097bfc75cef8",
           "commit": ""
         }
       ]
@@ -165,29 +165,29 @@
     }
   ],
   "execution": {
-    "commit": "db4bf225c34d278f31182a50b70c85bfca9b15f8",
+    "commit": "2addbb148395660e22f6ac464594bf29d4110c26",
     "branch": "",
     "ci_run_id": "",
     "ci_url": "",
     "test_command": "python3 -m pytest tests/ -q",
     "test_exit_code": 0,
     "test_count": 320,
-    "started_at": 1797964513.394204,
-    "finished_at": 1797964513.3942099
+    "started_at": 1797965682.331099,
+    "finished_at": 1797965682.3311033
   },
   "integrity": {
     "execution": {
-      "commit": "db4bf225c34d278f31182a50b70c85bfca9b15f8",
+      "commit": "2addbb148395660e22f6ac464594bf29d4110c26",
       "branch": "",
       "ci_run_id": "",
       "ci_url": "",
       "test_command": "python3 -m pytest tests/ -q",
       "test_exit_code": 0,
       "test_count": 320,
-      "started_at": 1797964513.394204,
-      "finished_at": 1797964513.3942099
+      "started_at": 1797965682.331099,
+      "finished_at": 1797965682.3311033
     },
-    "current_commit": "db4bf225c34d278f31182a50b70c85bfca9b15f8",
+    "current_commit": "2addbb148395660e22f6ac464594bf29d4110c26",
     "current_branch": "",
     "evidence": [
       {
@@ -206,7 +206,7 @@
       },
       {
         "path": "verification-report/balance-reconciliation.json",
-        "sha256": "eab35179fd057cc157506a42ecd2f9fdf878f7634a832ad6436536a4b0f36919",
+        "sha256": "6464c4e77b4451ffd132c181236c4418802151b573b7b149b36b097bfc75cef8",
         "size": 1642,
         "commit": "",
         "nonempty": true

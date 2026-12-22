@@ -6,7 +6,7 @@
       "title": "postAndAssign",
       "expected_status": "Assigned",
       "actual_status": "Assigned",
-      "tx": "0x72c5985f2bb2fa1844103be2f92674fccf9354605738a581134506c04ed83066",
+      "tx": "0xe84e6910fa81f24f05851f9dae9f30d7f36eb3f4b71bb3be5cde5a71ef75f9a8",
       "receipt": true,
       "result": "PASS"
     },
@@ -15,7 +15,7 @@
       "title": "submit",
       "expected_status": "Submitted",
       "actual_status": "Submitted",
-      "tx": "0x3aa9e37b354b22f3403d633d418ff9e4269c08fbb66c064ed7d3fc34e3f96c4a",
+      "tx": "0xcd7038992dc4230a015b28728c39c8b57073bc390446745f5566894a36ea61f7",
       "receipt": true,
       "result": "PASS"
     },
@@ -24,7 +24,7 @@
       "title": "accept",
       "expected_status": "Accepted",
       "actual_status": "Accepted",
-      "tx": "0x28fbf865f8cda572f81838ca8eb37c4a30a7b085757495e5c7f6cea7cf8a3c0f",
+      "tx": "0xf0502ecfea4d9a41a9d0392fa357a906cf638b710decf8d4860f78eb6c04c543",
       "receipt": true,
       "result": "PASS"
     },
@@ -33,7 +33,7 @@
       "title": "cancel open task",
       "expected_status": "Cancelled",
       "actual_status": "Cancelled",
-      "tx": "0x0494a7d56fa03c4bac656db01703c67d64db1dbad22fe180d5116e0aa81cbb12",
+      "tx": "0x434ef90f2a7a435cb9b3a824be1460f9555539cea9a3103f6ee653452235938e",
       "receipt": true,
       "result": "PASS"
     },
@@ -42,7 +42,7 @@
       "title": "dispute",
       "expected_status": "Disputed",
       "actual_status": "Disputed",
-      "tx": "0x496dc80e6af987ad2eb42d818fe006d6d4810ed041236dd97a51dd58528fc945",
+      "tx": "0x9790ce68a55cd6cfb00aa8922e18e18e1114906e78a1db9db8c2e3ef7a8f3b6f",
       "receipt": true,
       "result": "PASS"
     },
@@ -51,7 +51,7 @@
       "title": "resolve 60/40",
       "expected_status": "Resolved",
       "actual_status": "Resolved",
-      "tx": "0x9809672be47cc9575c7d2fcea3e7505629ad5b511a907147532404651cafb759",
+      "tx": "0x1a4fba8928b567a2b47bcc0e5383857630a1048ea6aea12de2398cea85213dc6",
       "receipt": true,
       "result": "PASS"
     },

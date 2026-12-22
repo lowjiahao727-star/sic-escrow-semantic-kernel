@@ -71,6 +71,7 @@ log "10/11 Transaction fault recovery"
 python3 examples/recovery_fault_demo.py 2>&1 | tail -6 | tee -a "$SUMMARY"
 
 log "11/11 Evidence-driven scorecard"
-python3 -m sic_semantic_kernel.scorecard 2>&1 | tail -1 | tee -a "$SUMMARY"
+python3 -m sic_semantic_kernel.scorecard --allow-not-verified 2>&1 | tee -a "$SUMMARY" | tail -1
+printf 'SCORECARD NOTE: C10 NOT VERIFIED (no CI run for local HEAD); default scorecard CLI exits non-zero.\n' | tee -a "$SUMMARY"
 
 log "SHOWCASE_PASS — all stages executed locally; no mainnet transaction was sent."

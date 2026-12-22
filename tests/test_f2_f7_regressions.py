@@ -68,8 +68,8 @@ def test_f4_scorecard_rejects_not_verified_and_bad_integrity(monkeypatch):
     from sic_semantic_kernel import scorecard as sc
     monkeypatch.setattr(sc, "integrated_evaluate", lambda: {
         "summary": {"total": 10, "PASS": 9, "FAIL": 0,
-                    "NOT VERIFIED": 1, "NOT RUN": 0, "test_exit_code": 0},
-        "criteria": [], "integrity": {"integrity_ok": False},
+                    "NOT VERIFIED": 1, "NOT RUN": 0, "test_exit_code": 0, "commit": "x"},
+        "criteria": [], "integrity": {"integrity_ok": False, "current_commit": "x"},
     })
     assert sc.main() == 1
 
