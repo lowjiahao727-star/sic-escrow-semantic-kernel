@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "binding": "bundle_tree_sha=SHA256 of sorted (path:sha256) over all evidence files excluding this manifest; stable under amend. External CI attestation binds full commit SHA.",
-  "bundle_tree_sha": "1aa34ee86a517b2adfd6e71dc3e47c201671c4d63a287a82df5c89bf70e81b28",
+  "bundle_tree_sha": "5c9383c7570ee9f1477d1874cee8d4677d5a54e465e0936480b33b8b6dfb1edc",
   "ci": {
     "commit_sha": "NOT RUN (no push; local HEAD see git rev-parse HEAD)",
     "workflow_run_id": null,
@@ -21,7 +21,7 @@
   "commands": [
     {
       "cmd": "python3 -m pytest tests/ -q",
-      "result": "320 passed"
+      "result": "322 passed"
     },
     {
       "cmd": "python3 -m ruff check src/ tests/ examples/",
@@ -461,13 +461,13 @@
     },
     {
       "path": "verification-report/ultimate-audit/FINAL-CHAMPIONSHIP-MATRIX.md",
-      "sha256": "11ab67153eafa59c49d7a50e59dda6b246216b92306ec740839ec099fa5821bc",
+      "sha256": "2b49c1e729faee51bf7f331909413b97bed30abc3b7cf6bcd9e878ed10035943",
       "bytes": 4428,
       "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/FINAL-FIRST-PLACE-REPORT.md",
-      "sha256": "4457c7ce1979bc659cd4afa3649adc1a9511890069e02d963716e8bdeba5dd2c",
+      "sha256": "f04d3b9b7082cf60f3be011e188f65ac571af91297211c6323d073bc82b13852",
       "bytes": 5790,
       "category": "immutable_evidence"
     },
@@ -497,7 +497,7 @@
     },
     {
       "path": "verification-report/ultimate-audit/THREE-JUDGE-SIMULATION.md",
-      "sha256": "f4728df82a286964c9d41281a422d1e63e7113a570e4096f1f0b582225ef53ff",
+      "sha256": "460c2ab804b65121cb8998b8ef7d4b13939e280fb933ed37cd016c5cf61d0ab1",
       "bytes": 2493,
       "category": "immutable_evidence"
     },
@@ -576,6 +576,7 @@
     "verification-report/ultimate/recovery-report.json",
     "verification-report/ultimate/lifecycle-report.json",
     "verification-report/ultimate/sk-agent-execution.json",
-    "verification-report/ultimate/sk-edge-execution.json"
+    "verification-report/ultimate/sk-edge-execution.json",
+    "verification-report/ci-results.json"
   ]
 }

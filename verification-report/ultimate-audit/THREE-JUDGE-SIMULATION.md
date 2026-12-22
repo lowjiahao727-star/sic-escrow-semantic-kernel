@@ -38,4 +38,4 @@ Independent hostile review found 6 CONFIRMED PoC issues (F1–F7) on fe3443e1
 - F7 [INFO] SECURITY.md and tool-budget-policy.md synced to TxLifecycle,
   durable budget/approval, nonce-bound approval tokens.
 
-Regression: 320 passed; Ruff/Mypy clean; old 5 High PoCs re-verified.
+Regression: 322 passed; Ruff/Mypy clean; old 5 High PoCs re-verified.

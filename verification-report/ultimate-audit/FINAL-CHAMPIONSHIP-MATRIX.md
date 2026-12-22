@@ -11,7 +11,7 @@
 | Agent integration | SK protected kernel functions, two independent Agents + arbiter, deterministic mode | ElizaOS Plugin/Service/Action; PydanticAI two Agent+MCPToolset | ours `kernel_guard.py`, `sk_agent_demo.py` | real-model mode NOT RUN |
 | Install experience | pip install -e ".[dev]" + showcase.sh auto-clone/pin + wheel/sdist clean install | PydanticAI run_demo.sh; LlamaIndex Release wheel | ours `REPRODUCE.md`, `CHAMPIONSHIP-SHOWCASE.md` | PydanticAI/LlamaIndex downloadable wheel (owner-gated) |
 | CI reliability | 3OS×3Python + lint/mypy/tests/schema/scorecard + real Anvil e2e job | 5 competitors latest CI all success | ours `.github/workflows/ci.yml`; run 51077541325 overall failure | **biggest gap**: visible red CI (macOS 3.13 CANCELLED steps=0); fix NOT VERIFIED without push |
-| Documentation | README quick-start + CHAMPIONSHIP-SHOWCASE + SECURITY + REPRODUCE, synced to 320 tests | ElizaOS docs+SVG; LlamaIndex API docs | ours `README.md:1-40` | ElizaOS demo narrative more productized; PR #126 stale (owner-gated) |
+| Documentation | README quick-start + CHAMPIONSHIP-SHOWCASE + SECURITY + REPRODUCE, synced to 322 tests | ElizaOS docs+SVG; LlamaIndex API docs | ours `README.md:1-40` | ElizaOS demo narrative more productized; PR #126 stale (owner-gated) |
 | Maintainability | 24 modules, ruff/mypy clean, single dispatch gate, evidence verifier, baseline tag | ElizaOS modular guards/actions | ours `src/sic_semantic_kernel/` | no published Release |
 
 ## F1–F7 hostile-review remediation (post-db4bf225)
@@ -35,4 +35,4 @@ Independent hostile review found 6 CONFIRMED PoC issues (F1–F7) on fe3443e1
 - F7 [INFO] SECURITY.md and tool-budget-policy.md synced to TxLifecycle,
   durable budget/approval, nonce-bound approval tokens.
 
-Regression: 320 passed; Ruff/Mypy clean; old 5 High PoCs re-verified.
+Regression: 322 passed; Ruff/Mypy clean; old 5 High PoCs re-verified.

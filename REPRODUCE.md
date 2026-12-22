@@ -37,7 +37,7 @@ ever sent, and only public Anvil dev keys are used.
 
 | Command | Real output | Exit code |
 | --- | --- | --- |
-| `python3 -m pytest tests/ -q --tb=no` | `320 passed` | 0 |
+| `python3 -m pytest tests/ -q --tb=no` | `322 passed` | 0 |
 | `python3 -m ruff check src/ tests/ examples/` | `All checks passed!` | 0 |
 | `python3 -m mypy src/sic_semantic_kernel --ignore-missing-imports` | `Success: no issues found in 24 source files` | 0 |
 | `python3 -m build` | `Successfully built ...whl and ...tar.gz` | 0 |
@@ -51,9 +51,13 @@ ever sent, and only public Anvil dev keys are used.
 
 ## CI status (honest)
 
-- Last pushed HEAD `2ce1a0f7`, run `51077541325`: e2e SUCCESS, Ubuntu/Windows
-  ×3.11-3.13 SUCCESS, macOS 3.11/3.12 SUCCESS, **macOS 3.13 CANCELLED**
-  (GitHub runner queue timeout, steps=0) → overall failure.
-- Local commits after `2ce1a0f7` are NOT pushed; CI for them is **NOT RUN**.
+- Run `51145471054` (HEAD `7ff629b4`): the test matrix and e2e job passed
+  their unit/lint/mypy/schema steps, but the run failed at the strict
+  `scorecard` step because C10 (commit-bound CI evidence) is NOT VERIFIED
+  until the run completes.
+- The workflow now has a dedicated `scorecard` job (`needs: [test, e2e]`)
+  that reads the live GitHub Actions API (`scripts/bind_ci_evidence.py`),
+  writes `verification-report/ci-results.json`, and runs the strict scorecard.
+  Its result is the C10 gate; check the latest Actions run on `master`.
 - Cancelled / queued / skipped jobs are never counted as PASS (see
   `scripts/verify_evidence_manifest.py` and `scorecard.py` C10).

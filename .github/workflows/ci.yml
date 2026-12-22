@@ -40,8 +40,12 @@ jobs:
         run: python -m pytest tests/ -q
       - name: Real MCP schema parity (live tools/list, pinned package 0.1.0)
         run: python -m pytest tests/test_mcp_schema.py -q
-      - name: Scorecard (code + test + evidence)
-        run: python -m sic_semantic_kernel.scorecard
+      - name: Scorecard (code + test + evidence; strict C10 gate is the `scorecard` job)
+        # C10 needs a commit-bound COMPLETED CI run. A test job cannot certify
+        # its own run (conclusion does not exist yet), so it runs the local
+        # mode (still fails on FAIL / failing tests). The dedicated `scorecard`
+        # job binds live CI evidence and runs the strict gate.
+        run: python -m sic_semantic_kernel.scorecard --allow-not-verified
       - name: Upload verification artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -82,3 +86,29 @@ jobs:
             verification-report/
             verification-report/ultimate/
           if-no-files-found: warn
+
+  scorecard:
+    # C10 requires a REAL CI run bound to this commit. This job runs after the
+    # whole matrix + e2e, reads the live Actions API, writes
+    # verification-report/ci-results.json, and runs the STRICT scorecard
+    # (NOT VERIFIED / NOT RUN / FAIL / integrity failure => non-zero exit).
+    needs: [test, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package + dev deps
+        run: python -m pip install -e ".[dev]"
+      - name: Bind live CI evidence for this commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/bind_ci_evidence.py
+      - name: Strict scorecard (C10 must PASS with live CI evidence)
+        run: python -m sic_semantic_kernel.scorecard

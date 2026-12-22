@@ -108,7 +108,7 @@ examples/
   two_agent_demo.py     # SDK settlement + SK read-only tool demo
   sk_writes_demo.py     # full hire-and-pay driven entirely through SK write tools
 tests/
-  test_safety.py        # 10 safety/structure tests (320 tests total in tests/)
+  test_safety.py        # 10 safety/structure tests (322 tests total in tests/)
 ```
 
 ## Safety model
@@ -257,7 +257,7 @@ git clone https://github.com/siccfo/sic-escrow.git ../sic-escrow
 ## Quick Start (30 seconds)
 
 ```bash
-./scripts/showcase.sh     # 320 tests + 15 security checks + two-agent + lifecycle + edge + scorecard
+./scripts/showcase.sh     # 322 tests + 15 security checks + two-agent + lifecycle + edge + scorecard
 python3 examples/security_showcase.py   # 5 attack scenarios only (5/5 PASS)
 ```
 
@@ -341,16 +341,21 @@ cancel, refund after deadline), real MCP stdio wire capture, concurrency 5/5,
 fault recovery 6/6, 15 security checks and evidence-driven scorecard.
 All state is local Anvil + mock USDC + public dev keys.
 
-**CI status (honest):** latest pushed HEAD `2ce1a0f7` run `51077541325` had
-e2e + 9 test jobs success, `test (macos-latest, 3.13)` CANCELLED (GitHub
-runner queue timeout, steps=0) → overall failure. Post-`2ce1a0f7` local
-commits are NOT YET PUSHED, so CI for the local HEAD is **NOT RUN**. See
-`verification-report/ultimate-audit/evidence-manifest.json` and
+**CI status (honest):** run `51145471054` (HEAD `7ff629b4`) failed: every
+completed test job passed 322 unit tests, ruff, mypy and live MCP schema
+parity, but the in-job `scorecard` step correctly exits non-zero because C10
+(commit-bound CI evidence) is NOT VERIFIED before the run finishes. The
+workflow now has a dedicated `scorecard` job that runs after the matrix and
+e2e, reads the live GitHub Actions API (`scripts/bind_ci_evidence.py`), writes
+`verification-report/ci-results.json`, and runs the STRICT scorecard (C10 must
+PASS; NOT VERIFIED / FAIL / integrity failure exit non-zero). Check the latest
+Actions run on `master` for its real result — a local run is never CI
+evidence. See `verification-report/ultimate-audit/evidence-manifest.json` and
 `scripts/verify_evidence_manifest.py`.
 
 ## Test status (Round 2)
 
-**320 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
+**322 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
 authorization (10), real live MCP schema (9), version pinning (6), role isolation,
 audit malicious-data cases, secret redaction, network matrix, recovery/idempotency,
 and scorecard evidence integrity. Ruff and Mypy are clean. CI runs Python 3.11,
