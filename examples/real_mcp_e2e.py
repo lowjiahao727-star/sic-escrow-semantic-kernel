@@ -29,11 +29,15 @@ from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from mcp import ClientSession, StdioServerParameters  # noqa: E402
-from sic_semantic_kernel.wire_capture import WireCapture, capturing_stdio_client, validate_wire_capture  # noqa: E402
+from mcp import ClientSession, StdioServerParameters
 
-from sic_semantic_kernel.onchain import chain_id, usdc_balance, receipt_status  # noqa: E402
-from sic_semantic_kernel.version import PINNED_MCP_VERSION, MCP_NPX_ARGS  # noqa: E402
+from sic_semantic_kernel.onchain import chain_id, receipt_status, usdc_balance
+from sic_semantic_kernel.version import MCP_NPX_ARGS, PINNED_MCP_VERSION
+from sic_semantic_kernel.wire_capture import (
+    WireCapture,
+    capturing_stdio_client,
+    validate_wire_capture,
+)
 
 SIC_ROOT = pathlib.Path(os.getenv("SIC_REPO", str(ROOT.parent / "sic-escrow")))
 PORT = int(os.getenv("E2E_PORT", "18551"))
@@ -206,7 +210,7 @@ def main() -> int:
             "wire_frames": "TRUE stdio wire bytes (pre-parse / pre-send), with jsonrpc id/method",
             "decoded_objects": "SDK-level decoded objects (not wire evidence)",
         }
-        data["mode"] = "LOCAL REAL MCP (npx sic-escrow-mcp@%s over stdio)" % PINNED_MCP_VERSION
+        data["mode"] = f"LOCAL REAL MCP (npx sic-escrow-mcp@{PINNED_MCP_VERSION} over stdio)"
         data["mcp_args"] = MCP_NPX_ARGS
         data["network"] = "local-anvil-31337 (no mainnet)"
         (out_dir / "real-mcp-e2e.json").write_text(json.dumps(data, indent=2, default=str), encoding="utf-8")

@@ -10,7 +10,7 @@
         "loser": "{'raw': 'The contract function \"claimTask\" reverted.'}"
       },
       "evidence": {
-        "tx": "0xf17b1d15ffedc8ffd0414a5ae0215555129f5d6854159dc2236f76b29d4dc8d1"
+        "tx": "0x809db063bee13be5da9560648c94c3a8c2622565cf6490a8e075268e68c23b5f"
       },
       "result": "PASS"
     },
@@ -23,7 +23,7 @@
         "loser": "{'raw': 'The contract function \"acceptTask\" reverted.'}"
       },
       "evidence": {
-        "tx": "0x1990615bc9f3bfdf2b7c3f6a54d37a6c957f66469bca4a87e40cd404524f2737"
+        "tx": "0x991684d7b2c4cceaf3063854d30e412851f6aa46014acedf21cf75829f96fcfb"
       },
       "result": "PASS"
     },
@@ -33,15 +33,15 @@
       "expected": "submitResult revert + task still Accepted",
       "actual": {
         "dup": "{'raw': 'The contract function \"submitResult\" reverted.'}",
-        "state": "{'id': '1', 'poster': '0x90F79bf6EB2c4f870365E785982E1f101E93b906', 'worker': '0xb71A3E81380070E861556b439b0953E2c705EEf9', 'amount': '0', 'deadline': '1797881354', 'postedAt': '1797877755', 'submitte"
+        "state": "{'id': '1', 'poster': '0x90F79bf6EB2c4f870365E785982E1f101E93b906', 'worker': '0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65', 'amount': '0', 'deadline': '1797923611', 'postedAt': '1797920012', 'submitte"
       },
       "evidence": {},
       "result": "PASS"
     },
     {
       "id": "C4",
-      "title": "shared ClientSession concurrent read+write",
-      "expected": "4 results from one session, consistent Accepted state",
+      "title": "shared ClientSession concurrent reads",
+      "expected": "4 read results from one session, consistent Accepted state",
       "actual": {
         "count": 4,
         "states": [
@@ -68,18 +68,18 @@
         },
         "after": {
           "poster": 9998000000,
-          "worker1": 0,
-          "worker2": 1990000,
+          "worker1": 1990000,
+          "worker2": 0,
           "treasury": 10000,
           "escrow": 0
         }
       },
       "evidence": {
         "receipts": {
-          "0xb1053ef598724cb28b13d6df5bacbc3c389058435b7e9266ebf528c1e4ba70d2": true,
-          "0xf17b1d15ffedc8ffd0414a5ae0215555129f5d6854159dc2236f76b29d4dc8d1": true,
-          "0x837ee94f19fe9d80abcd91772c40d205abee1143ae206346bf6135a74da849d7": true,
-          "0x1990615bc9f3bfdf2b7c3f6a54d37a6c957f66469bca4a87e40cd404524f2737": true
+          "0x391395bb8fb5684fd77c2b1c4e37a56e0c9fb8a3a3b3297513eeec9d6163e989": true,
+          "0x809db063bee13be5da9560648c94c3a8c2622565cf6490a8e075268e68c23b5f": true,
+          "0x85d09a1e629c7f611aa2ae757b61e6bf7c3e98287e5946a69e03d250dbee215b": true,
+          "0x991684d7b2c4cceaf3063854d30e412851f6aa46014acedf21cf75829f96fcfb": true
         }
       },
       "result": "PASS"

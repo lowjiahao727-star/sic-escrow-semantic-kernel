@@ -23,6 +23,7 @@ import sys
 import time
 import urllib.request
 
+
 def _anvil_bin() -> str:
     import shutil
     found = shutil.which("anvil")
@@ -37,7 +38,7 @@ SIC_ROOT = pathlib.Path(os.getenv("SIC_REPO", str(ROOT.parent / "sic-escrow")))
 PORT = int(os.getenv("SIC_DEMO_PORT", "18546"))
 RPC = f"http://127.0.0.1:{PORT}"
 sys.path.insert(0, str(ROOT))
-from sic_semantic_kernel import SicSemanticKernelPlugin  # noqa: E402
+from sic_semantic_kernel import SicSemanticKernelPlugin
 
 # Public Anvil development keys from the Foundry book (no value).
 DEPLOYER = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
@@ -98,7 +99,7 @@ def parse_json_tool(text) -> dict:
     try:
         return json.loads(text)
     except Exception:
-        m = re.search(r"\{.*\}", text, re.S)
+        m = re.search(r"\{.*\}", text, re.DOTALL)
         if m:
             return json.loads(m.group(0))
         raise RuntimeError(f"tool did not return JSON (empty={not text}, len={len(text)}): {text[:300]!r}")

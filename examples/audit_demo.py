@@ -20,6 +20,7 @@ import sys
 import time
 import urllib.request
 
+
 def _anvil_bin() -> str:
     import shutil
     found = shutil.which("anvil")
@@ -31,13 +32,15 @@ def _anvil_bin() -> str:
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from sic_semantic_kernel import SicSemanticKernelPlugin  # noqa: E402
-from sic_semantic_kernel.audit import (  # noqa: E402
-    SettlementFacts, audit_settlement, write_evidence, audit_to_markdown,
+from sic_semantic_kernel import SicSemanticKernelPlugin
+from sic_semantic_kernel.audit import (
+    SettlementFacts,
+    audit_settlement,
+    audit_to_markdown,
+    write_evidence,
 )
-from sic_semantic_kernel.onchain import chain_id, usdc_balance, receipt_status  # noqa: E402
-from sic_semantic_kernel.security import redact  # noqa: E402
-from sic_semantic_kernel.roles import role_matrix  # noqa: E402
+from sic_semantic_kernel.onchain import chain_id, receipt_status, usdc_balance
+from sic_semantic_kernel.roles import role_matrix
 
 SIC_ROOT = pathlib.Path(os.getenv("SIC_REPO", str(ROOT.parent / "sic-escrow")))
 PORT = int(os.getenv("SIC_DEMO_PORT", "18547"))
@@ -101,7 +104,7 @@ def parse(text) -> dict:
         return json.loads(text)
     except Exception:
         import re
-        m = re.search(r"\{.*\}", text, re.S)
+        m = re.search(r"\{.*\}", text, re.DOTALL)
         return json.loads(m.group(0)) if m else {}
 
 

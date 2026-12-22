@@ -56,8 +56,17 @@ def is_local_rpc(rpc_url: str) -> bool:
     treated as local. This closes the mainnet-gate bypass.
     """
     host = rpc_host(rpc_url)
-    if host in {"127.0.0.1", "localhost", "::1", "0.0.0.0"}:
+    if host in {"127.0.0.1", "localhost"}:
         return True
+    # Numeric loopback detection (IPv4/IPv6/IPv4-mapped IPv6), but NOT the
+    # unspecified wildcard 0.0.0.0 (INADDR_ANY is not a loopback peer).
+    import ipaddress
+    try:
+        ip = ipaddress.ip_address(host)
+        if ip.is_loopback:
+            return True
+    except ValueError:
+        pass
     # Known testnet hosts (exact host or exact subdomain suffix).
     return host == "sepolia.base.org" or host.endswith(".sepolia.base.org")
 
@@ -112,12 +121,13 @@ def build_env(
 
 
 def redact(text: str, secrets: tuple[str, ...] = ()) -> str:
-    """Mask only *known* secret keys, never public tx/spec hashes.
+    """Mask secrets while preserving public tx/payload hashes.
 
-    Transaction hashes and payload hashes are 0x + 32 bytes too, but they are
-    public and must stay readable. We therefore do NOT blanket-match 64 hex
-    chars; we redact only keys we actually hold (explicit args or env).
+    Masks: explicitly known secrets, env keys, and key/token/secret values
+    appearing with a keyword context (e.g. token=SECRET, api_key: SECRET).
+    Public 0x + 32-byte hashes are NOT masked unless explicitly listed.
     """
+    import re as _re
     result = text
     candidates = list(secrets)
     for name in ("SIC_PRIVATE_KEY", "PRIVATE_KEY"):
@@ -131,38 +141,64 @@ def redact(text: str, secrets: tuple[str, ...] = ()) -> str:
                 result = result.replace(secret[2:], "[REDACTED]")
             else:
                 result = result.replace("0x" + secret, "[REDACTED]")
+    # Keyword-context values (unknown keys) — but never 0x+64 hex (public hash).
+    kw = r"(?i)(api[_-]?key|access[_-]?token|auth[_-]?token|project[_-]?id|token|secret|password|passwd|authorization)([=:\s]+)([A-Za-z0-9_\-]{8,})"
+    def _sub(m):
+        val = m.group(3)
+        if _re.fullmatch(r"0x[0-9a-fA-F]{64}", val):
+            return m.group(0)  # public hash, keep
+        return m.group(1) + m.group(2) + "[REDACTED]"
+    result = _re.sub(kw, _sub, result)
     return result
 
-
 def redact_url(url: str) -> str:
-    """Return a log-safe URL: keep host/path, drop userinfo and sensitive query.
+    """Log-safe URL: host (with IPv6 brackets), redacted userinfo/query/path.
 
-    Used in repr() and exception messages so API keys embedded in RPC URLs
-    (e.g. https://user:pass@host/rpc?api_key=xxx) never appear in output.
+    Never raises on malformed ports or encodings. Keeps public tx hashes in
+    query values; redacts credential-like keys and path segments.
     """
-    from urllib.parse import urlparse, urlunparse
+    import re as _re
+    from urllib.parse import unquote, urlparse, urlunparse
     try:
         p = urlparse(url)
+        host = p.hostname or ""
+        try:
+            port = p.port
+        except ValueError:
+            port = None  # invalid port -> omit, never raise
+        if ":" in host and not host.startswith("["):
+            host = f"[{host}]"  # IPv6 bracket
+        netloc = f"{host}:{port}" if port else host
+        sensitive = {
+            "token", "key", "api_key", "apikey", "access_token", "auth_token",
+            "project_id", "x-api-key", "secret", "password", "passwd", "auth",
+        }
+        query = []
+        for pair in (p.query or "").split("&"):
+            if not pair:
+                continue
+            name = unquote(pair.split("=", 1)[0]).lower()
+            if name in sensitive:
+                query.append(f"{name}=[REDACTED]")
+            else:
+                query.append(pair)
+        safe_query = "&".join(query)
+        path = p.path
+        # Path credentials: /token/X, /rpc/X, /project/X, /api/X, /vN/X, /.../token/X
+        path = _re.sub(
+            r"(?i)(/(?:token|rpc|project|api|v\d+)/)([A-Za-z0-9_\-]{8,})",
+            r"\1[REDACTED]", path)
+        path = _re.sub(
+            r"(?i)(/(?:token|api_key|access_token|secret)/)([^/]+)",
+            r"\1[REDACTED]", path)
+        # Multi-segment credentials: /api/v3/token/KEY/extra
+        path = _re.sub(
+            r"(?i)(/token/)([^/]+)(/|$)", r"\1[REDACTED]\3", path)
+        for name in ("SIC_PRIVATE_KEY", "PRIVATE_KEY"):
+            val = os.getenv(name, "").strip()
+            if val and len(val) >= 8:
+                path = path.replace(val, "[REDACTED]")
+                safe_query = safe_query.replace(val, "[REDACTED]")
+        return urlunparse((p.scheme, netloc, path, "", safe_query, ""))
     except Exception:
         return "[redacted-url]"
-    host = p.hostname or ""
-    port = f":{p.port}" if p.port else ""
-    sensitive = {"token", "key", "api_key", "apikey", "secret", "password", "passwd", "auth"}
-    query = []
-    for pair in (p.query or "").split("&"):
-        if not pair:
-            continue
-        name = pair.split("=", 1)[0].lower()
-        query.append(f"{name}=[REDACTED]" if name in sensitive else pair)
-    safe_query = "&".join(query)
-    # Path-based credentials: e.g. https://rpc.example/v3/FAKE_API_KEY_VALUE.
-    # Redact long high-entropy-looking path segments after a version marker,
-    # and any segment matching a known secret exactly.
-    import re as _re
-    path = _re.sub(r"(/v\d+/)([A-Za-z0-9_\-]{16,})", r"\1[REDACTED]", p.path)
-    for name in ("SIC_PRIVATE_KEY", "PRIVATE_KEY"):
-        val = os.getenv(name, "").strip()
-        if val and len(val) >= 8:
-            path = path.replace(val, "[REDACTED]")
-            path = path.replace(val.removeprefix("0x"), "[REDACTED]")
-    return urlunparse((p.scheme, f"{host}{port}", path, "", safe_query, ""))

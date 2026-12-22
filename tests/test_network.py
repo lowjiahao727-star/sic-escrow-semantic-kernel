@@ -86,3 +86,16 @@ def test_malformed_url_rejected():
 def test_real_probe_chain_id_of_unreachable_host_raises():
     with pytest.raises(NetworkConfigError):
         probe_chain_id("http://127.0.0.1:1", timeout=1)
+
+
+def test_client_requires_explicit_addresses():
+    from sic_semantic_kernel.client import SicMcpClient
+    with pytest.raises(RuntimeError, match="required"):
+        SicMcpClient(rpc_url="http://127.0.0.1:18545")
+
+
+def test_no_silent_mainnet_default_in_client():
+    from sic_semantic_kernel.client import SicMcpClient
+    from sic_semantic_kernel.network import KNOWN_BASE_MAINNET_ESCROW
+    c = SicMcpClient(rpc_url="http://127.0.0.1:18545", escrow="0x" + "1" * 40, usdc="0x" + "2" * 40)
+    assert c.escrow != KNOWN_BASE_MAINNET_ESCROW

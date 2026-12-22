@@ -25,10 +25,11 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from sic_semantic_kernel.onchain import chain_id, usdc_balance, receipt_status  # noqa: E402
-from sic_semantic_kernel.version import MCP_NPX_ARGS  # noqa: E402
-from mcp import ClientSession, StdioServerParameters  # noqa: E402
-from mcp.client.stdio import stdio_client  # noqa: E402
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+from sic_semantic_kernel.onchain import chain_id, receipt_status, usdc_balance
+from sic_semantic_kernel.version import MCP_NPX_ARGS
 
 SIC_ROOT = pathlib.Path(os.getenv("SIC_REPO", str(ROOT.parent / "sic-escrow")))
 PORT = int(os.getenv("CONC_PORT", "18563"))
@@ -80,15 +81,14 @@ async def mcp_call(key, escrow, usdc, tool, args):
     env = {"SIC_RPC_URL": RPC, "SIC_ESCROW_ADDRESS": escrow, "SIC_USDC_ADDRESS": usdc,
            "SIC_MCP_ALLOW_WRITES": "true", "SIC_MCP_MAX_TASK_USDC": "10", "SIC_PRIVATE_KEY": key}
     params = StdioServerParameters(command="npx", args=list(MCP_NPX_ARGS), env=env)
-    async with stdio_client(params) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
-            resp = await session.call_tool(tool, arguments=args)
-            text = "".join(getattr(c, "text", "") for c in resp.content)
-            try:
-                return json.loads(text)
-            except Exception:
-                return {"raw": text[:600]}
+    async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
+        await session.initialize()
+        resp = await session.call_tool(tool, arguments=args)
+        text = "".join(getattr(c, "text", "") for c in resp.content)
+        try:
+            return json.loads(text)
+        except Exception:
+            return {"raw": text[:600]}
 
 
 async def shared_session_calls(key, escrow, usdc, calls):
@@ -96,20 +96,70 @@ async def shared_session_calls(key, escrow, usdc, calls):
     env = {"SIC_RPC_URL": RPC, "SIC_ESCROW_ADDRESS": escrow, "SIC_USDC_ADDRESS": usdc,
            "SIC_MCP_ALLOW_WRITES": "true", "SIC_MCP_MAX_TASK_USDC": "10", "SIC_PRIVATE_KEY": key}
     params = StdioServerParameters(command="npx", args=list(MCP_NPX_ARGS), env=env)
-    async with stdio_client(params) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
+    async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
+        await session.initialize()
 
-            async def one(tool, args):
-                resp = await session.call_tool(tool, arguments=args)
-                text = "".join(getattr(c, "text", "") for c in resp.content)
-                try:
-                    return json.loads(text)
-                except Exception:
-                    return {"raw": text[:400]}
+        async def one(tool, args):
+            resp = await session.call_tool(tool, arguments=args)
+            text = "".join(getattr(c, "text", "") for c in resp.content)
+            try:
+                return json.loads(text)
+            except Exception:
+                return {"raw": text[:400]}
 
-            return await asyncio.gather(*[one(t, a) for t, a in calls])
+        return await asyncio.gather(*[one(t, a) for t, a in calls])
 
+
+
+def decode_result(r: dict, tool: str) -> dict:
+    """Normalize a real MCP result into a structured, auditable record.
+
+    Never relies on plain str(dict) matching. Records isError, structuredContent,
+    raw error, decoded revert selector/reason, tx, receipt.
+    """
+    out = {
+        "tool": tool,
+        "isError": bool(r.get("isError")),
+        "structuredContent": r.get("structuredContent"),
+        "raw_error": r.get("raw"),
+        "tx": r.get("tx"),
+        "status": r.get("status"),
+        "receipt": None,
+        "revert": None,
+        "error_class": None,
+    }
+    raw = str(r.get("raw") or "")
+    if out["tx"]:
+        out["receipt"] = receipt_status(RPC, out["tx"])
+    if raw:
+        low = raw.lower()
+        out["revert"] = raw
+        # Decode revert selector if present (0x + 8 hex after 'reverted: ').
+        import re
+        m = re.search(r"reverted:\s*(0x[0-9a-fA-F]{8})", raw, re.IGNORECASE)
+        if m:
+            out["revert_selector"] = m.group(1)
+        # Classify the error; only a contract revert is a valid state conflict.
+        if any(k in low for k in ("gas", "balance", "nonce", "rpc", "timeout", "connection")):
+            out["error_class"] = "INFRA"  # never accepted as state conflict
+        elif "reverted" in low or "revert" in low:
+            out["error_class"] = "CONTRACT_REVERT"
+        else:
+            out["error_class"] = "UNKNOWN"  # UNCERTAIN, never PASS
+    return out
+
+
+def conflict_ok(loser: dict, *, expected_tool: str) -> bool:
+    """A loser proves a state conflict ONLY if it's a contract revert of the
+    expected tool and NOT an infra/unknown error. We additionally verify the
+    on-chain final state separately (see C1/C2)."""
+    d = decode_result(loser, expected_tool)
+    raw = str(d["raw_error"] or "")
+    return (
+        d["error_class"] == "CONTRACT_REVERT"
+        and expected_tool in raw
+        and d["tx"] is None
+    )
 
 def verdict(id, title, expected, actual, ok, evidence):
     return {"id": id, "title": title, "expected": expected, "actual": actual,
@@ -127,9 +177,9 @@ async def main_async(usdc, escrow):
     import shutil
     cast_bin = shutil.which("cast") or str(pathlib.Path.home() / ".foundry/bin/cast")
     env_cast = {**os.environ, "PATH": f"{pathlib.Path.home()}/.foundry/bin:{os.getenv('PATH','')}"}
-    subprocess.run([cast_bin, "send", WORKER2, "--value", "1ether", "--rpc-url", RPC,
-                    "--private-key", DEPLOYER], capture_output=True, text=True, check=True,
-                   timeout=30, env=env_cast)
+    await asyncio.to_thread(subprocess.run, [cast_bin, "send", WORKER2, "--value", "1ether",
+                    "--rpc-url", RPC, "--private-key", DEPLOYER],
+                    capture_output=True, text=True, check=True, timeout=30, env=env_cast)
     posted = await mcp_call(POSTER_KEY, escrow, usdc, "sic_post_task",
                             {"amountUsdc": "2", "inSeconds": "3600", "spec": "concurrency exact"})
     tid = str(posted["taskId"])
@@ -141,11 +191,16 @@ async def main_async(usdc, escrow):
     )
     wins = [r for r in (r1, r2) if r.get("tx")]
     loses = [r for r in (r1, r2) if not r.get("tx")]
+    # Verify final on-chain state: exactly one worker assigned, task Assigned.
+    final = await mcp_call(POSTER_KEY, escrow, usdc, "sic_read_task", {"taskId": tid}) if wins else {}
+    assigned_worker = str(final.get("worker", "")).lower() if final else ""
     c1_ok = (
         len(wins) == 1 and len(loses) == 1
         and wins[0].get("status") == "Assigned"
         and receipt_status(RPC, wins[0]["tx"]) is True
-        and "claimTask" in str(loses[0]) and "revert" in str(loses[0]).lower()
+        and conflict_ok(loses[0], expected_tool="claimTask")
+        and final.get("statusName") == "Assigned"
+        and assigned_worker in (WORKER1.lower(), WORKER2.lower())
     )
     out.append(verdict("C1", "two workers claim same task (exact state conflict)",
                        "one Assigned+receipt0x1, loser claimTask revert",
@@ -164,11 +219,13 @@ async def main_async(usdc, escrow):
     )
     awins = [r for r in (a1, a2) if r.get("tx")]
     aloses = [r for r in (a1, a2) if not r.get("tx")]
+    final2 = await mcp_call(POSTER_KEY, escrow, usdc, "sic_read_task", {"taskId": tid}) if awins else {}
     c2_ok = (
         len(awins) == 1 and len(aloses) == 1
         and awins[0].get("status") == "Accepted"
         and receipt_status(RPC, awins[0]["tx"]) is True
-        and any(k in str(aloses[0]).lower() for k in ("revert", "already", "accepted", "not open"))
+        and conflict_ok(aloses[0], expected_tool="acceptTask")
+        and final2.get("statusName") == "Accepted"
     )
     out.append(verdict("C2", "two posters accept same task (exact state conflict)",
                        "one Accepted+receipt0x1, loser acceptTask revert",
@@ -180,13 +237,15 @@ async def main_async(usdc, escrow):
     dup = await mcp_call(winner_key, escrow, usdc, "sic_submit",
                          {"taskId": tid, "result": "duplicate"})
     state = await mcp_call(POSTER_KEY, escrow, usdc, "sic_read_task", {"taskId": tid})
-    c3_ok = ("submitResult" in str(dup) and "revert" in str(dup).lower()
-             and "Accepted" in str(state))
+    c3_ok = (conflict_ok(dup, expected_tool="submitResult")
+             and state.get("statusName") == "Accepted")
     out.append(verdict("C3", "duplicate submit after accept (expected revert only)",
                        "submitResult revert + task still Accepted",
                        {"dup": str(dup)[:200], "state": str(state)[:200]}, c3_ok, {}))
 
-    # C4: REAL shared-client concurrent read+write on ONE ClientSession.
+    # C4: shared-client concurrent READS on ONE ClientSession. We do not mix
+    # a write here: the accepted task is terminal, so a write would be a
+    # different (duplicate-op) scenario already covered by C3.
     shared = await shared_session_calls(POSTER_KEY, escrow, usdc, [
         ("sic_read_task", {"taskId": tid}),
         ("sic_read_task", {"taskId": tid}),
@@ -195,8 +254,8 @@ async def main_async(usdc, escrow):
     ])
     c4_ok = len(shared) == 4 and all("Accepted" in str(x) for x in shared[:2] + [shared[3]]) \
             and "chainId" in str(shared[2])
-    out.append(verdict("C4", "shared ClientSession concurrent read+write",
-                       "4 results from one session, consistent Accepted state",
+    out.append(verdict("C4", "shared ClientSession concurrent reads",
+                       "4 read results from one session, consistent Accepted state",
                        {"count": len(shared), "states": [str(x)[:80] for x in shared]}, c4_ok, {}))
 
     # C5: four-party balance reconciliation + receipt checks (honest title).
@@ -204,7 +263,6 @@ async def main_async(usdc, escrow):
              "worker2": usdc_balance(RPC, usdc, WORKER2), "treasury": usdc_balance(RPC, usdc, TREASURY),
              "escrow": usdc_balance(RPC, usdc, escrow)}
     winner_addr = WORKER1 if r1.get("tx") else WORKER2
-    loser_addr = WORKER2 if r1.get("tx") else WORKER1
     wb = "worker1" if winner_addr == WORKER1 else "worker2"
     lb = "worker2" if winner_addr == WORKER1 else "worker1"
     c5_ok = (

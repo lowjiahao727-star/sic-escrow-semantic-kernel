@@ -29,3 +29,8 @@ asyncio_default_fixture_loop_scope = "function"
 # JSON parse of untrusted tool output) where we convert to a clean error.
 # PYI034: __aenter__ returns the concrete plugin type, not bare self.
 ignore = ["BLE001", "PYI034", "ISC004"]
+
+[tool.ruff.lint.per-file-ignores]
+# Demo scripts intentionally use nested context managers and best-effort
+# cleanup/pass in attack simulations; security modules have no ignores.
+"examples/*.py" = ["SIM117", "S110", "PLW1510"]

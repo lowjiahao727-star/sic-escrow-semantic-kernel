@@ -19,17 +19,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from semantic_kernel.contents import FunctionResultContent  # noqa: E402
-from semantic_kernel.exceptions import KernelInvokeException  # noqa: E402
-from semantic_kernel.functions import KernelArguments  # noqa: E402
+from semantic_kernel.contents import FunctionResultContent
+from semantic_kernel.exceptions import KernelInvokeException
+from semantic_kernel.functions import KernelArguments
 
-from sic_semantic_kernel.client import SicMcpClient  # noqa: E402
-from sic_semantic_kernel.evidence import (  # noqa: E402
-    ExecutionContext, build_integrity_report, sha256_file,
-)
-from sic_semantic_kernel.kernel_guard import ProtectedKernelTools  # noqa: E402
-from sic_semantic_kernel.recovery import status_by_hash  # noqa: E402
-from sic_semantic_kernel.security import GuardError  # noqa: E402
+from sic_semantic_kernel.client import SicMcpClient
+from sic_semantic_kernel.kernel_guard import ProtectedKernelTools
+from sic_semantic_kernel.recovery import status_by_hash
+from sic_semantic_kernel.security import GuardError
 
 ADDR = "0x" + "1" * 40
 FAKE_KEY = "0x" + "ab" * 32
@@ -66,7 +63,7 @@ def scenario(n, title, source, fn, *, attack_input="", expected="denied / no sid
     """Run one attack, capture real output, MCP call count, expected vs actual."""
     try:
         detail, mcp_calls, ok = fn()
-    except Exception as exc:  # noqa: BLE001 - record the real failure
+    except Exception as exc:
         detail, mcp_calls, ok = f"{type(exc).__name__}: {str(exc)[:200]}", -1, False
     return {
         "id": n, "title": title, "source_location": source,
@@ -145,6 +142,7 @@ def run_all() -> dict:
 
     def s5():
         import tempfile
+
         from sic_semantic_kernel import evidence as ev
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / "e.json"
@@ -247,7 +245,7 @@ def run_all() -> dict:
         try:
             asyncio.run(kernel.invoke(fn, arguments=KernelArguments(
                 tool="sic_post_task", tool_name="sic_post_task")))
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
         # A redirected tool name would show sic_post_task at MCP layer. Any
         # other outcome (TypeError/fail-closed or sic_config) is a pass.
@@ -260,7 +258,7 @@ def run_all() -> dict:
 
     def s13():
         # Malicious RPC URL with userinfo/token must be rejected or redacted.
-        from sic_semantic_kernel.security import redact_url, is_local_rpc
+        from sic_semantic_kernel.security import is_local_rpc, redact_url
         evil = "http://user:TOKEN@127.0.0.1.evil.com/rpc?api_key=SECRET"
         safe = redact_url(evil)
         ok = "TOKEN" not in safe and "SECRET" not in safe and not is_local_rpc(evil)

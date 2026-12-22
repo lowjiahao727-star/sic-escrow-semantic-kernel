@@ -304,11 +304,15 @@ All demo failures exit non-zero. No mainnet transaction is ever sent by this rep
 
 ## Test status (Round 2)
 
-**213 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
+**247 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
 authorization (10), real live MCP schema (9), version pinning (6), role isolation,
 audit malicious-data cases, secret redaction, network matrix, recovery/idempotency,
 and scorecard evidence integrity. Ruff and Mypy are clean. CI runs Python 3.11,
-3.12 and 3.13 plus a full local-Anvil E2E job — all jobs green on the recorded run.
+3.12 and 3.13 plus a full local-Anvil E2E job. CI status is recorded in
+verification-report/final-audit/evidence-status.json; a prior run (50979847169)
+had an e2e C1 failure that was root-caused and fixed — do not read old PASS
+claims as current. No mainnet transaction was ever sent. This integration is
+AI-assisted with self-generated evidence, NOT a third-party security audit.
 
 ### Upgrading the MCP version
 

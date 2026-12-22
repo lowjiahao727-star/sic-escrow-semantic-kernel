@@ -1,0 +1,32 @@
+{
+  "audit_baseline_head": "dc0c2ce06cd396940993f93f2cf5804198130c5e",
+  "current_working_head": "dc0c2ce06cd396940993f93f2cf5804198130c5e",
+  "ci": {
+    "run_50979847169": {
+      "head": "dc0c2ce",
+      "e2e": "FAILURE",
+      "c1_root_cause": "MCP error format drift (raw 'Transaction reverted: 0x...' without tool name)",
+      "job_id": "157385049685"
+    },
+    "after_fix": "not yet pushed; local verification below"
+  },
+  "round2_findings": {
+    "F2-1_NoRedirect": "CONFIRMED then FIXED (real HTTP 301-308 tests, 7 passed)",
+    "F2-2_DNS_rebinding": "PARTIAL - chain re-probe is defense-in-depth, NOT a DNS-rebinding guarantee (documented)",
+    "F2-3_0.0.0.0": "CONFIRMED then FIXED (ipaddress loopback; wildcard removed)",
+    "F3-1_url_redaction": "CONFIRMED then FIXED (path/token/encoded/illegal-port/IPv6)",
+    "F4_default_address": "CONFIRMED then FIXED (SicMcpClient requires explicit addresses)",
+    "C1": "CONFIRMED test-assertion drift; FIXED via structured error parsing + on-chain state verification",
+    "C4": "honestly renamed to shared-session concurrent READS (no false read+write claim)"
+  },
+  "status_vocabulary": [
+    "CONFIRMED",
+    "FIXED",
+    "VERIFIED",
+    "REGRESSION",
+    "NOT RUN",
+    "NOT VERIFIED",
+    "ACCEPTED RISK"
+  ],
+  "note": "No old PASS used as current evidence; this file is generated from actual inspection."
+}

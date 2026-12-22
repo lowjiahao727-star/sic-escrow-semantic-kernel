@@ -56,8 +56,8 @@ class SicMcpClient:
     """Owns the MCP stdio subprocess connection to sic-escrow-mcp."""
 
     rpc_url: str
-    escrow: str = BASE_ESCROW
-    usdc: str = BASE_USDC
+    escrow: str | None = None
+    usdc: str | None = None
     allow_writes: bool = False
     private_key: str | None = field(default=None, repr=False)
     role: str = "observer"

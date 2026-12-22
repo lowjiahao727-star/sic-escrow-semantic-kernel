@@ -21,6 +21,7 @@ import re
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from urllib.parse import urlparse
 
 from .security import GuardError, is_local_rpc, redact, redact_url, rpc_host
 
@@ -70,8 +71,19 @@ def probe_chain_id(rpc_url: str, timeout: float = 10.0) -> int:
             ).encode(),
             headers={"Content-Type": "application/json"},
         )
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        class _NoRedirect(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                raise NetworkConfigError(
+                    f"RPC redirect {code} refused (no cross-host redirect allowed)"
+                )
+        opener = urllib.request.build_opener(_NoRedirect)
+        with opener.open(req, timeout=timeout) as resp:
+            final_host = (urlparse(resp.geturl()).hostname or "").lower().rstrip(".")
+            if final_host != rpc_host(rpc_url):
+                raise NetworkConfigError("RPC response host differs from requested host")
             body = json.loads(resp.read())
+    except NetworkConfigError:
+        raise  # preserve explicit refusal reasons (e.g. redirect denied)
     except Exception as exc:
         raise NetworkConfigError(f"Could not reach RPC {redact_url(rpc_url)!r}: {type(exc).__name__}") from None
     raw = body.get("result")

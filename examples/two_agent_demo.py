@@ -14,8 +14,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import tempfile
-from pathlib import Path
 import json
 import os
 import pathlib
@@ -24,6 +22,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+
 
 def _anvil_bin() -> str:
     import shutil
@@ -40,7 +39,7 @@ PORT = int(os.getenv("SIC_DEMO_PORT", "18545"))
 RPC = f"http://127.0.0.1:{PORT}"
 
 sys.path.insert(0, str(ROOT))
-from sic_semantic_kernel import SicSemanticKernelPlugin  # noqa: E402
+from sic_semantic_kernel import SicSemanticKernelPlugin
 
 FEE_BPS = 50
 AMOUNT = 100_000_000  # 100 USDC, base units
@@ -161,9 +160,6 @@ def sdk_settle(usdc: str, escrow: str) -> list[str]:
     # resolves its node_modules. It is removed in finally (no lasting change).
     tmp = SIC_ROOT / "sdk" / "scripts" / "_sk_integration_demo.mts"
     tmp.write_text(js)
-    client_abs = (SIC_ROOT / "sdk" / "src" / "client.ts").resolve()
-    format_abs = (SIC_ROOT / "sdk" / "src" / "format.ts").resolve()
-    accounts_abs = (SIC_ROOT / "sdk" / "scripts" / "anvilAccounts.ts").resolve()
     try:
         proc = subprocess.run(
             ["npx", "--prefix", str(SIC_ROOT / "sdk"), "tsx", str(tmp)],
@@ -171,7 +167,7 @@ def sdk_settle(usdc: str, escrow: str) -> list[str]:
             capture_output=True,
             text=True,
             env={**os.environ, "SIC_RPC_URL": RPC, "SIC_USDC": usdc, "SIC_ESCROW": escrow},
-            timeout=180,
+            timeout=180, check=False,
         )
         out = proc.stdout + proc.stderr
         if "SETTLE_PASS" not in out:

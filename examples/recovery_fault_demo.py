@@ -19,7 +19,6 @@ import asyncio
 import json
 import os
 import pathlib
-from pathlib import Path
 import subprocess
 import sys
 import threading
@@ -29,12 +28,13 @@ from urllib.request import Request, urlopen
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from sic_semantic_kernel.onchain import chain_id, usdc_balance, receipt_status  # noqa: E402
-from sic_semantic_kernel.recovery import status_by_hash, verify_hash  # noqa: E402
-from sic_semantic_kernel.orchestration import classify_outcome  # noqa: E402
-from sic_semantic_kernel.version import MCP_NPX_ARGS  # noqa: E402
-from mcp import ClientSession, StdioServerParameters  # noqa: E402
-from mcp.client.stdio import stdio_client  # noqa: E402
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+from sic_semantic_kernel.onchain import chain_id, usdc_balance
+from sic_semantic_kernel.orchestration import classify_outcome
+from sic_semantic_kernel.recovery import status_by_hash, verify_hash
+from sic_semantic_kernel.version import MCP_NPX_ARGS
 
 SIC_ROOT = pathlib.Path(os.getenv("SIC_REPO", str(ROOT.parent / "sic-escrow")))
 PORT = int(os.getenv("RC_PORT", "18557"))
@@ -189,7 +189,7 @@ def main() -> int:
         posted = asyncio.run(mcp_call(POSTER_KEY, escrow, usdc, "sic_post_task",
                                       {"amountUsdc": "1", "inSeconds": "600", "spec": "f2"}))
         tid = str(posted["taskId"])
-        claim = asyncio.run(mcp_call(WORKER_KEY, escrow, usdc, "sic_claim", {"taskId": tid}))
+        asyncio.run(mcp_call(WORKER_KEY, escrow, usdc, "sic_claim", {"taskId": tid}))
         asyncio.run(mcp_call(WORKER_KEY, escrow, usdc, "sic_submit", {"taskId": tid, "result": "f2"}))
         accepted = asyncio.run(mcp_call(POSTER_KEY, escrow, usdc, "sic_accept", {"taskId": tid}))
         tx = accepted.get("tx")
@@ -215,8 +215,8 @@ def main() -> int:
 
         # F4b: persistent restart with dump/load state
         import shutil
-        cast_bin = shutil.which("cast") or str(pathlib.Path.home() / ".foundry/bin/cast")
-        env_cast = {**os.environ, "PATH": f"{pathlib.Path.home()}/.foundry/bin:{os.getenv('PATH','')}"}
+        shutil.which("cast") or str(pathlib.Path.home() / ".foundry/bin/cast")
+        {**os.environ, "PATH": f"{pathlib.Path.home()}/.foundry/bin:{os.getenv('PATH','')}"}
         bal_before = usdc_balance(ANVIL_RPC, usdc, WORKER)
         # anvil was started with --dump-state: a graceful SIGTERM writes a
         # loadable SerializableState to STATE_FILE.

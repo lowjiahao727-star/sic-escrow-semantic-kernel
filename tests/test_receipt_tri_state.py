@@ -18,8 +18,10 @@ def test_receipt_status_true_false_none():
     calls = {"body": None}
     def fake_urlopen(req, timeout=None):
         return FakeResp(json.dumps({"jsonrpc": "2.0", "id": 1, "result": calls["body"]}))
-    old = onchain.urllib.request.urlopen
-    onchain.urllib.request.urlopen = fake_urlopen
+    old = onchain.urllib.request.build_opener
+    class FakeOpener:
+        def open(self, req, timeout=None): return fake_urlopen(req, timeout=timeout)
+    onchain.urllib.request.build_opener = lambda *a, **k: FakeOpener()
     try:
         calls["body"] = {"status": "0x1"}
         assert onchain.receipt_status("http://x", HASH) is True
@@ -30,7 +32,7 @@ def test_receipt_status_true_false_none():
         calls["body"] = {"status": "weird"}
         assert onchain.receipt_status("http://x", HASH) is None  # malformed -> reconcile
     finally:
-        onchain.urllib.request.urlopen = old
+        onchain.urllib.request.build_opener = old
 
 
 def test_pending_receipt_is_needs_reconciliation():
