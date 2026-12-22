@@ -58,6 +58,9 @@ python3 examples/lifecycle_demo.py 2>&1 | tail -8 | tee -a "$SUMMARY"
 log "7/11 Framework-native SK Agent execution (kernel.invoke)"
 python3 examples/sk_agent_demo.py 2>&1 | tail -6 | tee -a "$SUMMARY"
 
+log "7b/11 SK plugin real Anvil edge lifecycle (dispute/resolve/cancel/refund)"
+python3 examples/sk_edge_demo.py 2>&1 | tail -10 | tee -a "$SUMMARY"
+
 log "8/11 REAL MCP stdio E2E (initialize/tools/list/tools/call)"
 python3 examples/real_mcp_e2e.py 2>&1 | tail -6 | tee -a "$SUMMARY"
 

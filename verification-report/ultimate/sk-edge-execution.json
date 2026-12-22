@@ -1,0 +1,72 @@
+{
+  "mode": "REAL Anvil + real SK Kernel.invoke (no fake MCP)",
+  "edge_scenarios": [
+    "dispute+resolve 60/40",
+    "cancel",
+    "refund after deadline"
+  ],
+  "steps": [
+    {
+      "tool": "sic_post_task",
+      "tx": "0x0e1fd882d0e65c552e2786c1ee356d621ee7013c9980440ec6ff60c11a443b0f",
+      "kernel_invoked": true,
+      "audit": 2
+    },
+    {
+      "tool": "sic_submit",
+      "tx": "0x5f4ef84626bde4323a0fcf0beed2396de5a4da0c9531cae0d5120a87772468c1",
+      "kernel_invoked": true,
+      "audit": 2
+    },
+    {
+      "tool": "sic_dispute",
+      "tx": "0x4489d6d2507f7f0b915c1523747a5499e4ef538b011ccb40c26e33efc943d435",
+      "kernel_invoked": true,
+      "audit": 2
+    },
+    {
+      "tool": "sic_resolve",
+      "tx": "0x09a9409024d4d89884063911d7a635c3ccbb5b44b00b348ec9c6c76662f384f5",
+      "kernel_invoked": true,
+      "audit": 2
+    },
+    {
+      "tool": "sic_post_task",
+      "tx": "0x982f4cba3df338cb0dcce0e98780dd8cf263e12e4777c9d3a2b62e9f4a5ea6da",
+      "kernel_invoked": true,
+      "audit": 2
+    },
+    {
+      "tool": "sic_cancel",
+      "tx": "0x95f5336b9df063b3b76f6c781d3d3252c7477e25bd5dfa98ec40176d0d8de980",
+      "kernel_invoked": true,
+      "audit": 2
+    },
+    {
+      "tool": "sic_post_task",
+      "tx": "0x867bdb0fc30e1f6af3770a38c7b6952df4d672ee2735a42f51101eb1e61dd040",
+      "kernel_invoked": true,
+      "audit": 2
+    },
+    {
+      "tool": "sic_refund",
+      "tx": "0xa30d5643bb33aa14fa591f76a1c2e8191eb399ba7fd061b9b0fa2f39a3029fe7",
+      "kernel_invoked": true,
+      "audit": 2
+    }
+  ],
+  "balances": {
+    "poster": 9999400000,
+    "worker": 597000,
+    "treasury": 3000,
+    "escrow": 0
+  },
+  "checks": {
+    "kernel_invocations": true,
+    "audit_events": true,
+    "all_receipts": true,
+    "balances_integer": true,
+    "escrow_drained": true
+  },
+  "passed": true
+}

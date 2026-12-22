@@ -18,8 +18,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .roles import RoleAuthorizationError
-
 # Sensitive = state-changing tools. Read tools are safe to call with untrusted
 # context in the arguments because they only read chain state.
 SENSITIVE_TOOLS = frozenset({
@@ -55,8 +53,7 @@ def check_untrusted(text: str) -> ContentCheck:
     return ContentCheck(suspicious=bool(hits), matched=hits)
 
 
-class ApprovalError(RoleAuthorizationError):
-    """Raised when a sensitive action lacks out-of-band approval."""
+from .approval import ApprovalError  # single canonical type
 
 
 def require_approval(tool: str, *, approval_token: str | None = None,

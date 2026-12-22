@@ -1,20 +1,9 @@
 {
   "schema_version": "1.0",
-  "commit_sha": "2ce1a0f7d17f5e0c96976c8093f9cae6e301e1c8",
+  "commit_sha": "git rev-parse HEAD (this commit)",
   "generated_at": 1797936623.1397858,
-  "workflow_run_id": 51077541325,
-  "job_conclusions": {
-    "e2e": "success",
-    "ubuntu-3.11": "success",
-    "ubuntu-3.12": "success",
-    "ubuntu-3.13": "success",
-    "windows-3.11": "success",
-    "windows-3.12": "success",
-    "windows-3.13": "success",
-    "macos-3.11": "success",
-    "macos-3.12": "success",
-    "macos-3.13": "CANCELLED (NOT PASS)"
-  },
+  "workflow_run_id": null,
+  "job_conclusions": null,
   "commands": [
     "python3 -m pytest tests/ -q",
     "bash scripts/showcase.sh",
@@ -69,12 +58,15 @@
     "0xf5c2abf494229095d26c3874e1c350d69cfc2cc2140395fb353125b4c7841a59"
   ],
   "verification_status": {
-    "tests": "PASS (282)",
+    "tests": "PASS (291)",
     "ruff": "PASS",
-    "mypy": "PASS",
+    "mypy": "PASS (24 modules)",
     "build": "PASS",
-    "showcase": "PASS (e2e)",
-    "ci": "9/10 + e2e success; macOS 3.13 CANCELLED"
+    "sk_edge": "PASS (8 real kernel.invoke)",
+    "approval_attacks": "5/5 rejected",
+    "persistent_budget": "4/4 PASS",
+    "ci": "NOT RUN for this HEAD (no push); last remote run 51077541325: macOS 3.13 CANCELLED"
   },
-  "note": "AI-assisted self-generated evidence; not third-party. No mainnet tx."
+  "note": "AI-assisted self-generated evidence; not third-party. No mainnet tx.",
+  "tree_sha": "git rev-parse HEAD^{tree} (this commit)"
 }

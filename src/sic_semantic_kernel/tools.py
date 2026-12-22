@@ -120,7 +120,6 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
     follow a strict reserve -> commit/release/uncertain lifecycle; errors are
     never swallowed.
     """
-    from .injection import require_approval
     from .roles import assert_role_key_binding
 
     cfg = client.frozen_config()  # fail closed if not connected/incomplete
@@ -128,9 +127,15 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
         cfg.role, tool, allow_writes=cfg.allow_writes, has_key=cfg.has_key,
     )
     supplied_token = kwargs.pop("approval_token", None)  # NEVER forwarded to MCP
-    approved = bool(supplied_token and cfg.approval_token and supplied_token == cfg.approval_token)
+    approved = False
     if cfg.approval_required:
-        require_approval(tool, approval_token=supplied_token, expected_token=cfg.approval_token)
+        mgr = cfg.approval_manager
+        if mgr is None:
+            raise RuntimeError("approval_required without ApprovalManager (fail closed)")
+        mgr.verify_and_consume(tool, kwargs, supplied_token)
+        approved = True
+    # When approval is not required, any supplied token is ignored and never
+    # forwarded; require_approval is only enforced when approval_required=True.
     secrets = cfg.secrets  # frozen key material; public mutation cannot disable redaction
 
     budget = cfg.budget  # frozen policy reference; public mutation cannot bypass

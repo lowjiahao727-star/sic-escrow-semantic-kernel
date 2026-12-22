@@ -10,6 +10,7 @@ from typing import Any
 from semantic_kernel import Kernel
 from semantic_kernel.connectors.mcp import MCPStdioPlugin
 
+from .approval import ApprovalManager
 from .network import NetworkConfig, NetworkInfo, probe_chain_id
 from .security import assert_rpc_allowed, build_env, redact, redact_url, resolve_key
 from .version import MCP_NPX_ARGS
@@ -57,6 +58,7 @@ class FrozenSecurityConfig:
     network: str
     approval_required: bool = False
     approval_token: str | None = None
+    approval_manager: Any | None = None
     signer: str | None = None
     budget: Any = None  # frozen reference to BudgetLedger (None = no budget configured)
     rpc_url: str = ""
@@ -96,6 +98,7 @@ class SicMcpClient:
     approval_required: bool = False
     approval_token: str | None = None
     budget: Any | None = None  # optional BudgetLedger (duck-typed)
+    budget_journal: str | None = None  # if set, auto-creates PersistentBudgetLedger
     role: str = "observer"
     kernel: Kernel = field(default_factory=Kernel)
     _mcp: MCPStdioPlugin | None = field(default=None, init=False, repr=False)
@@ -116,6 +119,12 @@ class SicMcpClient:
         assert_rpc_allowed(self.rpc_url)
         if not self.escrow or not self.usdc:
             raise RuntimeError("escrow and usdc addresses are required (no silent defaults)")
+        if self.budget_journal and self.budget is None:
+            from .persistent_budget import PersistentBudgetLedger
+            self.budget = PersistentBudgetLedger(
+                journal_path=self.budget_journal,
+                max_per_tx_base=10_000_000, max_cumulative_base=100_000_000,
+            )
         self.network: NetworkInfo | None = None
         self._chain_prober = probe_chain_id
 
@@ -142,12 +151,16 @@ class SicMcpClient:
         # Freeze the security config at connect time. Later mutations of the
         # public fields must NOT change authorization (PHASE 2 A1/A4).
         key = resolve_key(self.private_key)
+        if self.approval_required and not self.approval_token:
+            raise RuntimeError("approval_required requires an approval secret")
+        self.approval_manager = ApprovalManager(self.approval_token or "") if self.approval_required else None
         self._frozen = FrozenSecurityConfig(
             role=self.role, allow_writes=self.allow_writes,
             has_key=bool(key),
             chain_id=self.network.chain_id, network=self.network.network,
             approval_required=self.approval_required,
             approval_token=self.approval_token,
+            approval_manager=self.approval_manager,
             signer=_derive_signer(key) if key else None,
             budget=self.budget,
             rpc_url=self.rpc_url,

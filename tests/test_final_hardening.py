@@ -195,10 +195,14 @@ def test_approval_token_not_forwarded_and_budget_approved():
     b = BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=100_000_000,
                      approval_threshold_base=500_000)
     c = make(budget=b)
+    from sic_semantic_kernel.approval import ApprovalManager
+    mgr = ApprovalManager("OUT_OF_BAND")
+    c.approval_manager = mgr
     c._frozen = FrozenSecurityConfig(role="poster", allow_writes=True, has_key=True,
         chain_id=31337, network="local-anvil", budget=b, approval_required=True,
-        approval_token="OUT_OF_BAND")
-    r = asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1", inSeconds="60", spec="x",
-                              approval_token="OUT_OF_BAND"))
+        approval_token="OUT_OF_BAND", approval_manager=mgr)
+    kw = {"amountUsdc": "1", "inSeconds": "60", "spec": "x"}
+    r = asyncio.run(call_tool(c, "sic_post_task", **kw,
+                              approval_token=mgr.issue("sic_post_task", kw)))
     assert r.error is None and b.snapshot()["spent_base"] == 1_000_000
     assert all("approval_token" not in kw for _n, kw in c._mcp.calls)

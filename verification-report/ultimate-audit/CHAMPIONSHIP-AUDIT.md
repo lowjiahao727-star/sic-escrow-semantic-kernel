@@ -1,5 +1,11 @@
 # Championship Audit & Strict Self-Score (HEAD 2ce1a0f7d17f5e0c96976c8093f9cae6e301e1c8)
 
+## Fix count reconciliation
+The 11 rows below are exactly **1 Critical / 5 High / 5 Medium**.
+An earlier summary stated "2 Critical / 5 High / 4 Medium" — that was a manual
+counting error (the UNCERTAIN overspend row was counted as Critical while one
+Medium row was misclassified as Critical). The table is authoritative.
+
 ## Fixes in this round (all PoC-confirmed)
 | Finding | Severity | Root cause | Fix | Regression |
 | --- | --- | --- | --- | --- |
