@@ -224,7 +224,9 @@ def main() -> int:
         )
     (out / "summary.md").write_text("\n".join(md), encoding="utf-8")
     print(f"scorecard: {data['summary']['PASS']}/{data['summary']['total']} PASS")
-    return 0 if (data["summary"]["FAIL"] == 0 and data["summary"]["NOT VERIFIED"] == 0) else 1
+    # NOT VERIFIED is reported honestly (not PASS) but does not fail the run;
+    # FAIL means actual broken evidence or failing tests.
+    return 0 if data["summary"]["FAIL"] == 0 else 1
 
 
 

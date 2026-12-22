@@ -2,7 +2,7 @@
 
 A criterion passes only with CODE + TEST(passing) + EVIDENCE.
 
-**10/10 PASS, FAIL=0, NOT VERIFIED=0, NOT RUN=0**
+**9/10 PASS, FAIL=0, NOT VERIFIED=1, NOT RUN=0**
 
 | ID | Criterion | Code | Test | Evidence | Pass |
 | --- | --- | --- | --- | --- | --- |
@@ -15,4 +15,4 @@ A criterion passes only with CODE + TEST(passing) + EVIDENCE.
 | C07 | 角色授权 Poster/Worker/Observer 允许列表 + 负向测试 | 1 | 1 | 1 | PASS |
 | C08 | 一键复现 verify-all.sh (依赖/部署/测试/清理/绝不写主网) | 1 | 1 | 1 | PASS |
 | C09 | 独立结算审计: 任务/费率/净额/余额对账 + JSON/MD 报告 | 1 | 1 | 1 | PASS |
-| C10 | CI 实际跑通 (3.11/3.12/3.13) + 测试产物 | 1 | 1 | 1 | PASS |
+| C10 | CI 实际跑通 (3.11/3.12/3.13) + 测试产物 | 1 | 1 | 0 | NOT VERIFIED |

@@ -1,15 +1,15 @@
 {
   "summary": {
     "total": 10,
-    "PASS": 10,
+    "PASS": 9,
     "FAIL": 0,
-    "NOT VERIFIED": 0,
+    "NOT VERIFIED": 1,
     "NOT RUN": 0,
     "test_exit_code": 0,
-    "test_count": 238,
-    "test_tail": "238 passed in 17.93s",
-    "integrity_ok": true,
-    "commit": "9c06b9e84e817abb6bc3282e15c27b6c310a09c5",
+    "test_count": 262,
+    "test_tail": "262 passed in 30.30s",
+    "integrity_ok": false,
+    "commit": "b91bc508486c88c050b516b6a16295c35fdc70db",
     "branch": "master"
   },
   "criteria": [
@@ -143,7 +143,7 @@
       "evidence": [
         {
           "path": "verification-report/balance-reconciliation.json",
-          "sha256": "f0267de2e52d45ae2ae22b48b2a11a3be4deaf59bdf0bedd23475a8fbb9277dc",
+          "sha256": "1da102f2f900e4c4e681de68a12a3486121de90da6ba46d4438c69e5e9a3f052",
           "commit": ""
         }
       ]
@@ -151,43 +151,43 @@
     {
       "id": "C10",
       "title": "CI \u5b9e\u9645\u8dd1\u901a (3.11/3.12/3.13) + \u6d4b\u8bd5\u4ea7\u7269",
-      "status": "PASS",
+      "status": "NOT VERIFIED",
       "code_ok": true,
       "test_ok": true,
-      "evidence_ok": true,
+      "evidence_ok": false,
       "evidence": [
         {
-          "path": "verification-report/ci-config.json",
-          "sha256": "f10971d96a3a6a00c27bd3f67e39c84efe7cbf304fb27fea2dfb7938c8b3aace",
+          "path": "verification-report/ci-results.json",
+          "sha256": "",
           "commit": ""
         }
       ]
     }
   ],
   "execution": {
-    "commit": "9c06b9e84e817abb6bc3282e15c27b6c310a09c5",
+    "commit": "b91bc508486c88c050b516b6a16295c35fdc70db",
     "branch": "master",
     "ci_run_id": "",
     "ci_url": "",
     "test_command": "python3 -m pytest tests/ -q",
     "test_exit_code": 0,
-    "test_count": 238,
-    "started_at": 1797878708.2632885,
-    "finished_at": 1797878708.263293
+    "test_count": 262,
+    "started_at": 1797939848.2625592,
+    "finished_at": 1797939848.2625651
   },
   "integrity": {
     "execution": {
-      "commit": "9c06b9e84e817abb6bc3282e15c27b6c310a09c5",
+      "commit": "b91bc508486c88c050b516b6a16295c35fdc70db",
       "branch": "master",
       "ci_run_id": "",
       "ci_url": "",
       "test_command": "python3 -m pytest tests/ -q",
       "test_exit_code": 0,
-      "test_count": 238,
-      "started_at": 1797878708.2632885,
-      "finished_at": 1797878708.263293
+      "test_count": 262,
+      "started_at": 1797939848.2625592,
+      "finished_at": 1797939848.2625651
     },
-    "current_commit": "9c06b9e84e817abb6bc3282e15c27b6c310a09c5",
+    "current_commit": "b91bc508486c88c050b516b6a16295c35fdc70db",
     "current_branch": "master",
     "evidence": [
       {
@@ -206,17 +206,17 @@
       },
       {
         "path": "verification-report/balance-reconciliation.json",
-        "sha256": "f0267de2e52d45ae2ae22b48b2a11a3be4deaf59bdf0bedd23475a8fbb9277dc",
+        "sha256": "1da102f2f900e4c4e681de68a12a3486121de90da6ba46d4438c69e5e9a3f052",
         "size": 1642,
         "commit": "",
         "nonempty": true
       },
       {
-        "path": "verification-report/ci-config.json",
-        "sha256": "f10971d96a3a6a00c27bd3f67e39c84efe7cbf304fb27fea2dfb7938c8b3aace",
-        "size": 416,
+        "path": "verification-report/ci-results.json",
+        "sha256": "",
+        "size": 0,
         "commit": "",
-        "nonempty": true
+        "nonempty": false
       },
       {
         "path": "verification-report/security-results.json",
@@ -241,7 +241,9 @@
       }
     ],
     "stale_evidence": [],
-    "empty_evidence": [],
-    "integrity_ok": true
+    "empty_evidence": [
+      "verification-report/ci-results.json"
+    ],
+    "integrity_ok": false
   }
 }
