@@ -16,7 +16,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-_TX_HASH_RE = re.compile(r"^0x[0-9a-fA-F]{64}$")
+_TX_HASH_RE = re.compile(r"^0x[0-9a-fA-F]{64}\Z")
 
 
 @dataclass(frozen=True)
@@ -59,7 +59,7 @@ def _low(a: str, b: str) -> bool:
     return a.lower() == b.lower()
 
 
-_ADDR_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
+_ADDR_RE = re.compile(r"^0x[0-9a-fA-F]{40}\Z")
 
 
 def _valid_addr(value: str) -> bool:

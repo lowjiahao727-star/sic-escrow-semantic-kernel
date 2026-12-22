@@ -1,0 +1,75 @@
+{
+  "mode": "REAL Anvil + real MCP stdio (no mock)",
+  "checks": [
+    {
+      "id": "L1",
+      "title": "postAndAssign",
+      "expected_status": "Assigned",
+      "actual_status": "Assigned",
+      "tx": "0x4159b1d8a9b97ffdd7305e744c65085631c39279ed7b915dce22630f7ae9af47",
+      "receipt": true,
+      "result": "PASS"
+    },
+    {
+      "id": "L2",
+      "title": "submit",
+      "expected_status": "Submitted",
+      "actual_status": "Submitted",
+      "tx": "0x3aa9e37b354b22f3403d633d418ff9e4269c08fbb66c064ed7d3fc34e3f96c4a",
+      "receipt": true,
+      "result": "PASS"
+    },
+    {
+      "id": "L3",
+      "title": "accept",
+      "expected_status": "Accepted",
+      "actual_status": "Accepted",
+      "tx": "0x28fbf865f8cda572f81838ca8eb37c4a30a7b085757495e5c7f6cea7cf8a3c0f",
+      "receipt": true,
+      "result": "PASS"
+    },
+    {
+      "id": "L4",
+      "title": "cancel open task",
+      "expected_status": "Cancelled",
+      "actual_status": "Cancelled",
+      "tx": "0x0494a7d56fa03c4bac656db01703c67d64db1dbad22fe180d5116e0aa81cbb12",
+      "receipt": true,
+      "result": "PASS"
+    },
+    {
+      "id": "L5a",
+      "title": "dispute",
+      "expected_status": "Disputed",
+      "actual_status": "Disputed",
+      "tx": "0x496dc80e6af987ad2eb42d818fe006d6d4810ed041236dd97a51dd58528fc945",
+      "receipt": true,
+      "result": "PASS"
+    },
+    {
+      "id": "L5b",
+      "title": "resolve 60/40",
+      "expected_status": "Resolved",
+      "actual_status": "Resolved",
+      "tx": "0x9809672be47cc9575c7d2fcea3e7505629ad5b511a907147532404651cafb759",
+      "receipt": true,
+      "result": "PASS"
+    },
+    {
+      "id": "L6",
+      "title": "balance reconciliation",
+      "expected_status": "integer_balances",
+      "actual_status": "integer_balances",
+      "balances": {
+        "poster": 9998400000,
+        "worker": 1592000,
+        "treasury": 8000,
+        "escrow": 0
+      },
+      "result": "PASS"
+    }
+  ],
+  "passed": 7,
+  "total": 7,
+  "all_passed": true
+}

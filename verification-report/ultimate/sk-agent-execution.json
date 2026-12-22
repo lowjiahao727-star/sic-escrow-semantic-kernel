@@ -1,0 +1,119 @@
+{
+  "mode": "deterministic SK Kernel.invoke (no model API)",
+  "model_mode": "NOT RUN (SIC_AGENT_MODEL not configured)",
+  "steps": [
+    {
+      "tool": "sic_post_task",
+      "arguments": {
+        "amountUsdc": "1",
+        "inSeconds": "3600",
+        "spec": "SK Agent lifecycle"
+      },
+      "audit_events": [
+        {
+          "ts": 1797935535.2741916,
+          "role": "poster",
+          "tool": "sic_post_task",
+          "allowed": true,
+          "reason": ""
+        },
+        {
+          "ts": 1797935535.2747393,
+          "role": "poster",
+          "tool": "sic_post_task",
+          "allowed": true,
+          "reason": ""
+        }
+      ],
+      "kernel_invoked": true,
+      "tx": "0x4bcd80f8da287fc08a30bdd29629265598a8c12b8022a43e82aa2e78a6f2ae8a"
+    },
+    {
+      "tool": "sic_claim",
+      "arguments": {
+        "taskId": "1"
+      },
+      "audit_events": [
+        {
+          "ts": 1797935535.565561,
+          "role": "worker",
+          "tool": "sic_claim",
+          "allowed": true,
+          "reason": ""
+        },
+        {
+          "ts": 1797935535.5655882,
+          "role": "worker",
+          "tool": "sic_claim",
+          "allowed": true,
+          "reason": ""
+        }
+      ],
+      "kernel_invoked": true,
+      "tx": "0x7930100668241927e5de21f77039d808c8392e09f0dd03f52048cd1e8c9c68e3"
+    },
+    {
+      "tool": "sic_submit",
+      "arguments": {
+        "taskId": "1",
+        "result": "SK Agent result"
+      },
+      "audit_events": [
+        {
+          "ts": 1797935535.732887,
+          "role": "worker",
+          "tool": "sic_submit",
+          "allowed": true,
+          "reason": ""
+        },
+        {
+          "ts": 1797935535.7329075,
+          "role": "worker",
+          "tool": "sic_submit",
+          "allowed": true,
+          "reason": ""
+        }
+      ],
+      "kernel_invoked": true,
+      "tx": "0x01fe9f3ee8c044effa019f00c22173460e76112ed9b2f87e2d139a0112d3bc16"
+    },
+    {
+      "tool": "sic_accept",
+      "arguments": {
+        "taskId": "1"
+      },
+      "audit_events": [
+        {
+          "ts": 1797935535.7586257,
+          "role": "poster",
+          "tool": "sic_accept",
+          "allowed": true,
+          "reason": ""
+        },
+        {
+          "ts": 1797935535.758676,
+          "role": "poster",
+          "tool": "sic_accept",
+          "allowed": true,
+          "reason": ""
+        }
+      ],
+      "kernel_invoked": true,
+      "tx": "0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f"
+    }
+  ],
+  "balances": {
+    "poster": 9999000000,
+    "worker": 995000,
+    "treasury": 5000,
+    "escrow": 0
+  },
+  "checks": {
+    "four_kernel_invocations": true,
+    "audit_events_emitted": true,
+    "all_receipts_0x1": true,
+    "worker_paid_net": true,
+    "escrow_drained": true
+  },
+  "passed": true
+}

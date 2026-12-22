@@ -130,7 +130,7 @@ CRITERIA: tuple[Criterion, ...] = (
         title="CI 实际跑通 (3.11/3.12/3.13) + 测试产物",
         code=(".github/workflows/ci.yml",),
         tests=("tests/test_safety.py",),
-        evidence=("verification-report/ci-config.json",),
+        evidence=("verification-report/ci-results.json",),
         pytest_target="tests/test_safety.py",
     ),
 )
@@ -261,12 +261,28 @@ def integrated_evaluate(run_tests: bool = True) -> dict:
         code_ok = all(_nonempty(ROOT / p) for p in c.code)
         test_files_ok = all(_nonempty(ROOT / p) for p in c.tests)
         ev_records = [evidence_by_path.get(p, {}) for p in c.evidence]
-        ev_ok = (
-            all(r.get("nonempty") for r in ev_records)
-            and all(r.get("sha256") for r in ev_records)
-            and not any(r.get("path") in integrity["stale_evidence"] for r in ev_records)
-            and all(not r.get("commit") or r.get("commit") == ev.current_commit() for r in ev_records)
-        )
+        if c.id == "C10":
+            # C10 must use a REAL, current-commit CI run with all jobs success.
+            try:
+                ci = json.loads((ROOT / "verification-report/ci-results.json").read_text(encoding="utf-8"))
+            except Exception:
+                ci = {}
+            head = ev.current_commit()
+            jobs = ci.get("jobs", {})
+            ci_ok = (
+                ci.get("head_commit") == head
+                and ci.get("conclusion") == "success"
+                and bool(jobs)
+                and all(v == "success" for v in jobs.values())
+            )
+            ev_ok = ci_ok
+        else:
+            ev_ok = (
+                all(r.get("nonempty") for r in ev_records)
+                and all(r.get("sha256") for r in ev_records)
+                and not any(r.get("path") in integrity["stale_evidence"] for r in ev_records)
+                and all(not r.get("commit") or r.get("commit") == ev.current_commit() for r in ev_records)
+            )
         if c.pytest_target is None:
             status = "NOT RUN"
         elif exit_code != 0 or not test_files_ok:

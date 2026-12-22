@@ -5,12 +5,13 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 from semantic_kernel import Kernel
 from semantic_kernel.connectors.mcp import MCPStdioPlugin
 
 from .network import NetworkConfig, NetworkInfo, probe_chain_id
-from .security import assert_rpc_allowed, build_env, redact_url
+from .security import assert_rpc_allowed, build_env, redact_url, resolve_key
 from .version import MCP_NPX_ARGS
 
 BASE_ESCROW = "0x6a156bb17046cb941b79ac7691b242163f98a472"
@@ -60,6 +61,9 @@ class SicMcpClient:
     usdc: str | None = None
     allow_writes: bool = False
     private_key: str | None = field(default=None, repr=False)
+    approval_required: bool = False
+    approval_token: str | None = None
+    budget: Any | None = None  # optional BudgetLedger (duck-typed)
     role: str = "observer"
     kernel: Kernel = field(default_factory=Kernel)
     _mcp: MCPStdioPlugin | None = field(default=None, init=False, repr=False)
@@ -99,7 +103,7 @@ class SicMcpClient:
         # public fields must NOT change authorization (PHASE 2 A1/A4).
         self._frozen = FrozenSecurityConfig(
             role=self.role, allow_writes=self.allow_writes,
-            has_key=bool(self.private_key),
+            has_key=bool(resolve_key(self.private_key)),
             chain_id=self.network.chain_id, network=self.network.network,
         )
         self._mcp = MCPStdioPlugin(

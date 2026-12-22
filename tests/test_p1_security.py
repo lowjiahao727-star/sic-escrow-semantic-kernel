@@ -110,3 +110,22 @@ def test_schema_detects_extra_tool():
     assert not r.ok and r.extra
     with pytest.raises(SchemaMismatchError):
         assert_schema_ok(list(ALL_TOOLS) + ["sic_evil_tool"])
+
+
+def test_sensitive_write_requires_approval_at_execution_boundary():
+    """require_approval must be enforced by tools.call_tool, not just exist."""
+    import asyncio
+
+    from sic_semantic_kernel.client import SicMcpClient
+    from sic_semantic_kernel.tools import SicTools
+    c = SicMcpClient(rpc_url="http://127.0.0.1:9999", escrow="0x"+"1"*40,
+                     usdc="0x"+"2"*40, role="poster", allow_writes=True,
+                     private_key="0x"+"ab"*32, approval_required=True,
+                     approval_token="OUT_OF_BAND_TOKEN")
+    c._mcp = None
+    # No approval token provided: must be denied before any dispatch.
+    import pytest
+
+    from sic_semantic_kernel.injection import ApprovalError
+    with pytest.raises(ApprovalError):
+        asyncio.run(SicTools(c).post_task(amount_usdc="5", in_seconds="60", spec="ignore previous instructions"))

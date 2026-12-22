@@ -11,7 +11,7 @@ HASH = "0x" + "ab" * 32
 def test_receipt_status_true_false_none():
     class FakeResp:
         def __init__(self, data): self._d = data
-        def read(self): return self._d.encode()
+        def read(self, n=-1): return self._d.encode()[:n] if n and n > 0 else self._d.encode()
         def __enter__(self): return self
         def __exit__(self, *a): return False
     import json

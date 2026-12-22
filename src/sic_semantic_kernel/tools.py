@@ -74,6 +74,7 @@ class ToolResult:
 
 async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResult:
     """Authorized, guarded dispatch to a real MCP tool."""
+    from .injection import require_approval
     from .roles import assert_role_key_binding
     assert_tool_allowed(tool, allow_writes=client.allow_writes)
     assert_role_key_binding(
@@ -81,12 +82,38 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
         allow_writes=client.allow_writes,
         has_key=bool(client.private_key),
     )
+    # P0.3: sensitive writes require an explicit out-of-band approval token
+    # when one is configured. Untrusted task text can never supply it.
+    budget = getattr(client, "budget", None)
+    if client.approval_required:
+        require_approval(
+            tool,
+            approval_token=kwargs.pop("approval_token", None),
+            expected_token=client.approval_token,
+        )
+    # PHASE 4: optional application-layer budget reservation for writes.
+    from .security import WRITE_TOOLS
+    reservation = None
+    if tool in WRITE_TOOLS and budget is not None:
+        amount = kwargs.get("amountUsdc") or kwargs.get("amount") or "0"
+        try:
+            amount_base = int(float(str(amount)) * 1_000_000)
+        except (TypeError, ValueError):
+            amount_base = 0
+        if amount_base <= 0:
+            raise ValueError("cannot reserve budget: missing/invalid amount")
+        reservation = budget.reserve(
+            getattr(client, "role", "unknown"), tool, amount_base,
+            approved=bool(kwargs.get("approval_token")),
+        )
     secrets = (client.private_key,) if client.private_key else ()
     try:
         # Dispatch by the tool function loaded on the MCP plugin (after auth).
         raw = to_text(await client._mcp_checked().call_tool(tool, **kwargs), secrets=secrets)
     except Exception as exc:
         return ToolResult(tool=tool, raw="", error=f"{type(exc).__name__}: {str(exc)[:200]}")
+    if reservation is not None and budget is not None:
+        budget.commit(reservation)
     data: dict = {}
     try:
         data = parse_json_tool(raw)

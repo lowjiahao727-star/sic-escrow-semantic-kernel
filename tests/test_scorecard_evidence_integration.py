@@ -64,3 +64,20 @@ def test_manual_pass_without_evidence_rejected():
     rep = ev.build_integrity_report(["verification-report/NO_SUCH_FILE.json"], ctx)
     assert rep["integrity_ok"] is False
     assert "verification-report/NO_SUCH_FILE.json" in rep["empty_evidence"]
+
+
+def test_c10_rejects_cancelled_and_stale_ci(tmp_path, monkeypatch):
+    """C10 must not PASS with cancelled jobs or a stale commit."""
+    import json as _json
+
+    from sic_semantic_kernel import evidence as ev
+    from sic_semantic_kernel import scorecard as sc
+    ci = tmp_path / "ci-results.json"
+    ci.write_text(_json.dumps({
+        "head_commit": ev.current_commit(), "conclusion": "failure",
+        "jobs": {"e2e": "success", "test (macos, 3.11)": "cancelled"},
+    }))
+    monkeypatch.setattr(sc, "ROOT", tmp_path)
+    data = sc.integrated_evaluate(run_tests=False)
+    c10 = next(c for c in data["criteria"] if c["id"] == "C10")
+    assert c10["status"] != "PASS"

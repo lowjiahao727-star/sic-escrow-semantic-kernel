@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from .onchain import receipt_status as _rpc_receipt_status
 from .orchestration import TxAttempt, classify_outcome, retry_decision
 
-TX_HASH_RE = __import__("re").compile(r"^0x[0-9a-fA-F]{64}$")
+TX_HASH_RE = __import__("re").compile(r"^0x[0-9a-fA-F]{64}\Z")
 
 
 @dataclass(frozen=True)

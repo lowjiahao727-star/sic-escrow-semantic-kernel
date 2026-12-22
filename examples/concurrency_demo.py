@@ -154,7 +154,6 @@ def conflict_ok(loser: dict, *, expected_tool: str) -> bool:
     expected tool and NOT an infra/unknown error. We additionally verify the
     on-chain final state separately (see C1/C2)."""
     d = decode_result(loser, expected_tool)
-    raw = str(d["raw_error"] or "")
     # Do NOT depend on the tool name appearing in the error text: the MCP
     # server serializes reverts in two formats ('The contract function "X"
     # reverted.' and 'Transaction reverted: 0x...'). Both are genuine contract

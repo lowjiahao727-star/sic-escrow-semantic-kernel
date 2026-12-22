@@ -1,0 +1,134 @@
+"""Application-layer budget control (PHASE 4).
+
+Integer base-unit accounting with per-agent + global limits, daily cap,
+atomic reservation under concurrency, explicit approval threshold, and an
+append-only audit trail. The upstream MCP spend limit and the on-chain caps
+remain independent final lines of defence.
+
+Not a substitute for the escrow contract; an additional safety boundary.
+"""
+from __future__ import annotations
+
+import json
+import threading
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any
+
+
+class BudgetError(RuntimeError):
+    """Raised when a budget rule rejects an operation."""
+
+
+@dataclass
+class BudgetDecision:
+    ts: float
+    agent_id: str
+    operation: str
+    amount_base: int
+    allowed: bool
+    reason: str = ""
+    reservation_id: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class BudgetState:
+    """In-memory ledger. Persist via to_dict() for cross-restart auditing."""
+    spent_base: int = 0
+    spent_today_base: int = 0
+    day: str = ""
+    reservations: dict[str, int] = field(default_factory=dict)
+    decisions: list[dict[str, Any]] = field(default_factory=list)
+
+
+class BudgetLedger:
+    """Thread-safe, integer-only budget ledger."""
+
+    def __init__(self, *, max_per_tx_base: int, max_cumulative_base: int,
+                 max_daily_base: int | None = None,
+                 approval_threshold_base: int | None = None) -> None:
+        if any(isinstance(v, bool) or not isinstance(v, int) or v < 0
+               for v in (max_per_tx_base, max_cumulative_base)):
+            raise ValueError("budget limits must be non-negative integers")
+        if max_daily_base is not None and (isinstance(max_daily_base, bool)
+                                           or not isinstance(max_daily_base, int) or max_daily_base < 0):
+            raise ValueError("daily limit must be a non-negative integer")
+        self.max_per_tx = max_per_tx_base
+        self.max_cumulative = max_cumulative_base
+        self.max_daily = max_daily_base
+        self.approval_threshold = approval_threshold_base
+        self._state = BudgetState()
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def _day() -> str:
+        return time.strftime("%Y-%m-%d", time.gmtime())
+
+    def _record(self, agent_id: str, operation: str, amount: int, allowed: bool,
+                reason: str, reservation_id: str = "") -> BudgetDecision:
+        d = BudgetDecision(time.time(), agent_id, operation, amount, allowed, reason, reservation_id)
+        self._state.decisions.append(d.to_dict())
+        return d
+
+    def reserve(self, agent_id: str, operation: str, amount_base: int, *,
+                approved: bool = False) -> str:
+        """Atomically check limits and reserve an amount. Returns reservation id.
+
+        Commit() or release() must follow. Raises BudgetError on any violation.
+        """
+        if isinstance(amount_base, bool) or not isinstance(amount_base, int) or amount_base <= 0:
+            raise BudgetError("amount must be a positive integer in base units")
+        with self._lock:
+            day = self._day()
+            if self._state.day != day:
+                self._state.day = day
+                self._state.spent_today_base = 0
+            reserved = sum(self._state.reservations.values())
+            if amount_base > self.max_per_tx:
+                self._record(agent_id, operation, amount_base, False, "per_tx_exceeded")
+                raise BudgetError("amount exceeds per-transaction limit")
+            if self._state.spent_base + reserved + amount_base > self.max_cumulative:
+                self._record(agent_id, operation, amount_base, False, "cumulative_exceeded")
+                raise BudgetError("cumulative budget exceeded")
+            if self.max_daily is not None and self._state.spent_today_base + reserved + amount_base > self.max_daily:
+                self._record(agent_id, operation, amount_base, False, "daily_exceeded")
+                raise BudgetError("daily budget exceeded")
+            if self.approval_threshold is not None and amount_base >= self.approval_threshold and not approved:
+                self._record(agent_id, operation, amount_base, False, "approval_required")
+                raise BudgetError("explicit approval required for high-value operation")
+            rid = f"{int(time.time()*1e6)}-{len(self._state.reservations)}"
+            self._state.reservations[rid] = amount_base
+            self._record(agent_id, operation, amount_base, True, "reserved", rid)
+            return rid
+
+    def commit(self, reservation_id: str) -> None:
+        with self._lock:
+            amount = self._state.reservations.pop(reservation_id, None)
+            if amount is None:
+                raise BudgetError("unknown or already-committed reservation")
+            self._state.spent_base += amount
+            self._state.spent_today_base += amount
+
+    def release(self, reservation_id: str) -> None:
+        with self._lock:
+            if self._state.reservations.pop(reservation_id, None) is None:
+                raise BudgetError("unknown or already-released reservation")
+
+    def snapshot(self) -> dict[str, Any]:
+        with self._lock:
+            return {
+                "spent_base": self._state.spent_base,
+                "spent_today_base": self._state.spent_today_base,
+                "day": self._state.day,
+                "reserved_base": sum(self._state.reservations.values()),
+                "limits": {"per_tx": self.max_per_tx, "cumulative": self.max_cumulative,
+                           "daily": self.max_daily, "approval_threshold": self.approval_threshold},
+                "decisions": list(self._state.decisions),
+            }
+
+    def save(self, path: str | Path) -> None:
+        Path(path).write_text(json.dumps(self.snapshot(), indent=2), encoding="utf-8")

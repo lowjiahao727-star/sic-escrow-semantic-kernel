@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 import urllib.request
 
+MAX_RPC_RESPONSE_BYTES = 1_048_576  # 1 MiB hard cap
+
 _BALANCE_OF_SELECTOR = "0x70a08231"  # balanceOf(address)
 
 
@@ -23,7 +25,7 @@ def _call(rpc_url: str, method: str, params: list, timeout: float = 10.0):
             raise RuntimeError(f"RPC redirect {code} refused")
     opener = urllib.request.build_opener(_NoRedirect)
     with opener.open(req, timeout=timeout) as resp:
-        return json.loads(resp.read()).get("result")
+        return json.loads(resp.read(MAX_RPC_RESPONSE_BYTES)).get("result")
 
 
 def chain_id(rpc_url: str) -> int:

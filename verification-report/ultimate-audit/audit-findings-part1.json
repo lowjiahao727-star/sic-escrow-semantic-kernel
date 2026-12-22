@@ -1,0 +1,62 @@
+{
+  "source": "independent subagent audit",
+  "findings": [
+    {
+      "id": "A1",
+      "severity": "HIGH",
+      "file": "scorecard.py/ci-config.json",
+      "finding": "C10 uses static config as CI evidence; no real run/job status; ci_run_id empty",
+      "fix": "C10 must require commit-bound CI run JSON with job conclusions; cancelled/failure => NOT VERIFIED/FAIL"
+    },
+    {
+      "id": "A2",
+      "severity": "HIGH",
+      "file": "evidence.py",
+      "finding": "No real CI validation; self-consistent fabricated PASS accepted; no baseline SHA256; cancelled jobs not rejected",
+      "fix": "require commit+runID+job status+command+exit code+SHA256 baseline"
+    },
+    {
+      "id": "A3",
+      "severity": "HIGH",
+      "file": ".gitignore",
+      "finding": ".env/*.key/secrets.json not ignored; real key could be committed",
+      "fix": "add ignore patterns; keep .env.example"
+    },
+    {
+      "id": "A4",
+      "severity": "MEDIUM",
+      "file": "security_showcase.py",
+      "finding": "15 unit/fake-MCP checks labeled as real attacks",
+      "fix": "add layer field; rename to security unit checks"
+    },
+    {
+      "id": "A5",
+      "severity": "MEDIUM",
+      "file": "showcase.sh",
+      "finding": "pipelines + unconditional SHOWCASE_PASS; failures/stderr hidden; no per-stage status",
+      "fix": "capture stdout/stderr, check PIPESTATUS, per-stage PASS/FAIL/NOT RUN"
+    },
+    {
+      "id": "A6",
+      "severity": "MEDIUM",
+      "file": "verify-all.sh",
+      "finding": "1b/2b echo only but imply actual chain-id/deploy verification",
+      "fix": "actually run checks or mark explicitly NOT RUN"
+    },
+    {
+      "id": "A7",
+      "severity": "MEDIUM",
+      "file": "test_mutation_effectiveness.py",
+      "finding": "mutation tests don't mutate production code; false confidence",
+      "fix": "real monkeypatch of production functions, assert red then restore"
+    },
+    {
+      "id": "A8",
+      "severity": "LOW-MEDIUM",
+      "file": "recovery_fault_demo.py",
+      "finding": "F3/F4a not real injection; hardcoded decision; report not commit-bound",
+      "fix": "real delayed receipt, call recovery function, bind commit/exit"
+    }
+  ],
+  "note": "AI-assisted, not third-party"
+}

@@ -94,6 +94,10 @@ class WireCapture:
     def dump(self) -> list[dict[str, Any]]:
         return list(self.frames)
 
+    def metadata(self) -> dict[str, Any]:
+        return {"frame_count": len(self.frames), "dropped_frames": self.dropped,
+                "complete": self.dropped == 0}
+
 
 @asynccontextmanager
 async def capturing_stdio_client(
@@ -194,4 +198,5 @@ def validate_wire_capture(frames: list[dict[str, Any]]) -> dict[str, Any]:
         "jsonrpc_ids_present": len(ids) > 0,
         "frames_parseable": all(f.get("parse_ok") for f in frames),
         "frame_count": len(frames),
+        "dropped_frames": None,
     }

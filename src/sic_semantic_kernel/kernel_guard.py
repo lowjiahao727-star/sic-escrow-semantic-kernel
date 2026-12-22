@@ -48,10 +48,16 @@ class ProtectedKernelTools:
         self.events: list[dict] = []
 
     def _authorize(self, tool: str) -> None:
+        # Use the SAME frozen config as the dispatch gate (client._mcp_checked).
+        # Reading mutable public fields here would let a post-connect mutation
+        # produce an authorization decision that dispatch later rejects.
+        cfg = self.client._frozen
+        if cfg is None:
+            raise RuntimeError("not connected; authorization unavailable")
         assert_role_key_binding(
-            self.client.role, tool,
-            allow_writes=self.client.allow_writes,
-            has_key=bool(self.client.private_key),
+            cfg.role, tool,
+            allow_writes=cfg.allow_writes,
+            has_key=cfg.has_key,
         )
 
     def make_filter(self):

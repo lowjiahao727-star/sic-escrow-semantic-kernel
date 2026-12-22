@@ -89,6 +89,15 @@ def assert_tool_allowed(tool: str, *, allow_writes: bool) -> None:
         raise GuardError(f"{tool} is a write tool; construct with allow_writes=True.")
 
 
+def resolve_key(private_key: str | None = None) -> str | None:
+    """Single source of truth for signing key resolution.
+
+    Explicit per-instance key takes precedence; SIC_PRIVATE_KEY env is the
+    fallback. ALL authorization decisions and subprocess env must use this.
+    """
+    return private_key or os.getenv("SIC_PRIVATE_KEY") or None
+
+
 def build_env(
     rpc_url: str,
     escrow: str,
@@ -113,7 +122,7 @@ def build_env(
     if os.getenv("SIC_MCP_MAX_TASK_USDC"):
         env["SIC_MCP_MAX_TASK_USDC"] = os.environ["SIC_MCP_MAX_TASK_USDC"].strip()
     from .roles import KEY_BEARING_ROLES
-    key = private_key or os.getenv("SIC_PRIVATE_KEY")
+    key = resolve_key(private_key)
     # Observer cannot ever receive a key, regardless of allow_writes.
     if allow_writes and role in KEY_BEARING_ROLES and key:
         env["SIC_PRIVATE_KEY"] = key

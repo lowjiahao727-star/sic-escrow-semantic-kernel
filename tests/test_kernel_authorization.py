@@ -176,3 +176,25 @@ def test_guarded_dispatch_has_no_raw_tool_attributes():
     assert not hasattr(guarded, "sic_post_task")
     assert not hasattr(guarded, "sic_accept")
     assert hasattr(guarded, "call_tool")
+
+
+def test_authorization_uses_frozen_config_not_mutable_fields():
+    """Mutating client.role after connect must NOT change authorization."""
+    from sic_semantic_kernel.client import FrozenSecurityConfig, SicMcpClient
+    from sic_semantic_kernel.kernel_guard import ProtectedKernelTools
+    from sic_semantic_kernel.security import GuardError
+    from sic_semantic_kernel.tools import SicTools
+    c = SicMcpClient(rpc_url="http://127.0.0.1:9999", escrow=ADDR, usdc=ADDR,
+                     role="observer", allow_writes=False, private_key=None)
+    c._mcp = FakeMcp()
+    c._frozen = FrozenSecurityConfig(role="observer", allow_writes=False,
+                                     has_key=False, chain_id=31337, network="local-anvil")
+    c._chain_prober = lambda _u: 31337
+    g = ProtectedKernelTools(c, SicTools(c))
+    # Simulate post-connect mutation to a privileged role.
+    c.role = "poster"; c.allow_writes = True; c.private_key = KEY
+    try:
+        g._authorize("sic_post_task")
+        raise AssertionError("mutable fields changed authorization")
+    except GuardError:
+        pass

@@ -35,33 +35,39 @@ anvil --version 2>/dev/null | head -1 | tee -a "$SUMMARY"
 echo "git HEAD: $(git rev-parse HEAD)" | tee -a "$SUMMARY"
 echo "SIC_MAINNET unset; local Anvil only" | tee -a "$SUMMARY"
 
-log "1/9 Unit + security + integration tests"
+log "1/11 Unit + security + integration tests"
 python3 -m pytest tests/ -q --tb=no 2>&1 | tail -2 | tee -a "$SUMMARY"
 
-log "2/9 Ruff + Mypy"
+log "2/11 Ruff + Mypy"
 python3 -m ruff check src/ tests/ --output-format concise | tail -1 | tee -a "$SUMMARY"
 python3 -m mypy src/sic_semantic_kernel --ignore-missing-imports 2>&1 | tail -1 | tee -a "$SUMMARY"
 
-log "3/9 Security attack showcase (15 scenarios)"
+log "3/11 Security attack showcase (15 scenarios)"
 python3 examples/security_showcase.py 2>/dev/null | tee -a "$SUMMARY"
 
-log "4/9 Local Anvil two-agent lifecycle (SK write tools)"
+log "4/11 Local Anvil two-agent lifecycle (SK write tools)"
 python3 examples/sk_writes_demo.py --execute 2>&1 | tail -8 | tee -a "$SUMMARY"
 
-log "5/9 SDK settlement + independent audit"
+log "5/11 SDK settlement + independent audit"
 python3 examples/two_agent_demo.py --execute 2>&1 | tail -6 | tee -a "$SUMMARY"
 python3 examples/audit_demo.py --execute 2>&1 | grep -E "Overall|RECEIPTS_OK|AUDIT_PASS" | tee -a "$SUMMARY"
 
-log "6/9 REAL MCP stdio E2E (initialize/tools/list/tools/call)"
+log "6/11 Full escrow lifecycle (real Anvil)"
+python3 examples/lifecycle_demo.py 2>&1 | tail -8 | tee -a "$SUMMARY"
+
+log "7/11 Framework-native SK Agent execution (kernel.invoke)"
+python3 examples/sk_agent_demo.py 2>&1 | tail -6 | tee -a "$SUMMARY"
+
+log "8/11 REAL MCP stdio E2E (initialize/tools/list/tools/call)"
 python3 examples/real_mcp_e2e.py 2>&1 | tail -6 | tee -a "$SUMMARY"
 
-log "7/9 Concurrency & race conditions (real Anvil)"
+log "9/11 Concurrency & race conditions (real Anvil)"
 python3 examples/concurrency_demo.py 2>&1 | tail -6 | tee -a "$SUMMARY"
 
-log "8/9 Transaction fault recovery"
+log "10/11 Transaction fault recovery"
 python3 examples/recovery_fault_demo.py 2>&1 | tail -6 | tee -a "$SUMMARY"
 
-log "9/9 Evidence-driven scorecard"
+log "11/11 Evidence-driven scorecard"
 python3 -m sic_semantic_kernel.scorecard 2>&1 | tail -1 | tee -a "$SUMMARY"
 
 log "SHOWCASE_PASS — all stages executed locally; no mainnet transaction was sent."

@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0",
+  "commit_sha": "e9003848bc4b53043967aab5b94ff840e8079e9c",
+  "generated_at": 1797936623.1397858,
+  "workflow_run_id": null,
+  "job_conclusions": null,
+  "commands": [
+    "python3 -m pytest tests/ -q",
+    "bash scripts/showcase.sh",
+    "bash scripts/verify-all.sh"
+  ],
+  "evidence": [
+    {
+      "path": "verification-report/ultimate/real-mcp-e2e.json",
+      "sha256": "303ffbcfffbd0b837a7f4bb8d4d9dc28a1bf8ef0e635a544bbf7d3859344a392",
+      "size": 44536
+    },
+    {
+      "path": "verification-report/ultimate/lifecycle-report.json",
+      "sha256": "b4b21eaf1f0f326bdbc1558efbdd65bd6a8002f8222ca9b3c35cb57b0f68062a",
+      "size": 2004
+    },
+    {
+      "path": "verification-report/ultimate/sk-agent-execution.json",
+      "sha256": "697ebb742613176cf468ce20d6bb731e81f9fd71b8ad00b9a2b0b54e89e5e07c",
+      "size": 2830
+    },
+    {
+      "path": "verification-report/ultimate/concurrency-report.json",
+      "sha256": "fc22dd33f97998443238e4a1e565451312f6581e3bf00f3cef87a0391e568fbd",
+      "size": 3180
+    },
+    {
+      "path": "verification-report/ultimate/recovery-report.json",
+      "sha256": "41923e196fee9229729037d707cb2be7eaf9ba0f006676932fd48330957a174b",
+      "size": 3051
+    },
+    {
+      "path": "verification-report/showcase.json",
+      "sha256": "a6f1ee36066491184dedad15de41d578bd0f539f472e8839fb8c3671957c4e48",
+      "size": 7348
+    }
+  ],
+  "anvil_tx_hashes": [
+    "0x01fe9f3ee8c044effa019f00c22173460e76112ed9b2f87e2d139a0112d3bc16",
+    "0x0494a7d56fa03c4bac656db01703c67d64db1dbad22fe180d5116e0aa81cbb12",
+    "0x04da9231f2b19af3d7b6753c10d5958a3cad04dc07dfd2cafe0d948b4ccacc78",
+    "0x11a4cdd7718dc9897d9134dd82d6813010765856e9ef73c5151f7e409b060084",
+    "0x28fbf865f8cda572f81838ca8eb37c4a30a7b085757495e5c7f6cea7cf8a3c0f",
+    "0x3aa9e37b354b22f3403d633d418ff9e4269c08fbb66c064ed7d3fc34e3f96c4a",
+    "0x4159b1d8a9b97ffdd7305e744c65085631c39279ed7b915dce22630f7ae9af47",
+    "0x496dc80e6af987ad2eb42d818fe006d6d4810ed041236dd97a51dd58528fc945",
+    "0x4bcd80f8da287fc08a30bdd29629265598a8c12b8022a43e82aa2e78a6f2ae8a",
+    "0x7930100668241927e5de21f77039d808c8392e09f0dd03f52048cd1e8c9c68e3",
+    "0x8197d107d1606c60649984e118fca4eac10bb460699457fd106e225f94fad21c",
+    "0x9809672be47cc9575c7d2fcea3e7505629ad5b511a907147532404651cafb759",
+    "0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f",
+    "0xf5c2abf494229095d26c3874e1c350d69cfc2cc2140395fb353125b4c7841a59"
+  ],
+  "verification_status": {
+    "tests": "PASS (260)",
+    "ruff": "PASS",
+    "mypy": "PASS",
+    "showcase": "see showcase-summary.txt",
+    "ci": "see ci-results.json"
+  },
+  "note": "AI-assisted self-generated evidence; not third-party. No mainnet tx."
+}

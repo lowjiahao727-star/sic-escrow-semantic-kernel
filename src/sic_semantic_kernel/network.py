@@ -23,6 +23,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
+MAX_RPC_RESPONSE_BYTES = 1_048_576  # 1 MiB hard cap
+
 from .security import GuardError, is_local_rpc, redact, redact_url, rpc_host
 
 CHAIN_LOCAL = 31337
@@ -42,7 +44,7 @@ SUPPORTED_CHAINS = {
 KNOWN_BASE_MAINNET_ESCROW = "0x6a156bb17046cb941b79ac7691b242163f98a472"
 KNOWN_BASE_MAINNET_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
 
-_ADDR_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
+_ADDR_RE = re.compile(r"^0x[0-9a-fA-F]{40}\Z")
 
 
 class NetworkConfigError(GuardError):
@@ -81,7 +83,7 @@ def probe_chain_id(rpc_url: str, timeout: float = 10.0) -> int:
             final_host = (urlparse(resp.geturl()).hostname or "").lower().rstrip(".")
             if final_host != rpc_host(rpc_url):
                 raise NetworkConfigError("RPC response host differs from requested host")
-            body = json.loads(resp.read())
+            body = json.loads(resp.read(MAX_RPC_RESPONSE_BYTES))
     except NetworkConfigError:
         raise  # preserve explicit refusal reasons (e.g. redirect denied)
     except Exception as exc:

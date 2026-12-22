@@ -163,6 +163,14 @@ def validate_evidence_package(report_dir: str | Path = ROOT / "verification-repo
             issues.append(f"{f.name}: stale commit {commit[:8]} != {current_commit()[:8]}")
         if data.get("manual") is True:
             issues.append(f"{f.name}: manually marked (fabrication risk)")
+        # CI job conclusions: cancelled/queued/skipped are NOT PASS.
+        jobs = data.get("jobs")
+        if isinstance(jobs, dict):
+            for jname, concl in jobs.items():
+                if concl in ("cancelled", "queued", "skipped", "in_progress", None):
+                    issues.append(f"{f.name}: job {jname} is {concl} (not PASS)")
+        if data.get("conclusion") in ("cancelled", "queued"):
+            issues.append(f"{f.name}: overall conclusion {data['conclusion']} is not PASS")
         # Contradiction: PASS claim with non-zero exit code.
         exit_code = data.get("test_exit_code", data.get("exit_code"))
         if data.get("result") == "PASS" and exit_code not in (None, 0):

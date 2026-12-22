@@ -78,3 +78,15 @@ def test_agent_plugin_repr_and_str_hide_url_secret():
     for s in (repr(p), str(p)):
         assert FAKE_TOKEN not in s and FAKE_API_KEY not in s
         assert "127.0.0.1" in s  # useful host kept for debugging
+
+
+def test_key_resolution_consistent_between_frozen_and_env(monkeypatch):
+    from sic_semantic_kernel.client import SicMcpClient
+    from sic_semantic_kernel.security import build_env, resolve_key
+    monkeypatch.setenv("SIC_PRIVATE_KEY", "0x" + "ab" * 32)
+    c = SicMcpClient(rpc_url="http://127.0.0.1:1", escrow="0x" + "1" * 40,
+                     usdc="0x" + "2" * 40, role="poster", allow_writes=True, private_key=None)
+    assert bool(resolve_key(c.private_key)) is True
+    env = build_env(c.rpc_url, c.escrow, c.usdc, allow_writes=True,
+                    private_key=c.private_key, role=c.role)
+    assert "SIC_PRIVATE_KEY" in env  # frozen has_key must match this
