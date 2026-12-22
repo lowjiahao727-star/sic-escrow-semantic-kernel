@@ -108,7 +108,7 @@ class SicMcpClient:
             command="npx",
             args=list(MCP_NPX_ARGS),
             env=build_env(
-                self.rpc_url, self.escrow, self.usdc,
+                self.rpc_url, self.escrow or "", self.usdc or "",
                 allow_writes=self.allow_writes, private_key=self.private_key,
                 role=self.role,
             ),
