@@ -4,12 +4,12 @@ Python 3.12.15
 v24.22.1
 forge Version: 1.11.0
 anvil Version: 1.11.0
-git HEAD: 9c06b9e84e817abb6bc3282e15c27b6c310a09c5
+git HEAD: 083020b9471ff5e9f60a592294d22b6f317ff4c2
 SIC_MAINNET unset; local Anvil only
 
 == 1/9 Unit + security + integration tests ==
 ......................                                                   [100%]
-238 passed in 16.43s
+238 passed in 16.97s
 
 == 2/9 Ruff + Mypy ==
 All checks passed!
@@ -22,14 +22,14 @@ Success: no issues found in 21 source files
 [PASS] S2 Worker → poster-only accept denied
     DENIED: RoleAuthorizationError: Role 'worker' is not permitted to call 'sic_accept'
     MCP calls: 0 | source: roles.py::ROLE_ALLOWLIST['worker']; kernel_guard.py::_make_protected_function
-[FAIL] S3 Raw MCP plugin access cannot bypass guard
-    RuntimeError: not connected
-    MCP calls: -1 | source: client.py::SicMcpClient._mcp_checked (guarded dispatch proxy)
+[PASS] S3 Raw MCP plugin access cannot bypass guard
+    DENIED: RuntimeError: not connected | has sic_post_task attr=False
+    MCP calls: 0 | source: client.py::SicMcpClient._mcp_checked (guarded dispatch proxy)
 [PASS] S4 Receipt None/timeout/error/malformed not misclassified
     receipt None->NEEDS_RECONCILIATION | RPC timeout->NEEDS_RECONCILIATION | RPC error->NEEDS_RECONCILIATION | malformed->NEEDS_RECONCILIATION | status 0x0->FAILED | status 0x1->CONFIRMED
     MCP calls: 0 | source: onchain.py::receipt_status; recovery.py::status_by_hash
 [PASS] S5 Evidence/SHA256 tampering detected (no fake PASS)
-    original_sha256=9c53fffba1afb39c... tampered_sha256=96f6f0b36d59ab68... change_detected=True
+    original_sha256=888bb7ebc75564e6... tampered_sha256=2b8094401b87d1cf... change_detected=True
     MCP calls: 0 | source: evidence.py::sha256_file, record_evidence; scorecard.py::integrated_evaluate
 [PASS] S6 Expired/forged key not forwarded by Observer
     observer env has no key=True
@@ -62,4 +62,35 @@ Success: no issues found in 21 source files
     DENIED TypeError: receipt_statuses[0] must be bool, got str
     MCP calls: 0 | source: audit.py::audit_settlement strict bool
 
-SECURITY_SHOWCASE: 14/15 PASS -> /root/workspace/moneyfinder/sic-escrow-semantic-kernel/verification-report/showcase.json
+SECURITY_SHOWCASE: 15/15 PASS -> /root/workspace/moneyfinder/sic-escrow-semantic-kernel/verification-report/showcase.json
+
+== 4/9 Local Anvil two-agent lifecycle (SK write tools) ==
+  1. SK poster sic_post_task -> task 1, tx 0x5d2bc0b5e5fe7ed853b3702751e71ca03dfc4959f376be2a6f933ed96a5fa989
+  2. SK worker sic_claim -> tx 0x9bfe861238b41e46ea2cce7e771ef1c6a0d2dc1c999b24a5eb148ed637af6d7e, status Assigned
+  3. SK worker sic_submit -> tx 0xf583b92dea2d143a5765bb3eb360b83b618197a13c38ead6651f335f79fd9bef, status Submitted
+  4. SK poster sic_accept -> tx 0x142ab6fa43987f308c68625c21d71aa74b5365d54564aea2abde19bebd1b7dcc, status Accepted
+  5. SK sic_read_task -> status Accepted, amount 0
+  SK_WRITES_PASS: post/claim/submit/accept all issued through Semantic Kernel MCP tools
+
+SK write-tools demo passed.
+
+== 5/9 SDK settlement + independent audit ==
+  ACCEPT_TX 0xb0a112996f00b928f242eeb716666356509a6b58dc66bb9bc1407504fe9da3fe
+  DELTA poster -100.000000 worker 99.500000 fee 0.500000 escrow 0.000000
+  STATUS Accepted
+  SETTLE_PASS
+
+Integration demo passed.
+- Overall: **PASS**
+RECEIPTS_OK: True
+AUDIT_PASS
+
+== 6/9 REAL MCP stdio E2E (initialize/tools/list/tools/call) ==
+  {
+    "step": "accept",
+    "hash": "0x11a4cdd7718dc9897d9134dd82d6813010765856e9ef73c5151f7e409b060084"
+  }
+]
+REAL_MCP_E2E: PASS
+
+== 7/9 Concurrency & race conditions (real Anvil) ==

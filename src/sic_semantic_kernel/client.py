@@ -64,7 +64,7 @@ class SicMcpClient:
     kernel: Kernel = field(default_factory=Kernel)
     _mcp: MCPStdioPlugin | None = field(default=None, init=False, repr=False)
     _frozen: FrozenSecurityConfig | None = field(default=None, init=False, repr=False)
-    _chain_prober: Callable[[str], int] = field(default=probe_chain_id, init=False, repr=False)
+    _chain_prober: Callable[[str], int] = field(default=None, init=False, repr=False)  # type: ignore[assignment]
 
     def __repr__(self) -> str:
         # rpc_url may embed an API key; never show the raw URL.
@@ -81,6 +81,7 @@ class SicMcpClient:
         if not self.escrow or not self.usdc:
             raise RuntimeError("escrow and usdc addresses are required (no silent defaults)")
         self.network: NetworkInfo | None = None
+        self._chain_prober = probe_chain_id
 
     def _validate_network(self) -> None:
         # Full validation with a real eth_chainId probe + explicit addresses.
