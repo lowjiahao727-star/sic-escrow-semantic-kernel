@@ -356,3 +356,12 @@ def test_f10_signer_scope_falls_back_to_key_fingerprint():
     assert _signer_scope_id(None, "0x" + "ab" * 32) == fp
     assert _signer_scope_id(None, "0x" + "cd" * 32) != fp
     assert _signer_scope_id(None, None) is None
+
+
+def test_f16_symlink_journal_rejected(tmp_path):
+    target = tmp_path / "target.jsonl"
+    target.write_text("", encoding="utf-8")
+    link = tmp_path / "link.jsonl"
+    link.symlink_to(target)
+    with pytest.raises(BudgetError, match="symlink"):
+        PersistentBudgetLedger(journal_path=link, **LIM)

@@ -79,6 +79,9 @@ class PersistentBudgetLedger(BudgetLedger):
                  **limits: Any) -> None:
         super().__init__(**limits)
         self._allow_legacy_migration = allow_legacy_migration
+        # F8: "hmac-sha256" when a key is supplied, otherwise "sha256"
+        # (tamper-evident only; a writer can recompute a plain SHA chain).
+        self.integrity_mode = "hmac-sha256" if key else "sha256"
         self.journal = Path(journal_path)
         self.journal.parent.mkdir(parents=True, exist_ok=True)
         self._lock_file = Path(str(self.journal) + ".lock")
@@ -87,7 +90,14 @@ class PersistentBudgetLedger(BudgetLedger):
         self._head = _GENESIS
         self._count = 0
         self._seen_events: set[str] = set()
+        self._reject_symlinks()
         self._replay()
+
+    def _reject_symlinks(self) -> None:
+        """F16: refuse symlinked journal/head/lock (TOCTOU hardening)."""
+        for p in (self.journal, self._head_path, self._lock_file):
+            if p.is_symlink():
+                raise BudgetError("budget journal path must not be a symlink (fail closed)")
 
     # ---- journal integrity (F8) ----
     def _chain_hash(self, prev: str, ev: dict[str, Any]) -> str:
@@ -222,6 +232,7 @@ class PersistentBudgetLedger(BudgetLedger):
             self._rebuild()
 
     def _rebuild(self) -> None:
+        self._reject_symlinks()
         lines = self._load_lines()
         if self._is_legacy(lines):
             if not self._allow_legacy_migration:
@@ -255,6 +266,7 @@ class PersistentBudgetLedger(BudgetLedger):
         self._rebuild()
 
     def _append(self, event: dict[str, Any]) -> None:
+        self._reject_symlinks()
         event = {"event_id": uuid.uuid4().hex, "ts": time.time(), **event}
         event["prev"] = self._head
         event["h"] = self._chain_hash(self._head, event)
