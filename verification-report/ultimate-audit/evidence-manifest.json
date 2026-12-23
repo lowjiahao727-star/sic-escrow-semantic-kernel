@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "binding": "bundle_tree_sha=SHA256 of sorted (path:sha256) over all evidence files excluding this manifest; stable under amend. External CI attestation binds full commit SHA.",
-  "bundle_tree_sha": "babf3d43f86658e34de6b53b64443963a02c99f33058efad26f7cc4c9d9c03b2",
+  "bundle_tree_sha": "8f7276cd92e2cf89034040e6275d5d4368e106a2c6faaccd2279e3a66805b15c",
   "ci": {
     "commit_sha": "30757ac71842aef29e96dadd5e90ad2d32b0b8f9",
     "workflow_run_id": 51270351554,
@@ -536,6 +536,12 @@
       "path": "verification-report/ultimate-audit/frozen-threat-model.md",
       "sha256": "9b4b7e55134dfaf80ef0833f228e23208f349d215e7dec9dfb623fffe62602b9",
       "bytes": 1496,
+      "category": "immutable_evidence"
+    },
+    {
+      "path": "verification-report/ultimate-audit/pocs/README.md",
+      "sha256": "0287d81d1c5a02ac154d6138855a1f223de111a55959669b817e36f0c82c3c20",
+      "bytes": 457,
       "category": "immutable_evidence"
     },
     {
