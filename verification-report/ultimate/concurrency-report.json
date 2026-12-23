@@ -10,7 +10,7 @@
         "loser": "{'raw': 'The contract function \"claimTask\" reverted.'}"
       },
       "evidence": {
-        "tx": "0xd2d0f95af75b8420606e697bc0a7ac814736f0d350c5135bc96b022d80e8fa78"
+        "tx": "0xa479f1f2eacc99234381eb8bdee8f364b916e4431a6b2654cc2758aee9dca3f0"
       },
       "result": "PASS"
     },
@@ -23,7 +23,7 @@
         "loser": "{'raw': 'The contract function \"acceptTask\" reverted.'}"
       },
       "evidence": {
-        "tx": "0x5782d20f005bb13adb3dad4ddc0eb7c15aa9da72d5a246c0fa7aba63d59d3093"
+        "tx": "0x51183844b6978c008ff625385d489f712a1fe17fd00f3360ccde1c489c6875d1"
       },
       "result": "PASS"
     },
@@ -33,7 +33,7 @@
       "expected": "submitResult revert + task still Accepted",
       "actual": {
         "dup": "{'raw': 'The contract function \"submitResult\" reverted.'}",
-        "state": "{'id': '1', 'poster': '0x90F79bf6EB2c4f870365E785982E1f101E93b906', 'worker': '0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65', 'amount': '0', 'deadline': '1798040503', 'postedAt': '1798036904', 'submitte"
+        "state": "{'id': '1', 'poster': '0x90F79bf6EB2c4f870365E785982E1f101E93b906', 'worker': '0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65', 'amount': '0', 'deadline': '1798048408', 'postedAt': '1798044809', 'submitte"
       },
       "evidence": {},
       "result": "PASS"
@@ -76,10 +76,10 @@
       },
       "evidence": {
         "receipts": {
-          "0x8fa249a22938801d62048186d21dc9f9238e7bdfd30d9cf5ce306e33000a860f": true,
-          "0xd2d0f95af75b8420606e697bc0a7ac814736f0d350c5135bc96b022d80e8fa78": true,
-          "0x86e533e023683137e8dadf2739e158391b6e38d1c0160f930de80a673dc28461": true,
-          "0x5782d20f005bb13adb3dad4ddc0eb7c15aa9da72d5a246c0fa7aba63d59d3093": true
+          "0x474c645f4fc006ef2525baee39b9fe5327f882e271417dd4b7e48e1b440252b2": true,
+          "0xa479f1f2eacc99234381eb8bdee8f364b916e4431a6b2654cc2758aee9dca3f0": true,
+          "0xd3d86099b051c146dd790bffae5307110891108120023fe894907312a4b231c4": true,
+          "0x51183844b6978c008ff625385d489f712a1fe17fd00f3360ccde1c489c6875d1": true
         }
       },
       "result": "PASS"
