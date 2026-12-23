@@ -5,14 +5,25 @@ captured at connect; public field mutations never change authorization.
 
 ## A. Direct spend tools (reserve -> commit/release/uncertain)
 - `sic_post_task` — amountUsdc / amount -> exact Decimal base units -> budget.reserve()
-- `sic_assign_worker` — amountUsdc / amount -> budget.reserve()
-- `sic_resolve` — workerShareBps determines settlement; upstream amount checked via MCP schema; budget.reserve() when amount present
 
-## B. Non-direct-spend writes (frozen role auth + operation audit, no amount required)
-- `sic_claim`, `sic_submit`, `sic_accept`, `sic_refund`, `sic_cancel`,
-  `sic_dispute`, `sic_finalize` -> budget.record_operation() (no fake amount)
+## B. Settlement tools (move already-locked USDC)
+- `sic_accept`, `sic_finalize`, `sic_refund`, `sic_cancel`, `sic_resolve`
+- Read the authoritative task amount via `sic_read_task` and reserve it
+  BEFORE the approval token is consumed (strict integer/range validation;
+  fail closed if the amount cannot be determined).
+- The budget is committed ONLY with positive evidence: valid tx hash,
+  on-chain receipt status 0x1 (RPC), MCP-reported amount == pre-read amount,
+  post-settlement amount unchanged, and post-settlement status == expected
+  (`Accepted` for accept/finalize, `Refunded`, `Cancelled`, `Resolved`).
+  Anything else stays UNCERTAIN and is never released.
+- LIMIT (not atomic): the MCP interface has no compare-and-settle, so a
+  read -> settle race cannot be eliminated client-side. This is post-hoc
+  reconciliation, not atomicity.
 
-## C. Read-only tools (frozen role auth, no budget)
+## C. Non-spend writes (frozen role auth + operation audit, no amount required)
+- `sic_claim`, `sic_submit`, `sic_dispute`, `sic_assign_worker` -> budget.record_operation()
+
+## D. Read-only tools (frozen role auth, no budget)
 - `sic_config`, `sic_quote`, `sic_list_tasks`, `sic_read_task`, `sic_preview_resolve`
 
 ## Uncertain transaction handling
@@ -27,3 +38,20 @@ Cross-process persistence of BUDGET and APPROVAL state is IMPLEMENTED
 (`PersistentBudgetLedger` / `FileConsumptionStore`: append-only JSONL + flock +
 fsync + crash recovery). Cross-process persistence of transaction-recovery
 state is NOT IMPLEMENTED (accepted risk).
+
+## Approval journal integrity (F1)
+`FileConsumptionStore` hash-chains every line (`prev`, `h` over
+`(prev, token_id, ts)`; HMAC-SHA256 keyed with the approval secret when the
+client creates the store) and anchors the head in `<journal>.head`.
+Truncation, reordering, edited lines, forged chains without the secret and a
+deleted anchor fail closed. `ApprovalManager.store` is a consume()-only
+read-only handle. Limits: same-process arbitrary code is out of scope; a writer
+who controls journal + anchor + secret can reset local state (use a
+distributed store with authentication for multi-host).
+
+## Scorecard strictness (F4)
+`scorecard` strict mode requires FAIL=0, NOT VERIFIED=0, NOT RUN=0,
+PASS=total and integrity_ok. `--allow-not-verified` (local showcase only)
+tolerates ONLY missing external CI evidence (C10); manifest hash mismatches,
+stale evidence, commit mismatch, failing tests, FAIL and NOT RUN still exit
+non-zero in both modes.

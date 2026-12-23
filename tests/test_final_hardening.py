@@ -219,10 +219,14 @@ def test_settlement_tool_reserves_task_amount():
     """Confirmed #4: accept/finalize/refund/cancel/resolve move locked USDC."""
     b = BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=10_000_000)
     c = make(budget=b)
+    c._receipt_prober = lambda _rpc, _tx: True  # F3: receipt 0x1 (test stub)
     orig = c._mcp.call_tool
+    reads = {"n": 0}
     async def dispatch(name, **kw):
         if name == "sic_read_task":
-            return type("R", (), {"text": '{"id":"1","amount":"2000000","statusName":"Submitted"}',
+            reads["n"] += 1
+            status = "Submitted" if reads["n"] == 1 else "Accepted"
+            return type("R", (), {"text": '{"id":"1","amount":"2000000","statusName":"' + status + '"}',
                                   "isError": False})()
         return await orig(name, **kw)
     c._mcp.call_tool = dispatch

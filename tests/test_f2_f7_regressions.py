@@ -69,7 +69,10 @@ def test_f4_scorecard_rejects_not_verified_and_bad_integrity(monkeypatch):
     monkeypatch.setattr(sc, "integrated_evaluate", lambda: {
         "summary": {"total": 10, "PASS": 9, "FAIL": 0,
                     "NOT VERIFIED": 1, "NOT RUN": 0, "test_exit_code": 0, "commit": "x"},
-        "criteria": [], "integrity": {"integrity_ok": False, "current_commit": "x"},
+        "criteria": [{"id": "C10", "title": "CI", "code_ok": True, "test_ok": True,
+                      "evidence_ok": False, "status": "NOT VERIFIED"}],
+        "integrity": {"integrity_ok": False, "integrity_ok_local": False,
+                      "current_commit": "x"},
     })
     assert sc.main() == 1
 
@@ -91,6 +94,7 @@ def test_f3_settlement_toctou_marks_uncertain():
     c._frozen = FrozenSecurityConfig(role="poster", allow_writes=True, has_key=True,
         chain_id=31337, network="local-anvil", budget=b, rpc_url=c.rpc_url, secrets=(KEY,))
     c._chain_prober = lambda _u: 31337
+    c._receipt_prober = lambda _rpc, _tx: True
     r = asyncio.run(call_tool(c, "sic_accept", taskId="1"))
     assert r.error and "UNCERTAIN" in r.error
     assert b.snapshot()["spent_base"] == 0

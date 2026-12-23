@@ -1,4 +1,77 @@
 {
+  "execution": {
+    "commit": "b91f9de66a59220d9cda531e2b871fd37d8532db",
+    "branch": "master",
+    "ci_run_id": "",
+    "ci_url": "",
+    "test_command": "python3 -m pytest tests/ -q",
+    "test_exit_code": 0,
+    "test_count": 353,
+    "started_at": 1798015359.4622452,
+    "finished_at": 1798015359.462254
+  },
+  "current_commit": "b91f9de66a59220d9cda531e2b871fd37d8532db",
+  "current_branch": "master",
+  "evidence": [
+    {
+      "path": "examples/anvil-real-run.txt",
+      "sha256": "a8c23e30af839f2d84ea454f1bc8668887488358beba9203b1c8ec7273e5a04a",
+      "size": 938,
+      "commit": "",
+      "nonempty": true
+    },
+    {
+      "path": "examples/sk-writes-real-run.txt",
+      "sha256": "42728b4a6ba3acae7168e68b4bb72edd7a1ba3e54860cfe8eeabb783fc81dbfd",
+      "size": 821,
+      "commit": "",
+      "nonempty": true
+    },
+    {
+      "path": "verification-report/balance-reconciliation.json",
+      "sha256": "b2b7dc30e7c0ec3367b26aad0386ead493864db813a09dc7d6a10104414637c0",
+      "size": 1642,
+      "commit": "",
+      "nonempty": true
+    },
+    {
+      "path": "verification-report/ci-results.json",
+      "sha256": "",
+      "size": 0,
+      "commit": "",
+      "nonempty": false
+    },
+    {
+      "path": "verification-report/security-results.json",
+      "sha256": "045730c14205b173fe69c305a7ad37dfc638f93f5c86c4d093ea9e66dd861a3d",
+      "size": 962,
+      "commit": "",
+      "nonempty": true
+    },
+    {
+      "path": "verification-report/summary.md",
+      "sha256": "cd6c78255d878b09820108868df0363f7b086d621df60023f85bd30e5a7a3d11",
+      "size": 571,
+      "commit": "",
+      "nonempty": true
+    },
+    {
+      "path": "verification-report/test-results.json",
+      "sha256": "e71a425188d1a025cec613faeea19e27d9e4a3110d7df5f12989a5c62f671321",
+      "size": 479,
+      "commit": "",
+      "nonempty": true
+    }
+  ],
+  "stale_evidence": [],
+  "empty_evidence": [
+    "verification-report/ci-results.json"
+  ],
+  "missing_ci_evidence": [
+    "verification-report/ci-results.json"
+  ],
+  "manifest_ok": true,
+  "manifest_issues": [],
   "integrity_ok": false,
-  "current_commit": "x"
+  "integrity_ok_local": true
 }

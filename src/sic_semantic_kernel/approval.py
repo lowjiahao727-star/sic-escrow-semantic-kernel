@@ -1,10 +1,24 @@
 """One-time, operation-bound, expiring approval tokens with durable consumption.
 
 Static shared secrets allow replay across operations, tools and parameters.
-`ApprovalManager` signs (expiry, tool, canonical parameter digest) with an
-HMAC key held by the operator. Consumption is delegated to a pluggable
+`ApprovalManager` signs (expiry, tool, canonical parameter digest, nonce) with
+an HMAC key held by the operator. Consumption is delegated to a pluggable
 `ConsumptionStore` (default: cross-process file store with flock + fsync).
 Only the SHA256 digest of a token is stored, never the token itself.
+
+Threat model and limits (do not overclaim):
+- Python object encapsulation (`__slots__`, read-only store handle) prevents
+  accidental or naive in-process mutation. It CANNOT stop arbitrary code in the
+  same process (`object.__setattr__`, ctypes, reading memory, calling the
+  store). Same-process code execution is out of scope, like every in-process
+  guard.
+- The file journal is hash-chained (HMAC-keyed when the approval secret is
+  available) and anchored in `<journal>.head`. Truncation, reordering, line
+  edits and a deleted anchor fail closed. An attacker who can write BOTH the
+  journal and the anchor and knows the approval secret can still reset state:
+  a local file store cannot defend against that. Use a distributed
+  `ConsumptionStore` with its own authentication for multi-host or
+  hostile-local-disk deployments.
 """
 from __future__ import annotations
 
@@ -16,6 +30,8 @@ import secrets
 import time
 from pathlib import Path
 from typing import Protocol
+
+_GENESIS = "0" * 64
 
 
 class ApprovalError(RuntimeError):
@@ -43,22 +59,37 @@ def token_id(token: str) -> str:
 
 
 class FileConsumptionStore:
-    """Cross-process, crash-safe, append-only consumption journal.
+    """Cross-process, crash-safe, tamper-evident append-only journal.
 
-    - Exclusive OS file lock (flock on POSIX, msvcrt on Windows) for the
-      check-and-append critical section.
-    - Single short O_APPEND write + fsync per consumed token_id.
-    - Replay ignores torn/corrupt lines; duplicate token_id is refused.
+    - Exclusive OS file lock (flock on POSIX, msvcrt on Windows) around the
+      read-verify-append critical section.
+    - Every line carries a hash chain (`prev`, `h`) over
+      (prev, token_id, ts); `h` is HMAC-SHA256 when a key is supplied, else
+      SHA256. The chain head is anchored in `<journal>.head`.
+    - Truncation / reordering / edited lines / a missing anchor fail closed.
+    - A torn final line (crash mid-write) is truncated under the lock first;
+      any other malformed line fails closed instead of being ignored.
     - Local machine scope only: does NOT provide multi-host consistency.
       Inject a distributed ConsumptionStore for multi-machine deployments.
     """
 
-    def __init__(self, path: str | Path) -> None:
-        self.path = Path(path)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._lock_path = Path(str(self.path) + ".lock")
+    __slots__ = ("_head_path", "_key", "_lock_path", "_path", "_seen")
+
+    def __init__(self, path: str | Path, *, key: str | None = None) -> None:
+        p = Path(path)
+        if p.is_symlink():
+            raise OSError("approval journal must not be a symlink")
+        self._path = p
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock_path = Path(str(self._path) + ".lock")
+        self._head_path = Path(str(self._path) + ".head")
         self._seen: set[str] = set()
-        self._replay()
+        self._key = hashlib.sha256(key.encode()).digest() if key else None
+
+    @property
+    def path(self) -> Path:
+        """Read-only path value (mutating the journal is detected on consume)."""
+        return self._path
 
     def _lock_fd(self) -> int:
         return os.open(str(self._lock_path), os.O_CREAT | os.O_RDWR, 0o600)
@@ -80,9 +111,9 @@ class FileConsumptionStore:
             fcntl.flock(fd, fcntl.LOCK_UN)  # type: ignore[attr-defined]
 
     def _load_lines(self) -> list[bytes]:
-        if not self.path.exists():
+        if not self._path.exists():
             return []
-        raw = self.path.read_bytes()
+        raw = self._path.read_bytes()
         if raw and not raw.endswith(b"\n"):
             # Truncated final line from a crash: drop it (never a valid consume).
             raw = raw.rsplit(b"\n", 1)[0] + (b"\n" if b"\n" in raw else b"")
@@ -90,41 +121,105 @@ class FileConsumptionStore:
 
     def _truncate_torn_tail(self) -> None:
         """Remove an incomplete final line under the lock before appending."""
-        if not self.path.exists():
+        if not self._path.exists():
             return
-        raw = self.path.read_bytes()
+        raw = self._path.read_bytes()
         if raw and not raw.endswith(b"\n"):
             idx = raw.rfind(b"\n")
             keep = idx + 1 if idx >= 0 else 0
-            with self.path.open("r+b") as f:
+            with self._path.open("r+b") as f:
                 f.truncate(keep)
                 f.flush()
                 os.fsync(f.fileno())
 
-    def _replay(self) -> None:
-        for line in self._load_lines():
+    def _chain_hash(self, prev: str, tid: str, ts: float) -> str:
+        msg = f"{prev}|{tid}|{ts}".encode()
+        if self._key is not None:
+            return hmac.new(self._key, msg, hashlib.sha256).hexdigest()
+        return hashlib.sha256(msg).hexdigest()
+
+    def _verify_and_load(self) -> tuple[list[dict], str]:
+        """Verify the hash chain and return (events, head). Fail closed."""
+        events: list[dict] = []
+        prev = _GENESIS
+        for raw in self._load_lines():
             try:
-                ev = json.loads(line.decode("utf-8"))
-                tid = ev.get("token_id")
-                if isinstance(tid, str) and len(tid) == 64:
-                    self._seen.add(tid)
+                ev = json.loads(raw.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):
-                continue  # corrupt line ignored; valid lines remain authoritative
+                raise OSError("corrupt approval journal (fail closed)") from None
+            if not isinstance(ev, dict):
+                raise OSError("corrupt approval journal (fail closed)")
+            tid, ts, ph, h = (ev.get("token_id"), ev.get("ts"),
+                              ev.get("prev"), ev.get("h"))
+            if not (isinstance(tid, str) and len(tid) == 64
+                    and isinstance(ts, (int, float)) and not isinstance(ts, bool)
+                    and ph == prev and isinstance(h, str)):
+                raise OSError("approval journal chain invalid (fail closed)")
+            if not hmac.compare_digest(self._chain_hash(prev, tid, ts), h):
+                raise OSError("approval journal hash mismatch (fail closed)")
+            prev = h
+            events.append(ev)
+        return events, prev
+
+    def _read_head(self) -> str | None:
+        if not self._head_path.exists():
+            return None
+        try:
+            d = json.loads(self._head_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise OSError("corrupt approval journal head (fail closed)") from None
+        h = d.get("h") if isinstance(d, dict) else None
+        if not isinstance(h, str):
+            raise OSError("corrupt approval journal head (fail closed)")
+        return h
+
+    def _write_head(self, head: str, count: int) -> None:
+        tmp = Path(str(self._head_path) + ".tmp")
+        data = (json.dumps({"h": head, "n": count}, sort_keys=True) + "\n").encode()
+        fd = os.open(str(tmp), os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+        try:
+            written = os.write(fd, data)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        if written != len(data):
+            raise OSError("incomplete approval journal head write")
+        os.replace(tmp, self._head_path)
+
+    def _replay(self) -> None:
+        """Rebuild the in-memory view from the verified journal (fail closed)."""
+        events, _head = self._verify_and_load()
+        self._seen = {e["token_id"] for e in events}
 
     def consume(self, token_id: str) -> bool:
         """Atomically consume token_id once. Raises OSError on storage failure."""
+        if self._path.is_symlink() or self._head_path.is_symlink():
+            raise OSError("approval journal must not be a symlink")
         fd = self._lock_fd()
         try:
             self._acquire(fd)
             try:
                 # Pick up consumptions from other processes before checking.
                 self._truncate_torn_tail()
-                self._replay()
-                if token_id in self._seen:
+                events, head = self._verify_and_load()
+                anchor = self._read_head()
+                if anchor is None:
+                    if events:
+                        # A non-empty journal without its anchor cannot be
+                        # trusted: it may have been truncated/reset.
+                        raise OSError("approval journal anchor missing (fail closed)")
+                elif anchor != head:
+                    raise OSError("approval journal truncated or tampered (fail closed)")
+                seen = {e["token_id"] for e in events}
+                if token_id in seen:
+                    self._seen = seen
                     return False
-                line = (json.dumps({"token_id": token_id, "ts": time.time()},
-                                   sort_keys=True) + "\n").encode("utf-8")
-                wfd = os.open(str(self.path), os.O_CREAT | os.O_WRONLY | os.O_APPEND, 0o600)
+                ts = time.time()
+                h = self._chain_hash(head, token_id, ts)
+                line = (json.dumps(
+                    {"token_id": token_id, "ts": ts, "prev": head, "h": h},
+                    sort_keys=True) + "\n").encode("utf-8")
+                wfd = os.open(str(self._path), os.O_CREAT | os.O_WRONLY | os.O_APPEND, 0o600)
                 try:
                     written = os.write(wfd, line)
                     os.fsync(wfd)
@@ -132,9 +227,8 @@ class FileConsumptionStore:
                     os.close(wfd)
                 if written != len(line):  # partial write -> fail closed
                     raise OSError("incomplete approval journal write")
-                # Trim any torn tail that may have existed before our append.
-                self._truncate_torn_tail()
-                self._seen.add(token_id)
+                self._write_head(h, len(events) + 1)
+                self._seen = seen | {token_id}
                 return True
             finally:
                 self._release(fd)
@@ -151,12 +245,32 @@ class InMemoryConsumptionStore:
         return True
 
 
+class _StoreHandle:
+    """Read-only handle that exposes only `consume()`.
+
+    Prevents callers holding `ApprovalManager.store` from reading or mutating
+    the store's internal journal path / in-memory state. Not a defense against
+    arbitrary code in the same process (see module docstring).
+    """
+    __slots__ = ("_consume",)
+
+    def __init__(self, store: ConsumptionStore) -> None:
+        object.__setattr__(self, "_consume", store.consume)
+
+    def consume(self, token_id: str) -> bool:
+        return self._consume(token_id)  # type: ignore[attr-defined]
+
+    def __setattr__(self, name: str, value: object) -> None:
+        raise AttributeError("consumption store handle is read-only")
+
+
 class ApprovalManager:
     """Immutable approval verifier; secret and consumption store cannot be swapped.
 
     F1 fix: previous public `store` and writable `_secret` allowed an in-process
     attacker to replace consumption backends or forge tokens with a new secret
-    without touching `_frozen` or `_mcp`. All auth state is now read-only.
+    without touching `_frozen` or `_mcp`. Auth state is read-only and the store
+    is exposed only through a consume()-only handle.
     """
     __slots__ = ("_secret", "_store", "_ttl_seconds")
 
@@ -174,7 +288,7 @@ class ApprovalManager:
 
     @property
     def store(self) -> ConsumptionStore:
-        return self._store  # type: ignore[attr-defined]
+        return _StoreHandle(self._store)  # type: ignore[attr-defined]
 
     def __setattr__(self, name: str, value: object) -> None:
         raise AttributeError("ApprovalManager is immutable")
@@ -214,7 +328,7 @@ class ApprovalManager:
         if not hmac.compare_digest(sig, expected):
             raise ApprovalError("approval token does not match tool/parameters")
         try:
-            ok = self.store.consume(token_id(token))
+            ok = self._store.consume(token_id(token))  # type: ignore[attr-defined]
         except Exception as exc:
             raise ApprovalError(f"approval journal failure (fail closed): {type(exc).__name__}") from None
         if not ok:

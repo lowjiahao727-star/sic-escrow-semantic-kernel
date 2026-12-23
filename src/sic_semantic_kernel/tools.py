@@ -88,6 +88,15 @@ SETTLEMENT_TOOLS = frozenset({"sic_accept", "sic_finalize", "sic_refund",
                               "sic_cancel", "sic_resolve"})  # move locked USDC
 NON_SPEND_WRITE_TOOLS = frozenset({"sic_claim", "sic_submit", "sic_dispute",
                                    "sic_assign_worker"})
+# F3: expected on-chain TaskStatus after each settlement tool. Verified against
+# sic-escrow-mcp@0.1.0 STATUS_NAMES: finalize pays like accept -> Accepted.
+SETTLEMENT_EXPECTED_STATUS = {
+    "sic_accept": "Accepted",
+    "sic_finalize": "Accepted",
+    "sic_refund": "Refunded",
+    "sic_cancel": "Cancelled",
+    "sic_resolve": "Resolved",
+}
 
 
 def usdc_to_base(amount: Any) -> int:
@@ -144,6 +153,7 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
     budget = cfg.budget  # frozen policy reference; public mutation cannot bypass
     reservation = None
     amount_base = None
+    settlement_amount = None
     if tool in SPEND_TOOLS and budget is not None:
         if "amountUsdc" in kwargs and kwargs["amountUsdc"] is not None:
             amount_base = usdc_to_base(kwargs["amountUsdc"])  # human-readable USDC
@@ -156,25 +166,10 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
             raise ValueError("spend tool requires an explicit amount for budget reservation")
         reservation = budget.reserve(cfg.role, tool, amount_base,
                                      approved=bool(cfg.approval_required))
-
-    if cfg.approval_required:
-        mgr = cfg.approval_manager
-        if mgr is None:
-            if reservation is not None and budget is not None:
-                budget.release(reservation)
-            raise RuntimeError("approval_required without ApprovalManager (fail closed)")
-        try:
-            mgr.verify_and_consume(tool, kwargs, supplied_token,
-                                   expected_secret=cfg.approval_token)
-        except Exception:
-            if reservation is not None and budget is not None:
-                budget.release(reservation)
-            raise
-    settlement_amount = None
-    if tool in SETTLEMENT_TOOLS and budget is not None:
-        # Settlement tools move already-locked USDC. Read authoritative task
-        # amount from the same MCP connection and reserve it; strict integer
-        # validation; fail closed on any ambiguity (never bypass budget).
+    elif tool in SETTLEMENT_TOOLS and budget is not None:
+        # Settlement tools move already-locked USDC. Read the authoritative
+        # task amount and reserve it BEFORE the approval token is consumed, so
+        # a token is never spent on an operation that cannot reserve budget.
         tid = kwargs.get("taskId")
         try:
             if tid is None:
@@ -192,7 +187,22 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
         settlement_amount = amount_base
         reservation = budget.reserve(cfg.role, tool, amount_base,
                                      approved=bool(cfg.approval_required))
-    elif tool in NON_SPEND_WRITE_TOOLS and budget is not None:
+
+    if cfg.approval_required:
+        mgr = cfg.approval_manager
+        if mgr is None:
+            if reservation is not None and budget is not None:
+                budget.release(reservation)
+            raise RuntimeError("approval_required without ApprovalManager (fail closed)")
+        try:
+            mgr.verify_and_consume(tool, kwargs, supplied_token,
+                                   expected_secret=cfg.approval_token)
+        except Exception:
+            if reservation is not None and budget is not None:
+                budget.release(reservation)
+            raise
+
+    if tool in NON_SPEND_WRITE_TOOLS and budget is not None:
         budget.record_operation(cfg.role, tool)
 
     try:
@@ -267,26 +277,66 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
         err = redact(str(data.get("error") or raw)[:200]) if isinstance(data, dict) else redact(raw[:200])
         return ToolResult(tool=tool, raw=raw[:MAX_MCP_RESPONSE_BYTES], data=data, error=err)
     if reservation is not None and budget is not None:
-        # F3: post-settlement reconciliation. If the task amount changed
-        # between pre-read and settlement (TOCTOU), NEVER commit the reserved
-        # amount as settled — keep the exposure UNCERTAIN.
         if settlement_amount is not None and tool in SETTLEMENT_TOOLS:
-            try:
-                tid = kwargs.get("taskId")
-                check_res = await client._raw_mcp_call("sic_read_task", taskId=str(tid))
-                check_data = parse_json_tool(to_text(check_res, secrets=secrets))
-                if int(check_data.get("amount", -1)) != settlement_amount:
-                    budget.mark_uncertain(reservation, tool, "settlement amount changed (TOCTOU)",
-                                          lifecycle=TxLifecycle.BROADCAST_UNKNOWN)
-                    return ToolResult(tool=tool, raw=raw, data=data,
-                                      error="settlement amount mismatch; UNCERTAIN")
-            except Exception:
-                budget.mark_uncertain(reservation, tool, "settlement reconciliation failed",
+            ok, reason = await _verify_settlement_after_result(
+                client, cfg, tool, kwargs.get("taskId"), settlement_amount,
+                data, secrets)
+            if not ok:
+                budget.mark_uncertain(reservation, tool, reason,
                                       lifecycle=TxLifecycle.BROADCAST_UNKNOWN)
                 return ToolResult(tool=tool, raw=raw, data=data,
-                                  error="settlement reconciliation failed; UNCERTAIN")
+                                  error=f"settlement not confirmed ({reason}); UNCERTAIN")
         budget.commit(reservation)
     return ToolResult(tool=tool, raw=raw, data=data)
+
+
+async def _verify_settlement_after_result(
+    client: SicMcpClient, cfg: Any, tool: str, task_id: Any, amount_base: int,
+    data: dict, secrets: tuple[str, ...],
+) -> tuple[bool, str]:
+    """F3: post-settlement verification. Returns (ok, reason).
+
+    The MCP interface is NOT atomic (read -> reserve -> settle -> read), so we
+    never claim atomicity. The budget is committed ONLY with positive evidence:
+      1. a well-formed tx hash in the settlement response,
+      2. an on-chain receipt with status 0x1 (RPC, not MCP-reported),
+      3. the MCP-reported amount (if any) equals the pre-read amount,
+      4. the post-settlement task amount is unchanged, and
+      5. the task is in the expected post-settlement status.
+    Anything else (pending receipt, reverted receipt, RPC error, amount/status
+    mismatch, missing tx) stays UNCERTAIN and is never released.
+    """
+    from .budget import TxLifecycle  # noqa: F401  (documented lifecycle use)
+    tx = data.get("tx")
+    if not isinstance(tx, str) or not _TX_HASH.match(tx):
+        return False, "missing or invalid settlement tx hash"
+    try:
+        receipt = client._receipt_prober(cfg.rpc_url, tx)
+    except Exception:
+        receipt = None
+    if receipt is not True:
+        return False, f"settlement receipt not confirmed ({receipt!r})"
+    reported = data.get("amount")
+    if reported is not None:
+        try:
+            if isinstance(reported, bool) or int(reported) != amount_base:
+                return False, "MCP-reported settlement amount mismatch"
+        except (TypeError, ValueError):
+            return False, "invalid MCP-reported settlement amount"
+    try:
+        post_res = await client._raw_mcp_call("sic_read_task", taskId=str(task_id))
+        post = parse_json_tool(to_text(post_res, secrets=secrets))
+        post_amt = post.get("amount")
+        if isinstance(post_amt, bool) or not isinstance(post_amt, (str, int)):
+            return False, "invalid post-settlement amount"
+        if int(post_amt) != amount_base:
+            return False, "settlement amount changed (TOCTOU)"
+        expected = SETTLEMENT_EXPECTED_STATUS.get(tool)
+        if expected is not None and post.get("statusName") != expected:
+            return False, f"unexpected post-settlement status {post.get('statusName')!r}"
+    except Exception:
+        return False, "settlement reconciliation failed"
+    return True, ""
 
 # ---- validation helpers (fail before any MCP call) ----
 _TASK_ID = re.compile(r"^[1-9]\d*\Z")

@@ -104,13 +104,16 @@ def test_expired_rejected(tmp_path):
         asyncio.run(call_tool(c, "sic_post_task", **kw, approval_token=tok))
 
 
-def test_journal_write_failure_fails_closed(tmp_path):
+def test_journal_write_failure_fails_closed(tmp_path, monkeypatch):
+    from sic_semantic_kernel.approval import FileConsumptionStore
     j = tmp_path / "approval.jsonl"
     c = make(j)
     _attach(c, c.approval_manager)
     kw = {"amountUsdc": "1", "inSeconds": "60", "spec": "x"}
     tok = c.approval_manager.issue("sic_post_task", kw)
-    c.approval_manager.store.consume = lambda _tid: (_ for _ in ()).throw(OSError("disk full"))
+    # store handle is read-only; simulate a failing backend at the class level.
+    monkeypatch.setattr(FileConsumptionStore, "consume",
+                        lambda self, _tid: (_ for _ in ()).throw(OSError("disk full")))
     with pytest.raises(ApprovalError, match="journal failure"):
         asyncio.run(call_tool(c, "sic_post_task", **kw, approval_token=tok))
 
@@ -122,8 +125,10 @@ def test_journal_corruption_does_not_fabricate_consumption(tmp_path):
     _attach(c, c.approval_manager)
     kw = {"amountUsdc": "1", "inSeconds": "60", "spec": "x"}
     tok = c.approval_manager.issue("sic_post_task", kw)
-    # Corrupt line ignored; valid line for a different token does not block us.
-    assert asyncio.run(call_tool(c, "sic_post_task", **kw, approval_token=tok)).error is None
+    # F1: a corrupt journal is NOT ignored (that could hide a consumed token);
+    # it fails closed and grants no approval.
+    with pytest.raises(ApprovalError, match="journal failure"):
+        asyncio.run(call_tool(c, "sic_post_task", **kw, approval_token=tok))
 
 
 def test_no_token_leak_in_journal(tmp_path):

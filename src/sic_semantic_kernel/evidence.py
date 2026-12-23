@@ -17,6 +17,10 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+MANIFEST_REL = "verification-report/ultimate-audit/evidence-manifest.json"
+# External CI evidence: may legitimately be absent in a local run. Every other
+# evidence file must be present and hash-verified in both strict and local mode.
+CI_EVIDENCE = frozenset({"verification-report/ci-results.json"})
 
 
 def _git(*args: str) -> str:
@@ -115,20 +119,94 @@ def detect_stale(records: list[EvidenceRecord]) -> list[str]:
     return [r.path for r in records if r.commit and r.commit != current_commit()]
 
 
+def manifest_integrity(manifest_path: Path | None = None, root: Path = ROOT) -> dict:
+    """Verify the evidence manifest's hashes (tamper/truncation detection).
+
+    Checks: every immutable evidence entry exists and matches its recorded
+    sha256; bundle_tree_sha matches the canonical (path, sha256) list; no
+    unregistered JSON/MD/TXT evidence files exist (runtime_generated exempt).
+    Returns {"ok": bool, "issues": [...]}. Never invents evidence.
+    """
+    mp = Path(manifest_path) if manifest_path is not None else root / MANIFEST_REL
+    issues: list[str] = []
+    try:
+        m = json.loads(mp.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return {"ok": False, "issues": [f"manifest unreadable: {type(exc).__name__}"]}
+    if not isinstance(m, dict):
+        return {"ok": False, "issues": ["manifest is not a JSON object"]}
+    runtime = set(m.get("runtime_generated", []) or [])
+    evs = m.get("evidence", []) or []
+    seen: set[str] = set()
+    actual: dict[str, str] = {}
+    for e in evs:
+        path, expected = e.get("path"), e.get("sha256")
+        if not path or not expected:
+            issues.append("evidence entry missing path/sha256")
+            continue
+        if path in seen:
+            issues.append(f"duplicate evidence entry: {path}")
+        seen.add(path)
+        p = root / path
+        if not p.is_file():
+            issues.append(f"missing evidence file: {path}")
+            continue
+        got = sha256_file(p)
+        if path in runtime:
+            continue
+        actual[path] = got
+        if got != expected:
+            issues.append(f"sha256 mismatch: {path}")
+    report_dir = root / "verification-report"
+    if report_dir.is_dir():
+        for p in report_dir.rglob("*"):
+            if not p.is_file() or p.suffix not in (".json", ".md", ".txt"):
+                continue
+            if "archive" in p.parts or p.name.startswith(".anvil_state"):
+                continue
+            try:
+                rel = p.relative_to(root).as_posix()
+            except ValueError:
+                rel = p.as_posix()
+            if rel == MANIFEST_REL or rel in runtime or rel in seen:
+                continue
+            issues.append(f"unregistered evidence file: {rel}")
+    canonical = "\n".join(f"{k}:{v}" for k, v in sorted(actual.items()))
+    bundle = hashlib.sha256(canonical.encode()).hexdigest()
+    if m.get("bundle_tree_sha") != bundle:
+        issues.append("bundle_tree_sha mismatch")
+    return {"ok": not issues, "issues": issues}
+
+
 def build_integrity_report(paths: list[str], ctx: ExecutionContext) -> dict:
     records = record_evidence(paths)
     stale = detect_stale(records)
+    manifest = manifest_integrity()
+    missing = [r.path for r in records if not r.nonempty]
+    missing_other = [p for p in missing if p not in CI_EVIDENCE]
     return {
         "execution": ctx.to_dict(),
         "current_commit": current_commit(),
         "current_branch": current_branch(),
         "evidence": [asdict(r) for r in records],
         "stale_evidence": stale,
-        "empty_evidence": [r.path for r in records if not r.nonempty],
+        "empty_evidence": missing,
+        "missing_ci_evidence": [p for p in missing if p in CI_EVIDENCE],
+        "manifest_ok": manifest["ok"],
+        "manifest_issues": manifest["issues"],
         "integrity_ok": (
             ctx.test_exit_code == 0
             and not stale
-            and all(r.nonempty for r in records)
+            and not missing
+            and manifest["ok"]
+        ),
+        # Local mode may only be missing external CI evidence; tampering,
+        # stale data or any other missing evidence still fails.
+        "integrity_ok_local": (
+            ctx.test_exit_code == 0
+            and not stale
+            and not missing_other
+            and manifest["ok"]
         ),
     }
 

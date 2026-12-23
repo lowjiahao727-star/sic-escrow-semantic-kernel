@@ -235,9 +235,20 @@ def main(*, allow_not_verified: bool = False) -> int:
     strict_ok = (s["FAIL"] == 0 and data["integrity"]["integrity_ok"]
                  and s["NOT VERIFIED"] == 0 and s["NOT RUN"] == 0
                  and s["PASS"] == s["total"])
-    # Explicit opt-in for local showcase: allow NOT VERIFIED / missing CI
-    # evidence, but NEVER allow actual FAIL or failing tests.
-    local_ok = s["FAIL"] == 0 and s["test_exit_code"] == 0 and data["integrity"]["current_commit"] == s["commit"]
+    # Explicit opt-in for local showcase: allow ONLY the absence of external CI
+    # evidence (C10). Integrity failures (tampered hashes, stale evidence, a bad
+    # manifest), failing tests, FAIL / NOT RUN criteria and a commit mismatch
+    # still exit non-zero in BOTH modes.
+    not_verified_ids = {c["id"] for c in data["criteria"] if c["status"] == "NOT VERIFIED"}
+    local_ok = (
+        s["FAIL"] == 0
+        and s["NOT RUN"] == 0
+        and s["test_exit_code"] == 0
+        and data["integrity"]["integrity_ok_local"]
+        and data["integrity"]["current_commit"] == s["commit"]
+        and not_verified_ids <= {"C10"}
+        and s["PASS"] + s["NOT VERIFIED"] == s["total"]
+    )
     ok = strict_ok if not allow_not_verified else local_ok
     return 0 if ok else 1
 

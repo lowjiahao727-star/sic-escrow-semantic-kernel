@@ -59,6 +59,40 @@ consumed exactly once via a durable cross-process `FileConsumptionStore`
 NEEDS_RECONCILIATION transactions are never auto-retried, and resolving an
 uncertain reservation keeps its exposure counted (`consumed_uncertain_base`).
 
+### Approval journal integrity (F1)
+
+The consumption journal is hash-chained: every line stores `prev` and `h`
+over `(prev, token_id, ts)` (HMAC-SHA256 keyed with the approval secret when
+the client creates the store, plain SHA256 otherwise), and the chain head is
+anchored in `<journal>.head`. Truncation, reordering, edited lines, a forged
+chain without the secret and a deleted anchor fail closed
+(`ApprovalError: journal failure`). A corrupt line fails closed; it is not
+ignored. `ApprovalManager.store` returns a consume()-only read-only handle and
+`_secret` / `_store` / `store` cannot be assigned.
+
+Limits: arbitrary code in the same process (`object.__setattr__`, ctypes,
+memory access) is out of scope. An attacker who can rewrite BOTH the journal
+and its anchor AND knows the approval secret can reset local state; a local
+file store cannot defend against that. Use a distributed `ConsumptionStore`
+with its own authentication for multi-host or hostile-disk deployments.
+
+## Settlement budget verification (F3)
+
+Settlement tools (accept / finalize / refund / cancel / resolve) read the task
+amount via `sic_read_task` and reserve it BEFORE the approval token is
+consumed. The budget is committed only when ALL of the following hold: the
+response carries a well-formed tx hash; the on-chain receipt status is 0x1
+(RPC `eth_getTransactionReceipt`, not MCP-reported); the MCP-reported amount
+equals the pre-read amount; the post-settlement task amount is unchanged; and
+the task is in the expected post-settlement status (`Accepted` / `Refunded` /
+`Cancelled` / `Resolved`). Anything else stays UNCERTAIN and is never released.
+
+LIMIT (by design, not claimed fixed): the MCP interface is not atomic. There
+is no "settle exactly X" call and no compare-and-settle, so a read-to-settle
+race cannot be eliminated on the client. The checks above are post-hoc
+reconciliation with positive on-chain evidence; budget exposure is never
+released without it.
+
 ## Transaction recovery
 
 CONFIRMED (0x1) / FAILED (0x0) / NEEDS_RECONCILIATION (no receipt, timeout,
@@ -71,11 +105,15 @@ by tx hash via `recovery.status_by_hash()`. VERIFIED by fault injection.
 - This integration is AI-assisted with self-generated evidence; no independent
   third-party audit was performed.
 - Mainnet paths are implemented but intentionally NOT exercised.
-- Windows and macOS 3.11/3.12/3.13 unit/CI jobs passed on pushed HEAD
-  `2ce1a0f7`; macOS 3.13 was CANCELLED by GitHub runner queue on the last two
-  runs (infrastructure, NOT PASS). Local Anvil E2E runs on Ubuntu only.
+- CI run `51275303316` on pushed HEAD `b91f9de` is GREEN: 9 matrix jobs
+  (`ubuntu-latest`, `macos-15-intel`, `windows-latest` x Python 3.11/3.12/3.13),
+  the real-Anvil e2e job and the strict scorecard job all passed. The macOS
+  matrix uses `macos-15-intel` because GitHub-hosted arm64 runners were
+  cancelled before acquisition. Local Anvil E2E runs on Ubuntu only.
 - Theoretical protection: a user with filesystem access can introspect Python
-  private attributes; out of scope for the agent threat model.
+  private attributes; out of scope for the agent threat model. See the F1
+  journal limits above (a writer who controls journal + anchor + secret can
+  reset local state).
 
 ## Final hardening
 
@@ -88,3 +126,9 @@ provided) — **ACCEPTED RISK / NOT VERIFIED across hosts**. Transaction recover
 state (tx hash journal) is still in-memory only — **NOT IMPLEMENTED** across
 process restarts. Approval tokens are one-time, TTL-bound, tool+parameter-bound
 with constant-time HMAC, and never forwarded to MCP.
+
+F1/F3/F4 deep audit (this round): approval journal hash chain + anchor, corrupt
+journal fails closed, consume()-only store handle; settlement verification by
+on-chain receipt + amount + post-status; scorecard local mode now requires
+integrity (manifest hashes, stale/commit checks) and only tolerates missing
+external CI evidence. See `verification-report/ultimate-audit/F1-F3-F4-DEEP-AUDIT.md`.

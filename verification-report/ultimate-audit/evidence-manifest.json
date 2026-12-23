@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "binding": "bundle_tree_sha=SHA256 of sorted (path:sha256) over all evidence files excluding this manifest; stable under amend. External CI attestation binds full commit SHA.",
-  "bundle_tree_sha": "1f908253cf78a18523b6cfdd87b88d3929f7f655c2b450f415e56d106c5f63a4",
+  "bundle_tree_sha": "66e04b1c5135cbb7520aee6216eefb21aebd5d6a5bd0c37a46ccef18a1d03ab5",
   "ci": {
     "commit_sha": "30757ac71842aef29e96dadd5e90ad2d32b0b8f9",
     "workflow_run_id": 51270351554,
@@ -473,14 +473,20 @@
       "category": "immutable_evidence"
     },
     {
+      "path": "verification-report/ultimate-audit/F1-F3-F4-DEEP-AUDIT.md",
+      "sha256": "6af0b473fe68bad8b76aa779b5672fccdd3381899e65e71a1860b5b417742e53",
+      "bytes": 8344,
+      "category": "immutable_evidence"
+    },
+    {
       "path": "verification-report/ultimate-audit/FINAL-CHAMPIONSHIP-MATRIX.md",
-      "sha256": "97d249b2966121d7063f5966bd10f44dc453501354089ec1f8fe5264cf8504a5",
+      "sha256": "2b58fbd3fad904c34621e87b2d807bc37d8ba306426d564c08a1119113f36488",
       "bytes": 5161,
       "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/FINAL-FIRST-PLACE-REPORT.md",
-      "sha256": "2cb9b107516ea706464b47d51f01bb91187f18d5c4d471adb2fb9be0e64319eb",
+      "sha256": "8421104d81f6cddc6ac4623f86649663fbb84715725bb9ff688cec589c691f66",
       "bytes": 6523,
       "category": "immutable_evidence"
     },
@@ -510,7 +516,7 @@
     },
     {
       "path": "verification-report/ultimate-audit/THREE-JUDGE-SIMULATION.md",
-      "sha256": "07e78504f76d972d882be58f10d47867793602b9494a68ab9f6a31f614f06144",
+      "sha256": "0ec84b1e743c6b37f3ed13a1253cefa84840c264e48ca2398c1959d4ca60142e",
       "bytes": 3226,
       "category": "immutable_evidence"
     },
@@ -545,6 +551,12 @@
       "category": "immutable_evidence"
     },
     {
+      "path": "verification-report/ultimate-audit/f1-f3-f4-poc-before-after.json",
+      "sha256": "4de8f7fd2655227488177f690942e1531f70b12c347729e6ed0ce3e98ab54032",
+      "bytes": 2519,
+      "category": "immutable_evidence"
+    },
+    {
       "path": "verification-report/ultimate-audit/f1-f7-poc-before.json",
       "sha256": "b254d371203921f94b4bd064c7fba7efda2519137d382c85431823b8d5fdeecb",
       "bytes": 2241,
@@ -558,8 +570,8 @@
     },
     {
       "path": "verification-report/ultimate-audit/tool-budget-policy.md",
-      "sha256": "f08066ef4a54fb827c796ba95a646c34b0e713a391e01c222b3d3ac9764ecd83",
-      "bytes": 1737,
+      "sha256": "0c5d5dad87922a50ac990ee4d5523cb26c2abd8ad2a25cf2096b837328c5850e",
+      "bytes": 3268,
       "category": "immutable_evidence"
     },
     {

@@ -1,0 +1,161 @@
+# F1 / F3 / F4 Deep Security Audit (2026-12-23)
+
+Baseline: `b91f9de66a59220d9cda531e2b871fd37d8532db` (remote HEAD at audit start).
+Scope: deep re-audit of F1 (approval store immutability), F3 (settlement TOCTOU)
+and F4 (scorecard integrity bypass), plus regression of the old 5 High fixes and
+F1-F7. No push, no official repo/PR/Issue edits, no Release, no mainnet.
+
+Method: source review + before/after PoC run against a git worktree of the
+baseline (`/tmp/f134-baseline`) and the fixed tree; new executable regression
+tests. Evidence: `f1-f3-f4-poc-before-after.json`.
+
+## F1 — ApprovalManager / FileConsumptionStore immutability
+
+### Root cause (baseline)
+
+- `ApprovalManager.store` returned the live `FileConsumptionStore` object.
+  `store.consume = lambda _tid: True` bypassed one-time consumption entirely
+  (baseline PoC: `REPLAY ACCEPTED`).
+- `FileConsumptionStore` stored a plain append-only token_id list with no
+  integrity protection. Truncating the journal file made a new manager accept
+  an already-consumed token (baseline PoC: `REPLAY ACCEPTED`).
+- `store.path` was a writable public attribute; `_seen` was mutable in-memory
+  state that was not derived from verified data.
+
+### Fix (approval.py, client.py)
+
+1. `FileConsumptionStore` uses `__slots__`; every journal line is hash-chained
+   (`prev` + `h` over `(prev, token_id, ts)`). `h` is HMAC-SHA256 keyed with
+   the approval secret when the client creates the store (`client.py`
+   `__post_init__` / `connect()`), plain SHA256 when constructed directly.
+2. The chain head is anchored in `<journal>.head` (atomic temp + `os.replace`).
+   Truncation, reordering, edited lines, forged chains without the secret and a
+   deleted anchor fail closed (`OSError` → `ApprovalError: journal failure`).
+3. Any corrupt line fails closed (previously ignored). A torn final line is
+   still truncated under the lock before verification (crash recovery).
+4. `ApprovalManager.store` returns a `_StoreHandle` exposing only `consume()`;
+   `_secret`, `_store`, `store` and `ttl_seconds` cannot be assigned.
+5. The journal is rejected if it is a symlink.
+
+### Attack tests (`tests/test_f1_approval_deep.py`, 12 tests)
+
+A. attribute mutation: `mgr.store=`, `mgr._secret=`, `mgr._store=`,
+   `mgr.ttl_seconds=` → AttributeError; no `__dict__`.
+B. underlying object: handle has no `_seen`/`path`; `handle.consume=` raises;
+   journal truncate / delete / anchor delete / anchor tamper / edited line /
+   forged chain without secret → all fail closed.
+C. lifecycle: after a successful consume, every accessible mutation is
+   rejected and a fresh manager still rejects the token (`already consumed`).
+D. multi-instance/concurrency: two managers on one journal → one winner;
+   8 threads → exactly one `True`; 3 restarts → all `already consumed`.
+
+### Boundary
+
+- FIXED: naive in-process mutation, journal truncation/deletion/editing,
+  anchor removal, forged chain without the secret, symlink journal.
+- CANNOT GUARANTEE: arbitrary code in the same process (`object.__setattr__`,
+  ctypes, memory access) can still reach `mgr._store` / `_secret`; a writer
+  who controls BOTH journal and anchor AND knows the approval secret can reset
+  local state. Multi-host requires a distributed `ConsumptionStore` with its
+  own authentication. Documented in `SECURITY.md` and `approval.py`.
+
+## F3 — Settlement budget TOCTOU
+
+### Root cause (baseline)
+
+- Settlement tools read `sic_read_task` amount, reserved it, called the
+  settlement tool and only re-read the amount afterwards. A matching amount
+  committed the budget even when the tx had no receipt or the task state was
+  wrong (baseline PoC: receipt None → `spent=1000000`; post status
+  `Submitted` → `spent=1000000`).
+- The settlement reservation happened AFTER the approval token was consumed,
+  so a token could be spent on an operation that could not even reserve budget.
+
+### Fix (tools.py, client.py)
+
+1. Order: settlement amount read + reserve now happens BEFORE approval
+   consumption (matches the documented reserve → approve ordering).
+2. `_verify_settlement_after_result` commits the budget ONLY with positive
+   evidence: well-formed `tx` hash; on-chain receipt status `0x1` via
+   `client._receipt_prober` (default `onchain.receipt_status`, RPC — not
+   MCP-reported); MCP-reported amount == pre-read amount; post-settlement task
+   amount unchanged; post-settlement status == expected (`Accepted` for
+   accept/finalize, `Refunded`, `Cancelled`, `Resolved`).
+3. Anything else stays UNCERTAIN (`mark_uncertain`, never released).
+4. `SicMcpClient._receipt_prober` is injectable for tests (default real RPC).
+
+### Scenario analysis (audit request A–H)
+
+| Scenario | Behaviour |
+|---|---|
+| A. amount changes after pre-read | post amount != pre-read → UNCERTAIN |
+| B. task state changes after pre-read | post status != expected → UNCERTAIN |
+| C. concurrent accept/refund/cancel | contract rejects losers → UNCERTAIN, never released |
+| D. broadcast ok, RPC timeout | receipt None → UNCERTAIN |
+| E. tx executed, second read fails | reconciliation failed → UNCERTAIN |
+| F. new state but can't prove which tx | tx hash is bound to the response and receipt is checked; mismatch → UNCERTAIN |
+| G. MCP success, tx unconfirmed | receipt None → UNCERTAIN |
+| H. repeated settlement | second call reverts → UNCERTAIN; no double commit (tested) |
+
+### Attack tests (`tests/test_f3_settlement_toctou.py`, 10 tests)
+
+receipt None / receipt False / missing tx / reported amount mismatch / post
+status mismatch / post amount changed / post read failure → UNCERTAIN, spent 0;
+all evidence present → commit; approval token not consumed when settlement
+amount unknown; repeated settlement does not double-commit.
+
+### Boundary
+
+- MITIGATED: budget is never committed without positive on-chain evidence;
+  uncertain exposure is never released; approval ordering fixed.
+- CANNOT GUARANTEE (needs upstream): true atomicity. The MCP interface has no
+  compare-and-settle call, so a read → settle race cannot be eliminated
+  client-side. The checks are post-hoc reconciliation. Documented in
+  `SECURITY.md` and `tool-budget-policy.md`.
+
+## F4 — Scorecard integrity bypass
+
+### Root cause (baseline)
+
+`--allow-not-verified` used
+`local_ok = FAIL==0 and test_exit_code==0 and current_commit==commit`, which
+ignored `integrity_ok`. Baseline PoC: fake data with `integrity_ok=False`,
+`allow_not_verified=True` → exit code 0. Evidence tampering could therefore
+still produce a green local scorecard.
+
+### Fix (evidence.py, scorecard.py)
+
+1. `evidence.manifest_integrity()` verifies the evidence manifest: every
+   immutable entry exists and matches its recorded sha256, `bundle_tree_sha`
+   matches, no unregistered JSON/MD/TXT evidence files exist (runtime_generated
+   exempt).
+2. `build_integrity_report` adds `manifest_ok`, `integrity_ok_local` and
+   `missing_ci_evidence`. `integrity_ok_local` = tests passed, no stale
+   evidence, no missing evidence except external CI evidence, manifest OK.
+3. `scorecard.main` strict mode: FAIL=0, NOT VERIFIED=0, NOT RUN=0,
+   PASS=total, integrity_ok.
+   `--allow-not-verified`: FAIL=0, NOT RUN=0, test_exit_code=0,
+   integrity_ok_local, commit match, NOT VERIFIED ⊆ {C10}, PASS+NV=total.
+   Integrity failures, tampering, commit mismatch, failing tests, FAIL and
+   NOT RUN exit non-zero in BOTH modes.
+
+### Attack tests (`tests/test_f4_scorecard_integrity.py`, 9 tests)
+
+integrity failure in both modes; commit mismatch; missing CI evidence (only
+explicit local mode passes); test failure; FAIL criteria; NOT RUN; non-C10
+NOT VERIFIED; manifest hash mismatch; unregistered evidence file.
+
+### Boundary
+
+- FIXED: integrity bypass in local mode, tampered evidence hash, unregistered
+  evidence file, commit mismatch.
+- LIMIT: the manifest is a repo file; a writer who edits both evidence and
+  manifest consistently can still fabricate "consistent" evidence. The
+  independent verifier (`scripts/verify_evidence_manifest.py`) and CI binding
+  remain the cross-checks; no third-party audit.
+
+## Verification (actual runs)
+
+See `F1-F3-F4-DEEP-AUDIT.md` tail and the final report message for the
+exact command outputs: pytest, ruff, mypy, showcase, manifest verifier, build,
+clean-venv wheel install + smoke, real-Anvil E2E, old 5 High PoCs, F1–F7 tests.

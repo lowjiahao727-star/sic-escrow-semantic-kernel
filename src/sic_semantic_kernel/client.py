@@ -12,6 +12,7 @@ from semantic_kernel.connectors.mcp import MCPStdioPlugin
 
 from .approval import ApprovalManager
 from .network import NetworkConfig, NetworkInfo, probe_chain_id
+from .onchain import receipt_status
 from .security import assert_rpc_allowed, build_env, redact, redact_url, resolve_key
 from .version import MCP_NPX_ARGS
 
@@ -106,6 +107,7 @@ class SicMcpClient:
     _mcp: MCPStdioPlugin | None = field(default=None, init=False, repr=False)
     _frozen: FrozenSecurityConfig | None = field(default=None, init=False, repr=False)
     _chain_prober: Callable[[str], int] = field(default=None, init=False, repr=False)  # type: ignore[assignment]
+    _receipt_prober: Callable[[str, str], bool | None] = field(default=None, init=False, repr=False)  # type: ignore[assignment]
 
     def __repr__(self) -> str:
         # rpc_url may embed an API key; never show the raw URL.
@@ -134,11 +136,14 @@ class SicMcpClient:
             if not self.approval_journal:
                 raise RuntimeError("approval_required requires an explicit approval_journal (no in-memory replay)")
             from .approval import FileConsumptionStore
-            store = FileConsumptionStore(self.approval_journal)
+            # Key the journal chain with the approval secret so a local writer
+            # without the secret cannot forge valid consumption records.
+            store = FileConsumptionStore(self.approval_journal, key=self.approval_token or None)
             if self.approval_manager is None:
                 self.approval_manager = ApprovalManager(self.approval_token or "", store=store)
         self.network: NetworkInfo | None = None
         self._chain_prober = probe_chain_id
+        self._receipt_prober = receipt_status
 
     def frozen_config(self) -> FrozenSecurityConfig:
         """Return the single authoritative frozen config, or fail closed."""
@@ -169,7 +174,7 @@ class SicMcpClient:
             store = None
             if self.approval_journal:
                 from .approval import FileConsumptionStore
-                store = FileConsumptionStore(self.approval_journal)
+                store = FileConsumptionStore(self.approval_journal, key=self.approval_token)
             self.approval_manager = ApprovalManager(self.approval_token or "", store=store)
         else:
             self.approval_manager = None
