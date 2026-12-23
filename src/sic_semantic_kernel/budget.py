@@ -83,6 +83,18 @@ class BudgetLedger:
     def _day() -> str:
         return time.strftime("%Y-%m-%d", time.gmtime())
 
+    def _roll_day(self) -> None:
+        """F9: attribute spend to the UTC day it is committed.
+
+        Roll the daily counter forward at the start of every mutation (and
+        snapshot). A clock moving BACKWARDS never resets the counter; it keeps
+        counting against the last seen day (fail safe).
+        """
+        day = self._day()
+        if day > self._state.day:
+            self._state.day = day
+            self._state.spent_today_base = 0
+
     def _record(self, agent_id: str, operation: str, amount: int, allowed: bool,
                 reason: str, reservation_id: str = "") -> BudgetDecision:
         d = BudgetDecision(time.time(), agent_id, operation, amount, allowed, reason, reservation_id)
@@ -98,10 +110,7 @@ class BudgetLedger:
         if isinstance(amount_base, bool) or not isinstance(amount_base, int) or amount_base <= 0:
             raise BudgetError("amount must be a positive integer in base units")
         with self._lock:
-            day = self._day()
-            if self._state.day != day:
-                self._state.day = day
-                self._state.spent_today_base = 0
+            self._roll_day()
             # UNCERTAIN exposure MUST count against effective risk budget;
             # moving a reservation to uncertain must never free spend capacity.
             reserved = (sum(self._state.reservations.values())
@@ -126,6 +135,7 @@ class BudgetLedger:
 
     def commit(self, reservation_id: str) -> None:
         with self._lock:
+            self._roll_day()
             amount = self._state.reservations.pop(reservation_id, None)
             if amount is None:
                 raise BudgetError("unknown or already-committed reservation")
@@ -134,6 +144,7 @@ class BudgetLedger:
 
     def release(self, reservation_id: str) -> None:
         with self._lock:
+            self._roll_day()
             if self._state.reservations.pop(reservation_id, None) is None:
                 raise BudgetError("unknown or already-released reservation")
 
@@ -147,6 +158,7 @@ class BudgetLedger:
         if lifecycle not in (TxLifecycle.BROADCAST_UNKNOWN, TxLifecycle.BROADCAST_CONFIRMED):
             raise BudgetError(f"invalid uncertain lifecycle: {lifecycle}")
         with self._lock:
+            self._roll_day()
             amt = self._state.reservations.pop(reservation_id, None)
             if amt is None:
                 raise BudgetError("unknown or already-resolved reservation")
@@ -180,6 +192,7 @@ class BudgetLedger:
     def resolve_uncertain(self, reservation_id: str, *, commit: bool) -> None:
         """Explicitly resolve an uncertain reservation after reconciliation."""
         with self._lock:
+            self._roll_day()
             info = self._state.uncertain.pop(reservation_id, None)
             if info is None:
                 raise BudgetError("unknown uncertain reservation")
@@ -197,6 +210,7 @@ class BudgetLedger:
 
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
+            self._roll_day()
             return {
                 "spent_base": self._state.spent_base,
                 "consumed_uncertain_base": self._state.consumed_uncertain_base,

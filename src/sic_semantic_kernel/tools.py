@@ -236,8 +236,8 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
         # or hex length in an error string. Without a positive proof of
         # NOT_BROADCAST, a write exception is BROADCAST_UNKNOWN (conservative).
         from .budget import TxLifecycle
+        err_text = redact(str(exc), secrets=secrets)
         if reservation is not None and budget is not None:
-            err_text = redact(str(exc))
             code = getattr(exc, "error_code", None)
             if code == "NOT_BROADCAST":
                 budget.release(reservation)
@@ -247,7 +247,8 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
                     lifecycle=TxLifecycle.BROADCAST_CONFIRMED if code == "BROADCAST_CONFIRMED"
                     else TxLifecycle.BROADCAST_UNKNOWN,
                 )
-        return ToolResult(tool=tool, raw="", error=f"{type(exc).__name__}: {redact(str(exc))[:200]}")
+        return ToolResult(tool=tool, raw="",
+                          error=f"{type(exc).__name__}: {redact(str(exc), secrets=secrets)[:200]}")
 
     from .budget import TxLifecycle
     # SK 1.48 drops CallToolResult.isError; treat non-JSON / oversized /
@@ -297,7 +298,8 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
             else:
                 budget.mark_uncertain(reservation, tool, "MCP error/dryRun/invalid result",
                                       lifecycle=TxLifecycle.BROADCAST_UNKNOWN)
-        err = redact(str(data.get("error") or raw)[:200]) if isinstance(data, dict) else redact(raw[:200])
+        err = (redact(str(data.get("error") or raw), secrets=secrets)[:200]
+               if isinstance(data, dict) else redact(raw[:200], secrets=secrets))
         return ToolResult(tool=tool, raw=raw[:MAX_MCP_RESPONSE_BYTES], data=data, error=err)
     if reservation is not None and budget is not None:
         if settlement_amount is not None and tool in SETTLEMENT_TOOLS:

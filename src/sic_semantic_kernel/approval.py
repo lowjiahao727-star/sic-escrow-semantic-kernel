@@ -321,15 +321,20 @@ class ApprovalManager:
     without touching `_frozen` or `_mcp`. Auth state is read-only and the store
     is exposed only through a consume()-only handle.
     """
-    __slots__ = ("_secret", "_store", "_ttl_seconds")
+    __slots__ = ("_scope", "_secret", "_store", "_ttl_seconds")
 
     def __init__(self, secret: str, *, ttl_seconds: float = 60.0,
-                 store: ConsumptionStore | None = None) -> None:
+                 store: ConsumptionStore | None = None,
+                 scope: str | None = None) -> None:
         if not secret or len(secret) < 8:
             raise ValueError("approval secret must be at least 8 chars")
         object.__setattr__(self, "_secret", secret.encode())
         object.__setattr__(self, "_ttl_seconds", ttl_seconds)
         object.__setattr__(self, "_store", store or InMemoryConsumptionStore())
+        # F10: environment binding. When set, the signed payload includes the
+        # scope (chain id | escrow | signer), so a token issued for one
+        # environment is NOT accepted by another one sharing the same secret.
+        object.__setattr__(self, "_scope", scope)
 
     @property
     def ttl_seconds(self) -> float:
@@ -346,11 +351,16 @@ class ApprovalManager:
         return hmac.new(secret if secret is not None else self._secret,  # type: ignore[attr-defined]
                         payload.encode(), hashlib.sha256).hexdigest()
 
+    def _payload(self, exp: int, tool: str, params: dict, nonce: str) -> str:
+        base = f"{exp}.{tool}.{_digest(tool, params)}.{nonce}"
+        scope = self._scope  # type: ignore[attr-defined]
+        return f"{base}|scope={scope}" if scope else base
+
     def issue(self, tool: str, params: dict, *, ttl_seconds: float | None = None) -> str:
         """Issue a one-time token bound to tool + exact parameters + expiry."""
         exp = int(time.time() + (ttl_seconds if ttl_seconds is not None else self.ttl_seconds))
         nonce = secrets.token_hex(8)  # unique per issuance, even within same second
-        payload = f"{exp}.{tool}.{_digest(tool, params)}.{nonce}"
+        payload = self._payload(exp, tool, params, nonce)
         return f"{exp}.{nonce}.{self._sign(payload)}"
 
     def verify_and_consume(self, tool: str, params: dict, token: str | None,
@@ -371,7 +381,7 @@ class ApprovalManager:
             raise ApprovalError("malformed approval token") from None
         if exp < time.time():
             raise ApprovalError("approval token expired")
-        payload = f"{exp}.{tool}.{_digest(tool, params)}.{nonce}"
+        payload = self._payload(exp, tool, params, nonce)
         key = expected_secret.encode() if expected_secret is not None else None
         expected = self._sign(payload, secret=key)
         if not hmac.compare_digest(sig, expected):

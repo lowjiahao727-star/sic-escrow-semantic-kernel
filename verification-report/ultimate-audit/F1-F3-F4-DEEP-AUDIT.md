@@ -158,7 +158,7 @@ NOT VERIFIED; manifest hash mismatch; unregistered evidence file.
 
 | Command | Result |
 |---|---|
-| `python3 -m pytest tests/ -q` | **377 passed** |
+| `python3 -m pytest tests/ -q` | **407 passed** |
 | `python3 -m ruff check src/ tests/ examples/` | All checks passed |
 | `python3 -m mypy src/sic_semantic_kernel --ignore-missing-imports` | Success (24 modules) |
 | `./scripts/showcase.sh` | **11/11 PASS** (real Anvil E2E, scorecard 9/10 with C10 NOT VERIFIED locally) |
@@ -253,3 +253,29 @@ ROOT to tmp_path).
   verifier; `--check` mode). NFC-normalized duplicate detection in both
   generator-side check and verifier. Hard links not detected; TOCTOU and
   evidence+manifest rewrite are documented trust boundaries.
+
+
+## Deep security audit round (HEAD ad988a4)
+
+Scope: approval, budget (in-memory + persistent), tools/MCP dispatch, chain
+verification, mainnet/key handling. Confirmed findings fixed in this round:
+
+- F8 (CONFIRMED, fixed): persistent budget journal had no integrity protection
+  (delete reserve / edit commit amount / insert forged event / reorder /
+  corrupt line all lowered the recovered state). Fix: hash chain + optional
+  HMAC + `.head` anchor, fail closed, commit amount from reservation, legacy
+  migration. Rollback of journal+head together remains a documented limit.
+- F9 (CONFIRMED, fixed): daily budget lost cross-midnight commits and was wiped
+  on every restart (day never persisted); backwards clock reset it. Rule: spend
+  is attributed to the UTC day of commit/resolve, day derived from event ts.
+- F10 (CONFIRMED, fixed): approval token was not bound to chain id / escrow /
+  signer; same secret across environments allowed cross-environment reuse.
+  Fix: signed scope in payload, set by client.connect().
+- F11 (CONFIRMED, fixed): MCP exception path redacted only env keys, not the
+  client's private key. Fix: pass cfg.secrets to redact().
+- NOT REPRODUCED: multi-process budget over-spend (8 procs -> exactly cap),
+  approval double-consume across processes (8 procs -> exactly 1), observer
+  write bypass, unknown-tool bypass, public-field mutation bypass,
+  approval_token forwarding, budget clearing via public field.
+- NOT APPLICABLE: same-process arbitrary code (object.__setattr__, ctypes),
+  InMemoryConsumptionStore (test-only; client requires a durable journal).

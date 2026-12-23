@@ -1,0 +1,294 @@
+"""F8/F9/F10 audit regression tests.
+
+F8: persistent budget journal integrity (hash chain + HMAC + anchor).
+F9: daily budget attribution across UTC midnight / restart.
+F10: approval tokens bound to chain id + escrow + signer.
+"""
+from __future__ import annotations
+
+import json
+import time as time_mod
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from sic_semantic_kernel.approval import (
+    ApprovalError,
+    ApprovalManager,
+    FileConsumptionStore,
+)
+from sic_semantic_kernel.budget import BudgetError, BudgetLedger, TxLifecycle
+from sic_semantic_kernel.client import approval_scope
+from sic_semantic_kernel.persistent_budget import PersistentBudgetLedger
+
+LIM = {"max_per_tx_base": 10_000_000, "max_cumulative_base": 100_000_000,
+       "max_daily_base": 5_000_000}
+
+
+def _open(j, **kw):
+    return PersistentBudgetLedger(journal_path=j, **kw, **LIM)
+
+
+def _lines(j):
+    return j.read_text().splitlines()
+
+
+def _write(j, lines):
+    j.write_text("\n".join(lines) + "\n")
+
+
+def _committed(tmp_path, name="a.jsonl"):
+    j = tmp_path / name
+    b = _open(j)
+    rid = b.reserve("a", "sic_post_task", 5_000_000)
+    b.commit(rid)
+    return j
+
+
+# ---------------- F8 ----------------
+def test_f8_delete_reserve_line_fails_closed(tmp_path):
+    j = _committed(tmp_path)
+    _write(j, [ln for ln in _lines(j) if '"kind": "reserve"' not in ln])
+    with pytest.raises(BudgetError, match="fail closed"):
+        _open(j)
+
+
+def test_f8_modify_commit_amount_fails_closed(tmp_path):
+    j = _committed(tmp_path)
+    out = []
+    for ln in _lines(j):
+        ev = json.loads(ln)
+        if ev.get("kind") == "commit":
+            ev["amount_base"] = 500_000
+        out.append(json.dumps(ev, sort_keys=True))
+    _write(j, out)
+    with pytest.raises(BudgetError, match="fail closed"):
+        _open(j)
+
+
+def test_f8_insert_forged_event_fails_closed(tmp_path):
+    j = tmp_path / "f.jsonl"
+    b = _open(j)
+    rid = b.reserve("a", "sic_post_task", 5_000_000)
+    fake = {"event_id": "forged" + "0" * 58, "ts": 1.0, "kind": "commit",
+            "reservation_id": rid, "amount_base": 1}
+    _write(j, _lines(j) + [json.dumps(fake, sort_keys=True)])
+    with pytest.raises(BudgetError, match="fail closed"):
+        _open(j)
+
+
+def test_f8_reorder_events_fails_closed(tmp_path):
+    j = _committed(tmp_path)
+    ls = _lines(j)
+    _write(j, [ls[1], ls[0]])
+    with pytest.raises(BudgetError, match="fail closed"):
+        _open(j)
+
+
+def test_f8_corrupt_middle_line_fails_closed(tmp_path):
+    j = _committed(tmp_path)
+    ls = _lines(j)
+    _write(j, ["{not json", ls[1]])
+    with pytest.raises(BudgetError, match="fail closed"):
+        _open(j)
+
+
+def test_f8_deleted_anchor_fails_closed(tmp_path):
+    j = _committed(tmp_path)
+    Path(str(j) + ".head").unlink()
+    with pytest.raises(BudgetError, match="anchor missing"):
+        _open(j)
+
+
+def test_f8_tampered_anchor_fails_closed(tmp_path):
+    j = _committed(tmp_path)
+    Path(str(j) + ".head").write_text(json.dumps({"h": "0" * 64, "n": 2}))
+    with pytest.raises(BudgetError, match="fail closed"):
+        _open(j)
+
+
+def test_f8_hmac_chain_rejects_sha_forgery(tmp_path):
+    j = tmp_path / "h.jsonl"
+    b = _open(j, key="BUDGET_SECRET_1")
+    rid = b.reserve("a", "sic_post_task", 5_000_000)
+    b.commit(rid)
+    # Attacker rewrites the commit amount and recomputes a plain SHA chain
+    # (no key) -> HMAC mismatch -> fail closed.
+    import hashlib
+    out = []
+    prev = "0" * 64
+    for ln in _lines(j):
+        ev = json.loads(ln)
+        if ev.get("kind") == "commit":
+            ev["amount_base"] = 500_000
+        ev["prev"] = prev
+        payload = {k: v for k, v in ev.items() if k not in ("prev", "h")}
+        msg = f"{prev}|{json.dumps(payload, sort_keys=True, default=str)}".encode()
+        ev["h"] = hashlib.sha256(msg).hexdigest()
+        prev = ev["h"]
+        out.append(json.dumps(ev, sort_keys=True))
+    _write(j, out)
+    with pytest.raises(BudgetError, match="hash mismatch"):
+        _open(j, key="BUDGET_SECRET_1")
+
+
+def test_f8_rollback_journal_and_head_together_is_documented_limit(tmp_path):
+    j = tmp_path / "r.jsonl"
+    b = _open(j)
+    rid = b.reserve("a", "sic_post_task", 1_000_000)
+    b.commit(rid)
+    raw = j.read_bytes()
+    head = Path(str(j) + ".head").read_bytes()
+    rid2 = b.reserve("a", "sic_post_task", 1_000_000)
+    b.commit(rid2)
+    j.write_bytes(raw)
+    Path(str(j) + ".head").write_bytes(head)
+    # Local files rolled back consistently -> indistinguishable from a fresh
+    # state; this is the documented limitation (use an external anchor).
+    assert _open(j).snapshot()["spent_base"] == 1_000_000
+
+
+def test_f8_legacy_journal_is_migrated(tmp_path):
+    j = tmp_path / "legacy.jsonl"
+    # Old format (no prev/h, no .head): two events.
+    events = [
+        {"event_id": "e1", "ts": 100.0, "kind": "reserve",
+         "reservation_id": "r1", "amount_base": 5_000_000, "decision": {}},
+        {"event_id": "e2", "ts": 101.0, "kind": "commit",
+         "reservation_id": "r1", "amount_base": 5_000_000, "decision": {}},
+    ]
+    j.write_text("\n".join(json.dumps(e, sort_keys=True) for e in events) + "\n")
+    b = _open(j)
+    assert b.snapshot()["spent_base"] == 5_000_000
+    assert Path(str(j) + ".head").exists()
+    # migrated journal now has a chain
+    assert '"h":' in _lines(j)[0]
+
+
+def test_f8_torn_tail_still_ignored(tmp_path):
+    j = _committed(tmp_path)
+    with j.open("ab") as f:
+        f.write(b'{"kind":"commit","reservation_id":"x"')
+    assert _open(j).snapshot()["spent_base"] == 5_000_000
+
+
+# ---------------- F9 ----------------
+_REAL_TIME = time_mod.time
+_REAL_GMTIME = time_mod.gmtime
+
+
+def _at(monkeypatch, y, mo, d, h, mi, s):
+    t = datetime(y, mo, d, h, mi, s, tzinfo=UTC).timestamp()
+    monkeypatch.setattr(time_mod, "time", lambda: t)
+    monkeypatch.setattr(time_mod, "gmtime", lambda secs=None: _REAL_GMTIME(t if secs is None else secs))
+
+
+def test_f9_commit_after_midnight_counts_to_new_day(tmp_path, monkeypatch):
+    j = tmp_path / "a.jsonl"
+    _at(monkeypatch, 2026, 1, 1, 23, 59, 50)
+    b = _open(j)
+    rid = b.reserve("a", "sic_post_task", 5_000_000)
+    _at(monkeypatch, 2026, 1, 2, 0, 0, 10)
+    b.commit(rid)
+    assert b.snapshot()["day"] == "2026-01-02"
+    assert b.snapshot()["spent_today_base"] == 5_000_000
+    with pytest.raises(BudgetError, match="daily"):
+        b.reserve("a", "sic_post_task", 1_000_000)
+
+
+def test_f9_restart_preserves_spent_today(tmp_path, monkeypatch):
+    _at(monkeypatch, 2026, 1, 2, 1, 0, 0)
+    j = tmp_path / "b.jsonl"
+    b = _open(j)
+    rid = b.reserve("a", "sic_post_task", 5_000_000)
+    b.commit(rid)
+    b2 = _open(j)
+    assert b2.snapshot()["day"] == "2026-01-02"
+    assert b2.snapshot()["spent_today_base"] == 5_000_000
+    with pytest.raises(BudgetError, match="daily"):
+        b2.reserve("a", "sic_post_task", 1_000_000)
+
+
+def test_f9_resolve_uncertain_after_midnight_counts(tmp_path, monkeypatch):
+    _at(monkeypatch, 2026, 1, 3, 23, 59, 40)
+    j = tmp_path / "c.jsonl"
+    b = _open(j)
+    rid = b.reserve("a", "sic_post_task", 5_000_000)
+    _at(monkeypatch, 2026, 1, 4, 0, 0, 5)
+    b.mark_uncertain(rid, "sic_post_task", "lost", lifecycle=TxLifecycle.BROADCAST_UNKNOWN)
+    b.resolve_uncertain(rid, commit=True)
+    assert b.snapshot()["day"] == "2026-01-04"
+    with pytest.raises(BudgetError, match="daily"):
+        b.reserve("a", "sic_post_task", 1_000_000)
+
+
+def test_f9_clock_backwards_does_not_reset_daily(tmp_path, monkeypatch):
+    _at(monkeypatch, 2026, 1, 5, 10, 0, 0)
+    j = tmp_path / "d.jsonl"
+    b = _open(j)
+    rid = b.reserve("a", "sic_post_task", 5_000_000)
+    b.commit(rid)
+    _at(monkeypatch, 2026, 1, 4, 10, 0, 0)
+    with pytest.raises(BudgetError, match="daily"):
+        b.reserve("a", "sic_post_task", 1_000_000)
+
+
+def test_f9_in_memory_ledger_also_rolls_day(monkeypatch):
+    _at(monkeypatch, 2026, 1, 1, 23, 59, 50)
+    b = BudgetLedger(max_per_tx_base=5_000_000, max_cumulative_base=100_000_000,
+                     max_daily_base=5_000_000)
+    rid = b.reserve("a", "sic_post_task", 5_000_000)
+    _at(monkeypatch, 2026, 1, 2, 0, 0, 10)
+    b.commit(rid)
+    assert b.snapshot()["spent_today_base"] == 5_000_000
+    with pytest.raises(BudgetError, match="daily"):
+        b.reserve("a", "sic_post_task", 1_000_000)
+
+
+# ---------------- F10 ----------------
+def test_f10_token_is_bound_to_chain_escrow_signer(tmp_path):
+    secret = "APPROVAL_SECRET_123"
+    scope_a = approval_scope(31337, "0x" + "1" * 40, "0x" + "a" * 40)
+    scope_b = approval_scope(8453, "0x" + "2" * 40, "0x" + "b" * 40)
+    ma = ApprovalManager(secret, store=FileConsumptionStore(tmp_path / "a.jsonl", key=secret),
+                         scope=scope_a)
+    mb = ApprovalManager(secret, store=FileConsumptionStore(tmp_path / "b.jsonl", key=secret),
+                         scope=scope_b)
+    tok = ma.issue("sic_accept", {"taskId": "1"})
+    with pytest.raises(ApprovalError, match="does not match"):
+        mb.verify_and_consume("sic_accept", {"taskId": "1"}, tok)
+    # Same scope accepts.
+    ma.verify_and_consume("sic_accept", {"taskId": "1"}, tok)
+
+
+def test_f10_scope_default_keeps_legacy_behaviour(tmp_path):
+    # Without a scope (direct ApprovalManager use) behaviour is unchanged.
+    m = ApprovalManager("APPROVAL_SECRET_123")
+    tok = m.issue("sic_accept", {"taskId": "1"})
+    m.verify_and_consume("sic_accept", {"taskId": "1"}, tok)
+
+
+def test_mcp_exception_redacts_private_key():
+    """F11: exception text from the MCP call must not leak the signing key."""
+    import asyncio
+
+    from sic_semantic_kernel.client import FrozenSecurityConfig, SicMcpClient
+    from sic_semantic_kernel.tools import call_tool
+
+    key = "0x" + "ab" * 32
+    escrow = "0x" + "1" * 40
+    c = SicMcpClient(rpc_url="http://127.0.0.1:9999", escrow=escrow, usdc="0x" + "2" * 40,
+                     role="poster", allow_writes=True, private_key=key)
+    async def boom(self, name, **kw):
+        raise RuntimeError("boom key=" + key)
+    c._mcp = type("F", (), {"call_tool": boom})()
+    c._frozen = FrozenSecurityConfig(role="poster", allow_writes=True, has_key=True,
+                                     chain_id=31337, network="local-anvil", rpc_url=c.rpc_url,
+                                     escrow=escrow, secrets=(key,))
+    c._chain_prober = lambda _u: 31337
+    r = asyncio.run(call_tool(c, "sic_post_task", amountUsdc="1",
+                             inSeconds="60", spec="x"))
+    assert r.error is not None
+    assert key not in r.error
+    assert key[2:] not in r.error

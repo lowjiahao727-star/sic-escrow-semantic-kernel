@@ -13,7 +13,7 @@ MIT licensed. No mainnet transaction, no real key, no real money.
 | Framework-native | `examples/sk_agent_demo.py`: 4 real `kernel.invoke()` calls; `examples/sk_edge_demo.py`: 8 real `kernel.invoke()` calls (dispute→resolve, cancel, refund). Not a Python wrapper pretending to be an Agent. |
 | Real chain | `verification-report/ultimate/sk-agent-execution.json` / `sk-edge-execution.json`: real Anvil tx hashes, receipts `0x1`, integer USDC deltas (worker +0.995 / treasury +0.005 / escrow 0). |
 | Security | Single frozen authorization config; one-time HMAC approval tokens with durable cross-process consumption; persistent JSONL budget ledger counting UNCERTAIN exposure; exact Decimal USDC; NoRedirect RPC; secret redaction. |
-| Reproducibility | One command: `./scripts/showcase.sh` auto-clones/pins upstream `siccfo/sic-escrow@834b12de`, starts Anvil, runs 11 stages. 377 tests, Ruff/Mypy clean, wheel+sdist build, independent evidence verifier. |
+| Reproducibility | One command: `./scripts/showcase.sh` auto-clones/pins upstream `siccfo/sic-escrow@834b12de`, starts Anvil, runs 11 stages. 407 tests, Ruff/Mypy clean, wheel+sdist build, independent evidence verifier. |
 | Honesty | AI-assisted, self-generated evidence, no third-party audit; CI run `51077541325` has macOS 3.13 CANCELLED (not PASS); 15 security showcase checks are unit/fake-MCP, not on-chain attacks. |
 
 ## One-command reproduction (clean machine)
@@ -63,7 +63,7 @@ cross-process locks and crash recovery. See `verification-report/ultimate-audit/
 ## Judge verification commands
 
 ```bash
-python3 -m pytest tests/ -q                       # 377 passed
+python3 -m pytest tests/ -q                       # 407 passed
 python3 -m ruff check src/ tests/ examples/       # clean
 python3 -m mypy src/sic_semantic_kernel --ignore-missing-imports  # clean
 python3 scripts/verify_evidence_manifest.py       # ok: true (78 immutable + 15 runtime)

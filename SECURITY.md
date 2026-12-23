@@ -140,6 +140,68 @@ race cannot be eliminated on the client. The checks above are post-hoc
 reconciliation with positive on-chain evidence; budget exposure is never
 released without it.
 
+## Persistent budget journal integrity (F8)
+
+`PersistentBudgetLedger` (src/sic_semantic_kernel/persistent_budget.py) is an
+append-only JSONL journal with a cross-process file lock. Audit result:
+before this round it had **no** integrity protection — deleting a reserve
+line, editing a commit amount, inserting a forged event, reordering or a
+corrupt middle line silently changed the recovered budget state (all confirmed
+by PoC).
+
+Fix: every line is hash-chained (`prev`, `h`). With a `key` the chain is
+HMAC-SHA256 (the client passes its signing key / approval secret when it
+auto-creates the ledger); without a key it is SHA256 (tamper-evident against
+naive edits only — an attacker who can write the file can recompute a plain
+SHA256 chain). The chain head is anchored in `<journal>.head`, so truncation,
+a missing anchor, an edited/reordered/forged line or a corrupt line all fail
+closed (`BudgetError`). A torn final line (crash mid-write) is still dropped.
+`commit`/`mark_uncertain`/`resolve_uncertain` always use the amount held in
+the reservation/uncertain entry, never a journal-supplied amount. Pre-F8
+journals (no `h`) are migrated once under the lock.
+
+Limit: a consistent rollback of BOTH the journal and its `.head` file is not
+detectable locally (same limit as the approval journal); an attacker who can
+write both files is outside this protection. Use an external anchor for
+rollback resistance.
+
+## Daily budget attribution (F9)
+
+Rule: a spend is attributed to the **UTC day on which it is committed**
+(`commit` or `resolve_uncertain(commit=True)`), derived from each journal
+event's timestamp. `reserve()` only holds capacity; it does not consume the
+daily budget. Every mutation and `snapshot()` rolls the day forward first, and
+replay restores `spent_today_base` for the correct day, so a process restart
+or a commit just after midnight no longer wipes the daily counter. A clock
+moving backwards never resets the counter (it keeps counting against the last
+seen day).
+
+Before this round: a reservation created before midnight and committed after
+midnight was counted against the previous day and then wiped by the next
+`reserve()`; a restart always wiped `spent_today_base` because `day` was never
+persisted; a backwards clock jump reset the counter. All three were confirmed
+by PoC and are fixed.
+
+## Approval environment binding (F10)
+
+`ApprovalManager` signs `(exp, tool, digest(tool+params), nonce)`. Before this
+round it did NOT bind chain id, escrow or signer: a token issued for one
+environment (e.g. local Anvil) was accepted by another environment (e.g. Base
+mainnet, different escrow/signer) whenever the same approval secret was
+configured (confirmed by PoC). `SicMcpClient.connect()` now passes
+`scope=approval_scope(chain_id, escrow, signer)`; the scope is part of the
+signed payload, so a token is valid only for that chain/escrow/signer.
+`ApprovalManager` used directly without a scope keeps the old behaviour
+(backward compatible).
+
+## Error-path secret redaction (F11)
+
+Tool errors from the MCP exception path were redacted with environment keys
+only; a client-supplied `private_key` echoed in an exception was NOT masked
+(confirmed by PoC). `call_tool` now redacts with `cfg.secrets` on the
+exception, invalid-JSON and error-result paths, and the guarded dispatch
+redacts with the frozen secrets too.
+
 ## Transaction recovery
 
 CONFIRMED (0x1) / FAILED (0x0) / NEEDS_RECONCILIATION (no receipt, timeout,

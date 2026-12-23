@@ -80,6 +80,11 @@ class FrozenSecurityConfig:
             raise RuntimeError("approval_required without token")
 
 
+def approval_scope(chain_id: int, escrow: str | None, signer: str | None) -> str:
+    """F10: bind approval tokens to chain id + escrow + signer."""
+    return f"chain={chain_id}|escrow={(escrow or '').lower()}|signer={(signer or '').lower()}"
+
+
 def _derive_signer(key: str) -> str | None:
     """Best-effort public signer address from a private key (never expose key)."""
     try:
@@ -127,8 +132,11 @@ class SicMcpClient:
             raise RuntimeError("escrow and usdc addresses are required (no silent defaults)")
         if self.budget_journal and self.budget is None:
             from .persistent_budget import PersistentBudgetLedger
+            # F8: key the budget journal hash chain with our secret material
+            # so a local writer without it cannot forge a consistent journal.
             self.budget = PersistentBudgetLedger(
                 journal_path=self.budget_journal,
+                key=self.private_key or self.approval_token or None,
                 max_per_tx_base=10_000_000, max_cumulative_base=100_000_000,
             )
         if self.approval_required:
@@ -170,6 +178,7 @@ class SicMcpClient:
         # Freeze the security config at connect time. Later mutations of the
         # public fields must NOT change authorization (PHASE 2 A1/A4).
         key = resolve_key(self.private_key)
+        signer = _derive_signer(key) if key else None
         if self.approval_required and not self.approval_token:
             raise RuntimeError("approval_required requires an approval secret")
         if self.approval_required:
@@ -177,7 +186,10 @@ class SicMcpClient:
             if self.approval_journal:
                 from .approval import FileConsumptionStore
                 store = FileConsumptionStore(self.approval_journal, key=self.approval_token)
-            self.approval_manager = ApprovalManager(self.approval_token or "", store=store)
+            self.approval_manager = ApprovalManager(
+                self.approval_token or "", store=store,
+                scope=approval_scope(self.network.chain_id, self.escrow, signer),
+            )
         else:
             self.approval_manager = None
         self._frozen = FrozenSecurityConfig(
@@ -187,7 +199,7 @@ class SicMcpClient:
             approval_required=self.approval_required,
             approval_token=self.approval_token,
             approval_manager=self.approval_manager,
-            signer=_derive_signer(key) if key else None,
+            signer=signer,
             budget=self.budget,
             rpc_url=self.rpc_url,
             escrow=self.escrow or "",
@@ -238,7 +250,7 @@ class SicMcpClient:
                     raise RuntimeError("chain changed after connection; refusing write")
                 result = await authorized_call_tool(client, tool_name, **kwargs)
                 if result.error:
-                    raise RuntimeError(redact(result.error))
+                    raise RuntimeError(redact(result.error, secrets=cfg.secrets))
                 return result.data
         return _GuardedDispatch()
 

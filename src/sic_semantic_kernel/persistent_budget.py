@@ -9,11 +9,30 @@ Design:
 - On startup, replay the entire journal to reconstruct state. A partial final
   line (crash mid-write) is ignored (never treated as a valid reservation).
 - Every event carries a unique event id; replay is idempotent.
-- Uncertain exposure is ALWAYS counted against effective risk budget.
+
+F8 (journal integrity): every line is hash-chained (`prev`, `h`). With a
+`key` the chain is HMAC-SHA256; without one it is SHA256 (tamper-EVIDENT only
+for a naive editor; an attacker who can write the file can recompute a plain
+SHA256 chain). The chain head is anchored in `<journal>.head` so truncation or
+rollback of the journal fails closed. A consistent rollback of BOTH files is
+not detectable locally (same limit as the approval journal); an attacker who
+can write the journal and the anchor is outside this protection.
+- Corrupt/malformed lines fail closed (except a torn final line, which is
+  truncated under the lock before the next append).
+- `commit`/`mark_uncertain`/`resolve_uncertain` use the amount held in the
+  reservation/uncertain entry, never a client-supplied journal amount.
+
+F9 (daily budget): a spend is attributed to the UTC day on which it is
+committed (commit / resolve_uncertain(commit=True)). The day is derived from
+each event's timestamp, so replay and process restarts keep `spent_today_base`
+for the correct day. A clock moving backwards never resets the daily counter
+(it only keeps counting).
 """
 from __future__ import annotations
 
 import contextlib
+import hashlib
+import hmac
 import json
 import os
 import time
@@ -22,7 +41,11 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from .budget import BudgetError, BudgetLedger, TxLifecycle
+from .budget import BudgetError, BudgetLedger, BudgetState, TxLifecycle
+
+_GENESIS = "0" * 64
+_VALID_KINDS = frozenset({"reserve", "commit", "release", "mark_uncertain",
+                          "resolve_uncertain", "operation"})
 
 
 @contextlib.contextmanager
@@ -51,31 +74,35 @@ def _file_lock(path: Path) -> Iterator[None]:
 class PersistentBudgetLedger(BudgetLedger):
     """BudgetLedger with crash-safe cross-process persistence."""
 
-    def __init__(self, *, journal_path: str | Path, **limits: Any) -> None:
+    def __init__(self, *, journal_path: str | Path, key: str | None = None,
+                 **limits: Any) -> None:
         super().__init__(**limits)
         self.journal = Path(journal_path)
         self.journal.parent.mkdir(parents=True, exist_ok=True)
         self._lock_file = Path(str(self.journal) + ".lock")
+        self._head_path = Path(str(self.journal) + ".head")
+        self._key = hashlib.sha256(key.encode()).digest() if key else None
+        self._head = _GENESIS
+        self._count = 0
         self._seen_events: set[str] = set()
         self._replay()
 
-    def _replay_incremental(self) -> None:
-        """Apply journal lines appended by other processes since last read."""
+    # ---- journal integrity (F8) ----
+    def _chain_hash(self, prev: str, ev: dict[str, Any]) -> str:
+        payload = {k: v for k, v in ev.items() if k not in ("prev", "h")}
+        msg = f"{prev}|{json.dumps(payload, sort_keys=True, default=str)}".encode()
+        if self._key is not None:
+            return hmac.new(self._key, msg, hashlib.sha256).hexdigest()
+        return hashlib.sha256(msg).hexdigest()
+
+    def _load_lines(self) -> list[bytes]:
         if not self.journal.exists():
-            return
-        with self.journal.open("rb") as f:
-            raw = f.read()
+            return []
+        raw = self.journal.read_bytes()
         if raw and not raw.endswith(b"\n"):
+            # Torn final line from a crash: drop it (never a valid event).
             raw = raw.rsplit(b"\n", 1)[0] + (b"\n" if b"\n" in raw else b"")
-        for line in raw.decode("utf-8", errors="replace").splitlines():
-            if not line.strip():
-                continue
-            try: ev = json.loads(line)
-            except json.JSONDecodeError: continue
-            eid = ev.get("event_id")
-            if eid and eid not in self._seen_events:
-                self._seen_events.add(eid)
-                self._apply_event(ev)
+        return [ln for ln in raw.split(b"\n") if ln.strip()]
 
     def _truncate_torn_tail(self) -> None:
         if not self.journal.exists():
@@ -84,13 +111,143 @@ class PersistentBudgetLedger(BudgetLedger):
         if raw and not raw.endswith(b"\n"):
             idx = raw.rfind(b"\n")
             keep = idx + 1 if idx >= 0 else 0
-            with self.journal.open("r+b") as f:
-                f.truncate(keep)
-                f.flush()
-                os.fsync(f.fileno())
+            fd = os.open(str(self.journal), os.O_RDWR)
+            try:
+                os.ftruncate(fd, keep)
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+
+    def _read_head(self) -> str | None:
+        if not self._head_path.exists():
+            return None
+        try:
+            d = json.loads(self._head_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise BudgetError("budget journal head corrupt (fail closed)") from None
+        h = d.get("h") if isinstance(d, dict) else None
+        if not isinstance(h, str):
+            raise BudgetError("budget journal head corrupt (fail closed)")
+        return h
+
+    def _write_head(self, head: str, count: int) -> None:
+        tmp = Path(str(self._head_path) + ".tmp")
+        data = (json.dumps({"h": head, "n": count}, sort_keys=True) + "\n").encode()
+        fd = os.open(str(tmp), os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+        try:
+            written = os.write(fd, data)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        if written != len(data):
+            raise OSError("incomplete budget journal head write")
+        os.replace(tmp, self._head_path)
+        if os.name != "nt":
+            try:
+                dfd = os.open(str(self._head_path.parent), os.O_RDONLY)
+                try:
+                    os.fsync(dfd)
+                finally:
+                    os.close(dfd)
+            except OSError:
+                pass
+
+    def _verify_lines(self, lines: list[bytes]) -> tuple[list[dict], str]:
+        events: list[dict] = []
+        head = _GENESIS
+        for raw in lines:
+            try:
+                ev = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                raise BudgetError("budget journal corrupt (fail closed)") from None
+            if not isinstance(ev, dict):
+                raise BudgetError("budget journal corrupt (fail closed)")
+            if ev.get("prev") != head or not isinstance(ev.get("h"), str):
+                raise BudgetError("budget journal chain invalid (fail closed)")
+            if not hmac.compare_digest(self._chain_hash(head, ev), ev["h"]):
+                raise BudgetError("budget journal hash mismatch (fail closed)")
+            head = ev["h"]
+            events.append(ev)
+        return events, head
+
+    def _is_legacy(self, lines: list[bytes]) -> bool:
+        """A pre-F8 journal has no `h` field on its first line."""
+        if not lines:
+            return False
+        try:
+            ev = json.loads(lines[0].decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return False  # let _verify_lines fail closed
+        return isinstance(ev, dict) and "h" not in ev
+
+    def _upgrade_legacy(self, lines: list[bytes]) -> None:
+        """Rewrite a pre-F8 journal into the hash-chained format (one time)."""
+        events: list[dict] = []
+        for raw in lines:
+            try:
+                ev = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                raise BudgetError("budget journal corrupt (fail closed)") from None
+            if not isinstance(ev, dict):
+                raise BudgetError("budget journal corrupt (fail closed)")
+            events.append(ev)
+        head = _GENESIS
+        out: list[str] = []
+        for ev in events:
+            ev = dict(ev)
+            ev["prev"] = head
+            ev["h"] = self._chain_hash(head, ev)
+            head = ev["h"]
+            out.append(json.dumps(ev, sort_keys=True, default=str))
+        tmp = Path(str(self.journal) + ".tmp")
+        data = ("\n".join(out) + "\n").encode("utf-8")
+        fd = os.open(str(tmp), os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+        try:
+            written = os.write(fd, data)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        if written != len(data):
+            raise OSError("incomplete budget journal migration")
+        os.replace(tmp, self.journal)
+        self._head = head
+        self._count = len(events)
+        self._write_head(head, len(events))
+
+    def _replay(self) -> None:
+        """Rebuild state from a verified (possibly legacy) journal."""
+        with _file_lock(self._lock_file):
+            self._rebuild()
+
+    def _rebuild(self) -> None:
+        lines = self._load_lines()
+        if self._is_legacy(lines):
+            self._upgrade_legacy(lines)
+            lines = self._load_lines()
+        events, head = self._verify_lines(lines)
+        anchor = self._read_head()
+        if anchor is None:
+            if events:
+                raise BudgetError("budget journal anchor missing (fail closed)")
+        elif anchor != head:
+            raise BudgetError("budget journal truncated or tampered (fail closed)")
+        state = BudgetState()
+        for ev in events:
+            self._apply_event(ev, state)
+        self._state = state
+        self._head = head
+        self._count = len(events)
+        self._seen_events = {e["event_id"] for e in events
+                             if isinstance(e.get("event_id"), str)}
+
+    def _replay_incremental(self) -> None:
+        """Re-read the journal and rebuild state (all events, verified)."""
+        self._rebuild()
 
     def _append(self, event: dict[str, Any]) -> None:
         event = {"event_id": uuid.uuid4().hex, "ts": time.time(), **event}
+        event["prev"] = self._head
+        event["h"] = self._chain_hash(self._head, event)
         line = (json.dumps(event, sort_keys=True, default=str) + "\n").encode("utf-8")
         fd = os.open(str(self.journal), os.O_CREAT | os.O_WRONLY | os.O_APPEND, 0o600)
         try:
@@ -99,55 +256,51 @@ class PersistentBudgetLedger(BudgetLedger):
             os.fsync(fd)
             if written != len(line):
                 raise OSError("incomplete budget journal write")
-            self._seen_events.add(event["event_id"])
         finally:
             os.close(fd)
+        self._head = event["h"]
+        self._count += 1
+        self._seen_events.add(event["event_id"])
+        self._write_head(self._head, self._count)
 
-    def _replay(self) -> None:
-        """Rebuild state from a possibly crash-truncated journal."""
-        if not self.journal.exists():
-            return
-        raw = self.journal.read_bytes()
-        # If the last line lacks a trailing newline, a crash truncated it: drop it.
-        if raw and not raw.endswith(b"\n"):
-            raw = raw.rsplit(b"\n", 1)[0] + (b"\n" if b"\n" in raw else b"")
-        seen: set[str] = set()
-        with _file_lock(self._lock_file):
-            for line in raw.decode("utf-8", errors="replace").splitlines():
-                if not line.strip():
-                    continue
-                try:
-                    ev = json.loads(line)
-                except json.JSONDecodeError:
-                    continue  # torn/corrupt line -> ignore (fail safe)
-                eid = ev.get("event_id")
-                if eid in seen:
-                    continue
-                seen.add(eid)
-                self._seen_events.add(eid)
-                self._apply_event(ev)
-
-    def _apply_event(self, ev: dict[str, Any]) -> None:
+    def _apply_event(self, ev: dict[str, Any], state: BudgetState) -> None:
         kind = ev.get("kind")
-        rid = str(ev.get("reservation_id"))
-        amt = int(ev.get("amount_base", 0))
-        state = self._state
+        if kind not in _VALID_KINDS:
+            raise BudgetError("budget journal has an unknown event kind (fail closed)")
+        rid = str(ev.get("reservation_id") or "")
+        try:
+            amt = int(ev.get("amount_base", 0))
+        except (TypeError, ValueError):
+            raise BudgetError("budget journal has an invalid amount (fail closed)") from None
+        # F9: attribute the event to its UTC day (derived from the event ts).
+        try:
+            ts = float(ev.get("ts", 0))
+        except (TypeError, ValueError):
+            raise BudgetError("budget journal has an invalid ts (fail closed)") from None
+        self._roll_day_to(state, time.strftime("%Y-%m-%d", time.gmtime(ts)))
         if kind == "reserve":
+            if amt <= 0 or not rid:
+                raise BudgetError("budget journal has an invalid reserve (fail closed)")
             state.reservations[rid] = amt
             state.decisions.append(ev.get("decision", {}))
         elif kind == "commit":
-            if state.reservations.pop(rid, None) is not None:
-                state.spent_base += amt
-                state.spent_today_base += amt
+            held = state.reservations.pop(rid, None)
+            if held is not None:
+                if amt not in (0, held):
+                    raise BudgetError("budget journal commit amount mismatch (fail closed)")
+                state.spent_base += held
+                state.spent_today_base += held
             state.decisions.append(ev.get("decision", {}))
         elif kind == "release":
             state.reservations.pop(rid, None)
             state.decisions.append(ev.get("decision", {}))
         elif kind == "mark_uncertain":
-            a = state.reservations.pop(rid, None)
-            if a is not None:
-                state.uncertain[rid] = {"tool": ev.get("tool", ""), "reason": ev.get("reason", ""),
-                                        "ts": ev.get("ts", 0), "amount_base": a,
+            held = state.reservations.pop(rid, None)
+            if held is not None:
+                state.uncertain[rid] = {"tool": ev.get("tool", ""),
+                                        "reason": ev.get("reason", ""),
+                                        "ts": ev.get("ts", 0),
+                                        "amount_base": held,
                                         "lifecycle": ev.get("lifecycle", "BROADCAST_UNKNOWN")}
             state.decisions.append(ev.get("decision", {}))
         elif kind == "resolve_uncertain":
@@ -161,6 +314,13 @@ class PersistentBudgetLedger(BudgetLedger):
             state.decisions.append(ev.get("decision", {}))
         elif kind == "operation":
             state.decisions.append(ev.get("decision", {}))
+
+    @staticmethod
+    def _roll_day_to(state: BudgetState, day: str) -> None:
+        """Roll the daily counter forward only (a backwards clock never resets)."""
+        if day > state.day:
+            state.day = day
+            state.spent_today_base = 0
 
     # ---- override every mutating method with lock + journal append ----
     def reserve(self, agent_id: str, operation: str, amount_base: int, *, approved: bool = False) -> str:
