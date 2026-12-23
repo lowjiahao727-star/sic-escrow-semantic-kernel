@@ -5,6 +5,7 @@ v24.22.1
 forge Version: 1.11.0
 anvil Version: 1.11.0
 git HEAD: ed3ec5d13efe0f69886bf32f35e07d22c3ad8694
+note: evidence generated at commit ed3ec5d; later commits only add this evidence and delete draft files (no code change)
 SIC_MAINNET unset; local Anvil only
 
 == 1/11 Unit + security + integration tests ==
