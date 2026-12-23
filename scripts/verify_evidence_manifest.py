@@ -18,6 +18,7 @@ import argparse
 import hashlib
 import json
 import os
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,7 +38,8 @@ def verify(manifest_path: Path = MANIFEST) -> dict:
     issues: list[str] = []
     m = json.loads(manifest_path.read_text(encoding="utf-8"))
     evs = m.get("evidence", [])
-    runtime = {os.path.normcase(x) for x in (m.get("runtime_generated", []) or [])}
+    runtime = {unicodedata.normalize("NFC", os.path.normcase(x))
+               for x in (m.get("runtime_generated", []) or [])}
     seen: set[str] = set()
     actual: dict[str, str] = {}
     root_resolved = ROOT.resolve()
@@ -50,7 +52,7 @@ def verify(manifest_path: Path = MANIFEST) -> dict:
         if prel.is_absolute() or ".." in prel.parts:
             issues.append(f"unsafe evidence path: {path}")
             continue
-        key = os.path.normcase(path)
+        key = unicodedata.normalize("NFC", os.path.normcase(path))
         if key in seen:
             issues.append(f"duplicate evidence entry: {path}")
         seen.add(key)
@@ -88,9 +90,10 @@ def verify(manifest_path: Path = MANIFEST) -> dict:
             # not a fixed SHA. Static reports/docs remain hash-bound.
             if p.name == manifest_path.name or p.name.startswith(".anvil_state"):
                 continue
-            if os.path.normcase(rel) in runtime:
+            rel_key = unicodedata.normalize("NFC", os.path.normcase(rel))
+            if rel_key in runtime:
                 continue
-            if os.path.normcase(rel) not in seen:
+            if rel_key not in seen:
                 issues.append(f"unregistered evidence file: {rel}")
     bundle = compute_bundle_tree(actual)
     if m.get("bundle_tree_sha") != bundle:

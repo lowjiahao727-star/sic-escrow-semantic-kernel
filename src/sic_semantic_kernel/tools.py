@@ -314,13 +314,33 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
     return ToolResult(tool=tool, raw=raw, data=data)
 
 
+def _expected_post_status(tool: str, worker_share_bps: Any = None) -> str | None:
+    """Expected on-chain TaskStatus after the settlement operation.
+
+    resolveDispute terminal state depends on workerShareBps (contract):
+    0 -> Refunded, 10000 -> Accepted, otherwise -> Resolved.
+    """
+    if tool == "sic_resolve":
+        try:
+            bps = int(worker_share_bps)
+        except (TypeError, ValueError):
+            return None
+        if bps == 0:
+            return "Refunded"
+        if bps == 10000:
+            return "Accepted"
+        return "Resolved"
+    return SETTLEMENT_EXPECTED_STATUS.get(tool)
+
+
 def _settlement_log_matches(tool: str, logs: Any, escrow: str, task_id: Any,
                             amount_base: int, worker_share_bps: Any = None) -> tuple[bool, str]:
     """F3: prove the receipt is for THIS task + THIS settlement operation.
 
-    Matches a log emitted by the configured escrow contract whose topic0 is the
-    expected event signature, whose indexed taskId equals our task, and whose
-    data amounts add up to the escrowed amount (and workerShareBps for resolve).
+    Matches logs emitted by the configured escrow contract whose topic0 is the
+    expected event signature and whose indexed taskId equals our task. Requires
+    EXACTLY ONE such event (duplicate/conflicting events are rejected) and its
+    data amounts must add up to the escrowed amount (workerShareBps for resolve).
     """
     spec = SETTLEMENT_EVENTS.get(tool)
     if spec is None:
@@ -332,6 +352,7 @@ def _settlement_log_matches(tool: str, logs: Any, escrow: str, task_id: Any,
     except (TypeError, ValueError):
         return False, "invalid taskId for event verification"
     escrow_l = (escrow or "").lower()
+    candidates: list[list[int]] = []
     for log in logs if isinstance(logs, list) else []:
         if not isinstance(log, dict):
             continue
@@ -352,28 +373,33 @@ def _settlement_log_matches(tool: str, logs: Any, escrow: str, task_id: Any,
         if len(hexdata) % 64 != 0:
             continue
         try:
-            words = [int(hexdata[i:i + 64], 16) for i in range(0, len(hexdata), 64)]
+            candidates.append([int(hexdata[i:i + 64], 16)
+                               for i in range(0, len(hexdata), 64)])
         except ValueError:
             continue
-        if kind == "amount":
-            if len(words) == 1 and words[0] == amount_base:
-                return True, ""
-        elif kind == "split":
-            if len(words) == 2 and words[0] + words[1] == amount_base:
-                return True, ""
-        elif kind == "resolve":
-            if len(words) != 4:
-                continue
-            if words[1] + words[2] + words[3] != amount_base:
-                continue
-            if worker_share_bps is not None:
-                try:
-                    if int(worker_share_bps) != words[0]:
-                        continue
-                except (TypeError, ValueError):
-                    continue
+    if not candidates:
+        return False, "no matching settlement event log (task/contract/type)"
+    if len(candidates) > 1:
+        return False, "multiple settlement event logs for this task (conflict/duplicate)"
+    words = candidates[0]
+    if kind == "amount":
+        if len(words) == 1 and words[0] == amount_base:
             return True, ""
-    return False, "no matching settlement event log (task/contract/amount/type)"
+    elif kind == "split":
+        if len(words) == 2 and words[0] + words[1] == amount_base:
+            return True, ""
+    elif kind == "resolve":
+        if len(words) != 4 or words[1] + words[2] + words[3] != amount_base:
+            return False, "settlement event amounts/bps do not match"
+        if worker_share_bps is None:
+            return True, ""
+        try:
+            if int(worker_share_bps) != words[0]:
+                return False, "settlement event amounts/bps do not match"
+        except (TypeError, ValueError):
+            return False, "settlement event amounts/bps do not match"
+        return True, ""
+    return False, "settlement event amounts/bps do not match"
 
 
 async def _verify_settlement_after_result(
@@ -416,6 +442,9 @@ async def _verify_settlement_after_result(
     status = receipt.get("status")
     if status not in ("0x1", 1):
         return False, f"settlement receipt status is not 0x1 ({status!r})"
+    txh = receipt.get("transactionHash")
+    if not isinstance(txh, str) or txh.lower() != tx.lower():
+        return False, "receipt transaction hash does not match the requested tx"
     escrow_addr = str(getattr(cfg, "escrow", "") or "").lower()
     if not escrow_addr:
         return False, "no escrow address in frozen config"
@@ -435,8 +464,10 @@ async def _verify_settlement_after_result(
         # (_close / refund / cancel): post-settlement amount MUST be 0.
         if int(post_amt) != 0:
             return False, "task amount not cleared after settlement"
-        expected = SETTLEMENT_EXPECTED_STATUS.get(tool)
-        if expected is not None and post.get("statusName") != expected:
+        expected = _expected_post_status(tool, worker_share_bps)
+        if expected is None:
+            return False, "cannot determine expected post-settlement status"
+        if post.get("statusName") != expected:
             return False, f"unexpected post-settlement status {post.get('statusName')!r}"
         reported = data.get("amount")
         if reported is not None:

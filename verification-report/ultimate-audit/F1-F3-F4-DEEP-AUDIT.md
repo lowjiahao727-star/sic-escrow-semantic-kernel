@@ -223,3 +223,33 @@ summary.md). Decision: `scorecard.json` and `scorecard-integrity.json` and
 `summary.md` stays tracked because criterion C04 uses it as evidence.
 Tests no longer write scorecard artifacts into the repository (monkeypatch
 ROOT to tmp_path).
+
+
+## Release-readiness independent review (HEAD c204421 -> fixes)
+
+### F1 AnchorStore
+- `AnchorStore` is a Protocol only; no persistent/multi-process implementation
+  ships. Tests use an in-memory stub. Rollback protection is NOT PROVIDED out
+  of the box.
+- PoC results: journal+head rollback -> accepted (documented); journal+head+
+  anchor rolled back together -> accepted (NOT protected); anchor old-version
+  restore / delete / tamper -> fail closed; anchor advance failure -> consume
+  raises and later consumes fail closed; crash before anchor advance -> next
+  consume fails closed.
+- `FileConsumptionStore` compares `anchor.read()` to the local head only; the
+  anchor implementation must guarantee monotonicity.
+
+### F3 attribution hardening (this round)
+- Added `receipt.transactionHash == tx` check.
+- Requires exactly ONE matching event for the task (duplicate/conflicting
+  events rejected).
+- `resolve` terminal status derived from bps: 0 -> Refunded, 10000 -> Accepted,
+  else Resolved (matches contract `resolveDispute`).
+- All 5 event topics verified against `cast keccak` and the real Anvil receipt
+  (`TaskAccepted` topic 0x47d03e85...).
+
+### F4 manifest
+- Added `scripts/build_evidence_manifest.py` (same file-set rule as the
+  verifier; `--check` mode). NFC-normalized duplicate detection in both
+  generator-side check and verifier. Hard links not detected; TOCTOU and
+  evidence+manifest rewrite are documented trust boundaries.

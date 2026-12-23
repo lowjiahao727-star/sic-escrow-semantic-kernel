@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "binding": "bundle_tree_sha=SHA256 of sorted (path:sha256) over all evidence files excluding this manifest; stable under amend. External CI attestation binds full commit SHA.",
-  "bundle_tree_sha": "1d5f0190141c3c0fd2711c6e6d80a3fe9aa7359a85348cfd6ae10cf9cb8413c2",
+  "bundle_tree_sha": "636bc672e7adbc13cdf526f5829e33aaa8a121f77268d5473993cce1a0f19362",
   "ci": {
     "commit_sha": "30757ac71842aef29e96dadd5e90ad2d32b0b8f9",
     "workflow_run_id": 51270351554,
@@ -474,8 +474,8 @@
     },
     {
       "path": "verification-report/ultimate-audit/F1-F3-F4-DEEP-AUDIT.md",
-      "sha256": "15e586178057c163b63d11ab1ad475e2e30a18d27a7904bbc694470390d7b305",
-      "bytes": 11874,
+      "sha256": "1fd58c9d09c160cc06771f91f6fddf34c4e399186434e805de6ca44798b8f771",
+      "bytes": 13327,
       "category": "immutable_evidence"
     },
     {

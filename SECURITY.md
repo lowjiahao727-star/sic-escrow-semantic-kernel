@@ -88,6 +88,18 @@ CAS, on-chain value, KMS) to `FileConsumptionStore(path, key=..., anchor=...)`
 — then restoring old local files fails closed because the anchor holds a
 newer head. Without an external anchor, do NOT claim rollback protection.
 
+**AnchorStore is only a Protocol (interface).** No persistent or multi-process
+implementation ships in this repo; tests use an in-memory stub. Therefore
+rollback protection is **NOT PROVIDED out of the box** and must be supplied by
+the operator with an external monotonic store (e.g. a remote DB row with a
+compare-and-swap, an on-chain value, or a KMS-backed counter). If the attacker
+can roll back the anchor together with the journal and `.head`, the token is
+accepted again (verified PoC). An anchor `advance()` failure or a crash before
+the anchor update leaves local files ahead of the anchor: the next consume
+fails closed and requires manual reconciliation. The anchor's monotonicity is
+the implementation's responsibility — `FileConsumptionStore` only compares
+`read()` with the local head.
+
 Other F1-B notes: the lock covers verify+consume; a crash between the journal
 append (fsync) and the `.head` update leaves journal-ahead-of-head and fails
 closed (manual reconciliation required); `.head` rename is followed by a
@@ -108,16 +120,19 @@ the task is in the expected post-settlement status (`Accepted` / `Refunded` /
 
 Attribution (F3-B/C): the receipt must also prove it belongs to THIS task and
 THIS operation: RPC chain id == frozen `cfg.chain_id`; receipt `to` == frozen
-escrow address; a log from the escrow contract whose topic0 is the expected
-event signature (`TaskAccepted`, `TaskFinalized`, `TaskRefunded`,
-`TaskCancelled`, `DisputeResolved`), whose indexed taskId equals the call's
-taskId, and whose data amounts add up to the escrowed amount (workerNet+fee,
-amount, or workerNet+posterRefund+fee; workerShareBps for resolve). The
-pre-settlement status must be the operation's valid pre-state (Submitted /
-Open|Assigned / Open / Disputed), which also rejects replay of an old tx; the
-post-settlement `amount` must be 0 (the contract clears it on every settlement
-path). A successful receipt that is not for this task/contract/event/amount is
-rejected as UNCERTAIN.
+escrow address; `receipt.transactionHash` == the tx returned by MCP; exactly
+ONE log from the escrow contract whose topic0 is the expected event signature
+(`TaskAccepted`, `TaskFinalized`, `TaskRefunded`, `TaskCancelled`,
+`DisputeResolved`), whose indexed taskId equals the call's taskId, and whose
+data amounts add up to the escrowed amount (workerNet+fee, amount, or
+workerNet+posterRefund+fee; workerShareBps for resolve). Duplicate or
+conflicting events for the task are rejected. The pre-settlement status must be
+the operation's valid pre-state (Submitted / Open|Assigned / Open / Disputed),
+which also rejects replay of an old tx; the post-settlement `amount` must be 0
+(the contract clears it on every settlement path) and the post status must
+match the operation (resolve: 0 bps -> Refunded, 10000 bps -> Accepted, else
+Resolved). A successful receipt that is not for this task/contract/event/
+amount is rejected as UNCERTAIN.
 
 LIMIT (by design, not claimed fixed): the MCP interface is not atomic. There
 is no "settle exactly X" call and no compare-and-settle, so a read-to-settle
@@ -149,11 +164,15 @@ by tx hash via `recovery.status_by_hash()`. VERIFIED by fault injection.
 - F1-A rollback: restoring an old journal + `.head` pair re-enables a consumed
   token unless an external monotonic `AnchorStore` is configured (see above).
 - F4 manifest trust boundary: `manifest_integrity()` rejects path traversal,
-  absolute paths, symlinked evidence, duplicate/case-duplicate entries,
+  absolute paths, symlinked evidence, duplicate/case/Unicode-duplicate entries,
   missing files, hash mismatches and unregistered files. A writer who edits
   evidence AND the manifest consistently can still fabricate a consistent
   pair; the manifest is committed to Git and CI-bound hashes remain the
-  independent cross-check.
+  independent cross-check. `scripts/build_evidence_manifest.py` regenerates
+  the manifest with the same file-set rule; `scripts/verify_evidence_manifest.py`
+  is a separate implementation (no import of package code). Hard links are not
+  detected (the content hash still binds the bytes); local verification is a
+  point-in-time check (TOCTOU with a concurrent writer is out of scope).
 
 ## Final hardening
 

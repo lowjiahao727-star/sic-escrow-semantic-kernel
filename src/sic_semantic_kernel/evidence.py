@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import time
+import unicodedata
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -135,7 +136,8 @@ def manifest_integrity(manifest_path: Path | None = None, root: Path = ROOT) -> 
         return {"ok": False, "issues": [f"manifest unreadable: {type(exc).__name__}"]}
     if not isinstance(m, dict):
         return {"ok": False, "issues": ["manifest is not a JSON object"]}
-    runtime = {os.path.normcase(x) for x in (m.get("runtime_generated", []) or [])}
+    runtime = {unicodedata.normalize("NFC", os.path.normcase(x))
+               for x in (m.get("runtime_generated", []) or [])}
     evs = m.get("evidence", []) or []
     seen: set[str] = set()
     actual: dict[str, str] = {}
@@ -149,7 +151,7 @@ def manifest_integrity(manifest_path: Path | None = None, root: Path = ROOT) -> 
         if prel.is_absolute() or ".." in prel.parts:
             issues.append(f"unsafe evidence path: {path}")
             continue
-        key = os.path.normcase(path)
+        key = unicodedata.normalize("NFC", os.path.normcase(path))
         if key in seen:
             issues.append(f"duplicate evidence entry: {path}")
         seen.add(key)
@@ -185,8 +187,8 @@ def manifest_integrity(manifest_path: Path | None = None, root: Path = ROOT) -> 
                 rel = p.relative_to(root).as_posix()
             except ValueError:
                 rel = p.as_posix()
-            if rel == MANIFEST_REL or os.path.normcase(rel) in runtime \
-                    or os.path.normcase(rel) in seen:
+            rel_key = unicodedata.normalize("NFC", os.path.normcase(rel))
+            if rel == MANIFEST_REL or rel_key in runtime or rel_key in seen:
                 continue
             issues.append(f"unregistered evidence file: {rel}")
     canonical = "\n".join(f"{k}:{v}" for k, v in sorted(actual.items()))

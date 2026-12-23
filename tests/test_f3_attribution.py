@@ -141,3 +141,42 @@ def test_f3_reverted_receipt_rejected():
     rec = settlement_receipt("sic_accept", A, 1, AMOUNT, status="0x0")
     c, b = make(receipt=rec)
     _assert_uncertain(c, b, _run(c))
+
+
+def test_f3_receipt_txhash_mismatch_rejected():
+    rec = settlement_receipt("sic_accept", A, 1, AMOUNT, tx_hash="0x" + "ee" * 32)
+    c, b = make(receipt=rec)
+    _assert_uncertain(c, b, _run(c))
+
+
+def test_f3_multiple_conflicting_events_rejected():
+    rec = settlement_receipt("sic_accept", A, 1, AMOUNT)
+    rec["logs"].append(rec["logs"][0])  # duplicate identical event
+    c, b = make(receipt=rec)
+    _assert_uncertain(c, b, _run(c))
+
+
+def test_f3_malformed_receipt_status_rejected():
+    rec = settlement_receipt("sic_accept", A, 1, AMOUNT, status="0x2")
+    c, b = make(receipt=rec)
+    _assert_uncertain(c, b, _run(c))
+
+
+def test_f3_resolve_zero_bps_terminal_refunded():
+    pre = '{"amount":"1000000","statusName":"Disputed"}'
+    post = '{"amount":"0","statusName":"Refunded"}'
+    ok = '{"tx":"' + TX + '","amount":"0","status":"Refunded"}'
+    rec = settlement_receipt("sic_resolve", A, 1, AMOUNT, worker_share_bps=0)
+    c, b = make(receipt=rec, reads=[pre, post], settlement=ok, role="arbiter")
+    r = asyncio.run(call_tool(c, "sic_resolve", taskId="1", workerShareBps=0))
+    assert r.error is None and b.snapshot()["spent_base"] == AMOUNT
+
+
+def test_f3_resolve_full_bps_terminal_accepted():
+    pre = '{"amount":"1000000","statusName":"Disputed"}'
+    post = '{"amount":"0","statusName":"Accepted"}'
+    ok = '{"tx":"' + TX + '","amount":"0","status":"Accepted"}'
+    rec = settlement_receipt("sic_resolve", A, 1, AMOUNT, worker_share_bps=10000)
+    c, b = make(receipt=rec, reads=[pre, post], settlement=ok, role="arbiter")
+    r = asyncio.run(call_tool(c, "sic_resolve", taskId="1", workerShareBps=10000))
+    assert r.error is None and b.snapshot()["spent_base"] == AMOUNT

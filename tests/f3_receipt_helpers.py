@@ -17,12 +17,16 @@ SIGS = {
 }
 
 
+DEFAULT_TX = "0x" + "cd" * 32
+
+
 def settlement_receipt(tool: str, escrow: str, task_id: int, amount: int, *,
                        worker_share_bps: int | None = None,
                        status: str = "0x1", to: str | None = None,
                        topic: str | None = None, log_task_id: int | None = None,
                        log_address: str | None = None,
-                       words: list[int] | None = None) -> dict:
+                       words: list[int] | None = None,
+                       tx_hash: str = DEFAULT_TX) -> dict:
     sig, kind = SIGS[tool]
     if words is None:
         if kind == "amount":
@@ -42,4 +46,5 @@ def settlement_receipt(tool: str, escrow: str, task_id: int, amount: int, *,
         "topics": [topic or event_topic(sig), "0x" + format(int(tid), "064x")],
         "data": data,
     }
-    return {"status": status, "to": to or escrow, "logs": [log]}
+    return {"status": status, "to": to or escrow,
+            "transactionHash": tx_hash, "logs": [log]}

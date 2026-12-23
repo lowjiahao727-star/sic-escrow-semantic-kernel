@@ -10,7 +10,7 @@
         "loser": "{'raw': 'The contract function \"claimTask\" reverted.'}"
       },
       "evidence": {
-        "tx": "0x5e1984ea9071d18947a915ad6c748a73c81ba31daa50fd9b33a5b32cefea2229"
+        "tx": "0x995732282b8a15ae2b8ba6da132dd5ae951f2642d31ef6383009f8f85a277509"
       },
       "result": "PASS"
     },
@@ -23,7 +23,7 @@
         "loser": "{'raw': 'Nonce provided for the transaction is lower than the current nonce of the account.\\nTry increasing the nonce or find the latest nonce with `getTransactionCount`.'}"
       },
       "evidence": {
-        "tx": "0xd58400c6e047aaf9f14d8dc3db9d904dabf8b1567c05960c2d87df7db78b2380"
+        "tx": "0x12b2602d84b7644609a7ddbc3f9ea31d47ccd41d44b660866ad3c00a7e553eb8"
       },
       "result": "PASS"
     },
@@ -33,7 +33,7 @@
       "expected": "submitResult revert + task still Accepted",
       "actual": {
         "dup": "{'raw': 'The contract function \"submitResult\" reverted.'}",
-        "state": "{'id': '1', 'poster': '0x90F79bf6EB2c4f870365E785982E1f101E93b906', 'worker': '0xb71A3E81380070E861556b439b0953E2c705EEf9', 'amount': '0', 'deadline': '1798022930', 'postedAt': '1798019331', 'submitte"
+        "state": "{'id': '1', 'poster': '0x90F79bf6EB2c4f870365E785982E1f101E93b906', 'worker': '0xb71A3E81380070E861556b439b0953E2c705EEf9', 'amount': '0', 'deadline': '1798025361', 'postedAt': '1798021762', 'submitte"
       },
       "evidence": {},
       "result": "PASS"
@@ -76,10 +76,10 @@
       },
       "evidence": {
         "receipts": {
-          "0xc7c779fd64f533581492d9cc787844543c4c77a255ea6433918af17dc6567ef6": true,
-          "0x5e1984ea9071d18947a915ad6c748a73c81ba31daa50fd9b33a5b32cefea2229": true,
-          "0xbe1fe92b1bc2bf23389735a2351da5bd6f5e4ee3ddd3a19c5a7ba1628f5b757a": true,
-          "0xd58400c6e047aaf9f14d8dc3db9d904dabf8b1567c05960c2d87df7db78b2380": true
+          "0x7e2366b53ba3c05d60e8a2c06e80ba2bbfedd4cb7eae69d7a4298f05b6f96688": true,
+          "0x995732282b8a15ae2b8ba6da132dd5ae951f2642d31ef6383009f8f85a277509": true,
+          "0xc7064a99bfb6c0aab662ab414af8936dfeb3a227ced71dd7d8968b10b97ab78e": true,
+          "0x12b2602d84b7644609a7ddbc3f9ea31d47ccd41d44b660866ad3c00a7e553eb8": true
         }
       },
       "result": "PASS"

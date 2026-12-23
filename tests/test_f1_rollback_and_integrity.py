@@ -142,3 +142,59 @@ def test_f1b_rotated_secret_cannot_read_old_journal(tmp_path):
     m2 = ApprovalManager("ROTATED_SECRET_999", store=FileConsumptionStore(j, key="ROTATED_SECRET_999"))
     with pytest.raises(ApprovalError, match="journal failure"):
         m2.verify_and_consume("sic_post_task", KW, m2.issue("sic_post_task", KW))
+
+
+def test_f1a_anchor_rolled_back_with_local_files_is_not_protected(tmp_path):
+    """Documented: if the attacker can roll back the anchor too, it is bypassed."""
+    j = tmp_path / "g.jsonl"
+    anchor = MemAnchor()
+    before = anchor.h
+    m = ApprovalManager(SECRET, store=FileConsumptionStore(j, key=SECRET, anchor=anchor))
+    tok = m.issue("sic_post_task", KW)
+    m.verify_and_consume("sic_post_task", KW, tok)
+    _restore(_snap(j))  # note: _snap taken before consume in the real PoC
+    # Re-snapshot scenario: build a clean store, consume, restore all three.
+    j2 = tmp_path / "h.jsonl"
+    a2 = MemAnchor()
+    snap_before = _snap(j2)
+    m2 = ApprovalManager(SECRET, store=FileConsumptionStore(j2, key=SECRET, anchor=a2))
+    t2 = m2.issue("sic_post_task", KW)
+    m2.verify_and_consume("sic_post_task", KW, t2)
+    _restore(snap_before)
+    a2.h = before  # anchor restored to its old value as well
+    m3 = ApprovalManager(SECRET, store=FileConsumptionStore(j2, key=SECRET, anchor=a2))
+    # NOT protected: all three were rolled back consistently.
+    m3.verify_and_consume("sic_post_task", KW, t2)
+
+
+class _FailingAnchor(MemAnchor):
+    def advance(self, head: str) -> None:
+        raise OSError("anchor write failed")
+
+
+def test_f1a_anchor_advance_failure_fails_closed(tmp_path):
+    j = tmp_path / "i.jsonl"
+    anchor = _FailingAnchor()
+    m = ApprovalManager(SECRET, store=FileConsumptionStore(j, key=SECRET, anchor=anchor))
+    tok = m.issue("sic_post_task", KW)
+    with pytest.raises(ApprovalError, match="journal failure"):
+        m.verify_and_consume("sic_post_task", KW, tok)
+    m2 = ApprovalManager(SECRET, store=FileConsumptionStore(j, key=SECRET, anchor=anchor))
+    with pytest.raises(ApprovalError, match="journal failure"):
+        m2.verify_and_consume("sic_post_task", KW, m2.issue("sic_post_task", KW))
+
+
+class _CrashAnchor(MemAnchor):
+    def advance(self, head: str) -> None:
+        pass  # simulates a crash before the anchor update is applied
+
+
+def test_f1a_crash_before_anchor_advance_fails_closed(tmp_path):
+    j = tmp_path / "j.jsonl"
+    anchor = _CrashAnchor()
+    m = ApprovalManager(SECRET, store=FileConsumptionStore(j, key=SECRET, anchor=anchor))
+    tok = m.issue("sic_post_task", KW)
+    m.verify_and_consume("sic_post_task", KW, tok)  # local journal/head updated
+    m2 = ApprovalManager(SECRET, store=FileConsumptionStore(j, key=SECRET, anchor=anchor))
+    with pytest.raises(ApprovalError, match="journal failure"):
+        m2.verify_and_consume("sic_post_task", KW, tok)
