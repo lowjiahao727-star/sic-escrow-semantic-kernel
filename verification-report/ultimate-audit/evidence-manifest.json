@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "binding": "bundle_tree_sha=SHA256 of sorted (path:sha256) over all evidence files excluding this manifest; stable under amend. External CI attestation binds full commit SHA.",
-  "bundle_tree_sha": "e55b81b42d5b680ba1f29829e9bd87d4306584dfec228d6675a6e3aeb0fb3c01",
+  "bundle_tree_sha": "6a8d194661fed7a41eed873309c71d01ea650c574187a1c70b6cbebb4a195ee6",
   "ci": {
     "commit_sha": "30757ac71842aef29e96dadd5e90ad2d32b0b8f9",
     "workflow_run_id": 51270351554,
@@ -438,19 +438,19 @@
     },
     {
       "path": "verification-report/ultimate-audit/F1-F3-F4-DEEP-AUDIT.md",
-      "sha256": "cb64b40497c84824fd3cbd5d847a44355870ce844df668ec484ef957da861b45",
-      "bytes": 18816,
+      "sha256": "7d6dc4735964a182ad68a558004dccc2b695ba097ed590ea67ea5534cabaad61",
+      "bytes": 20033,
       "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/FINAL-CHAMPIONSHIP-MATRIX.md",
-      "sha256": "4dd5da4e04f67d5e7fa0bc318d593ede06575e645463c720f925dbd2ea7de3cc",
+      "sha256": "dea86047a8443d62601f7561e170fb1b45418ff54ca96b7043dd8a4844a85453",
       "bytes": 5161,
       "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/FINAL-FIRST-PLACE-REPORT.md",
-      "sha256": "2d53515121417bdd09bc8eea91efb7b6256b37944953fe0e0f434118f9a69f9f",
+      "sha256": "47552f758817f051946eca16f13326847a5a57b2cc607547669715aea1b80f4d",
       "bytes": 6523,
       "category": "immutable_evidence"
     },
@@ -480,7 +480,7 @@
     },
     {
       "path": "verification-report/ultimate-audit/THREE-JUDGE-SIMULATION.md",
-      "sha256": "fe097816d9ccab52ccb636559b846bcc3a6ea20dbec4ee6f7df2d49844fec315",
+      "sha256": "1bfec288dc58e27576b7682a47fd537a8332d99a2fcc1932edaf5a989b012f2f",
       "bytes": 3226,
       "category": "immutable_evidence"
     },

@@ -158,7 +158,7 @@ NOT VERIFIED; manifest hash mismatch; unregistered evidence file.
 
 | Command | Result |
 |---|---|
-| `python3 -m pytest tests/ -q` | **422 passed** |
+| `python3 -m pytest tests/ -q` | **424 passed** |
 | `python3 -m ruff check src/ tests/ examples/` | All checks passed |
 | `python3 -m mypy src/sic_semantic_kernel --ignore-missing-imports` | Success (24 modules) |
 | `./scripts/showcase.sh` | **11/11 PASS** (real Anvil E2E, scorecard 9/10 with C10 NOT VERIFIED locally) |
@@ -350,3 +350,24 @@ cross-state crash double-spend.
 - 15-tool matrix verified: 5 read, 10 write; spend=post_task; settlement=
   accept/finalize/refund/cancel/resolve; rate-limited non-spend writes=
   claim/submit/dispute/assign_worker; resolve is arbiter-only.
+
+
+## Final release review round (HEAD 52ce169)
+
+- F19 (CONFIRMED, fixed): after rekeying an EMPTY budget journal, a process
+  holding the OLD key could still append (head had no key identity; chain
+  starts at GENESIS). Reproduced with concurrent rekey + spenders (3/3 old-key
+  spenders succeeded after rotation). Fix: .head now carries a key id (`kid`)
+  checked on load and during rekey. Tests added (empty-journal rotation, kid
+  tamper).
+- F18 fault injection (12 scenarios): crash before/during backup, backup fsync
+  failure, crash after journal replace, crash after head replace, partial
+  restore, corrupted backup, stale/foreign backup, concurrent rekey, rekey vs
+  reserve/commit. Results: pre-replace crashes leave the old state intact;
+  post-replace crashes fail closed and recover via restore_from_backup;
+  corrupted backup fails closed; a foreign/older valid backup can reintroduce
+  an older state (documented local-write rollback limit).
+- Competitor source scan (core source files of 13 repos): no `receipt`,
+  `getTransactionReceipt` or `uncertain` keywords in any scanned source;
+  `approval` only in openai-agents source; `budget` only in crewai;
+  role/dryRun/allow_writes/SIC_MAINNET common.

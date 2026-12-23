@@ -10,7 +10,7 @@
         "loser": "{'raw': 'The contract function \"claimTask\" reverted.'}"
       },
       "evidence": {
-        "tx": "0x6153c30d7294a00958c1b8947278c97c0b3f7f5dbde66d01d79408fa6727e6d2"
+        "tx": "0xd2d0f95af75b8420606e697bc0a7ac814736f0d350c5135bc96b022d80e8fa78"
       },
       "result": "PASS"
     },
@@ -20,10 +20,10 @@
       "expected": "one Accepted+receipt0x1, loser acceptTask revert or nonce collision",
       "actual": {
         "win_status": "Accepted",
-        "loser": "{'raw': 'Nonce provided for the transaction is lower than the current nonce of the account.\\nTry increasing the nonce or find the latest nonce with `getTransactionCount`.'}"
+        "loser": "{'raw': 'The contract function \"acceptTask\" reverted.'}"
       },
       "evidence": {
-        "tx": "0xd58400c6e047aaf9f14d8dc3db9d904dabf8b1567c05960c2d87df7db78b2380"
+        "tx": "0x5782d20f005bb13adb3dad4ddc0eb7c15aa9da72d5a246c0fa7aba63d59d3093"
       },
       "result": "PASS"
     },
@@ -33,7 +33,7 @@
       "expected": "submitResult revert + task still Accepted",
       "actual": {
         "dup": "{'raw': 'The contract function \"submitResult\" reverted.'}",
-        "state": "{'id': '1', 'poster': '0x90F79bf6EB2c4f870365E785982E1f101E93b906', 'worker': '0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65', 'amount': '0', 'deadline': '1798038789', 'postedAt': '1798035190', 'submitte"
+        "state": "{'id': '1', 'poster': '0x90F79bf6EB2c4f870365E785982E1f101E93b906', 'worker': '0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65', 'amount': '0', 'deadline': '1798040503', 'postedAt': '1798036904', 'submitte"
       },
       "evidence": {},
       "result": "PASS"
@@ -76,10 +76,10 @@
       },
       "evidence": {
         "receipts": {
-          "0x7fb202014be84a016aa12c9cfe627da7a4eda82be305b6539cd939db6ea67834": true,
-          "0x6153c30d7294a00958c1b8947278c97c0b3f7f5dbde66d01d79408fa6727e6d2": true,
-          "0xfe4115b69404eba475d8691e8107f2b44a8abc677261fcd1b14a1414319c7112": true,
-          "0xd58400c6e047aaf9f14d8dc3db9d904dabf8b1567c05960c2d87df7db78b2380": true
+          "0x8fa249a22938801d62048186d21dc9f9238e7bdfd30d9cf5ce306e33000a860f": true,
+          "0xd2d0f95af75b8420606e697bc0a7ac814736f0d350c5135bc96b022d80e8fa78": true,
+          "0x86e533e023683137e8dadf2739e158391b6e38d1c0160f930de80a673dc28461": true,
+          "0x5782d20f005bb13adb3dad4ddc0eb7c15aa9da72d5a246c0fa7aba63d59d3093": true
         }
       },
       "result": "PASS"

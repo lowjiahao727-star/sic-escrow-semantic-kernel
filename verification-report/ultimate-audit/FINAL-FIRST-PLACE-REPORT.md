@@ -16,7 +16,7 @@ Additional local fix: README/REPRODUCE/SHOWCASE test counts unified to 320.
 `COMPETITOR-DEEP-AUDIT.md` §5 + `THREE-JUDGE-SIMULATION.md`; dedicated tests for all 5 fixes.
 
 ## 4. Full test results
-- `pytest tests/ -q` → **422 passed**
+- `pytest tests/ -q` → **424 passed**
 - `ruff check src/ tests/ examples/` → All checks passed
 - `mypy src/sic_semantic_kernel --ignore-missing-imports` → Success (24 modules)
 - `python3 -m build` → wheel (29 files) + sdist (76 members), no secrets
@@ -74,7 +74,7 @@ Independent hostile review found 6 CONFIRMED PoC issues (F1–F7) on fe3443e1
 - F7 [INFO] SECURITY.md and tool-budget-policy.md synced to TxLifecycle,
   durable budget/approval, nonce-bound approval tokens.
 
-Regression: 422 passed; Ruff/Mypy clean; old 5 High PoCs re-verified.
+Regression: 424 passed; Ruff/Mypy clean; old 5 High PoCs re-verified.
 
 ## CI evidence update (post-push)
 

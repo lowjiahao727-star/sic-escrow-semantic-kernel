@@ -176,6 +176,13 @@ without a `key` the chain is plain SHA256, so an attacker with write access can
 recompute it; pass a key (the client does when it auto-creates the ledger) for
 real tamper resistance.
 
+### F19: the head is bound to the active key id
+
+`.head` now stores a short key id (`kid`) of the HMAC key in addition to the
+chain head. Loading with a different key fails closed even when the journal
+was empty at rotation time (where the chain starts at GENESIS and an old-key
+process could otherwise keep appending). `rekey()` updates the key id.
+
 ### F17: production mode requires an HMAC key
 
 `PersistentBudgetLedger` now **requires** a `key` (>= 32 bytes) by default.
