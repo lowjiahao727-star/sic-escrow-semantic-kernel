@@ -70,8 +70,7 @@ def test_clean_venv_install_read_only_surface():
         py = env_dir / "bin" / "python"
         if not py.exists():
             py = env_dir / "Scripts" / "python.exe"
-        subprocess.run([str(py), "-m", "pip", "install", "-q", "--no-deps",
-                        "--no-build-isolation", str(ROOT)],
+        subprocess.run([str(py), "-m", "pip", "install", "-q", "--no-deps", str(ROOT)],
                        check=True, capture_output=True, text=True, timeout=300)
         probe = (
             "import sic_semantic_kernel as s;"

@@ -434,28 +434,30 @@ def test_f18_rekey_crash_after_journal_replace_is_recoverable(tmp_path, monkeypa
     assert restored.snapshot()["spent_base"] == 1_000_000
 
 
+def _rekey_worker(args):
+    j, key, q = args
+    try:
+        led = PersistentBudgetLedger(journal_path=j, key=TEST_KEY, **LIM)
+        led.rekey(key)
+        q.put("OK:" + key)
+    except BudgetError:
+        q.put("DENIED")
+    except Exception as exc:
+        q.put("ERR:" + type(exc).__name__)
+
+
 def test_f18_concurrent_rekey_exactly_one_wins(tmp_path):
     import multiprocessing as mp
+    import os
 
     j = tmp_path / "c.jsonl"
     b = _open(j)
     rid = b.reserve("a", "sic_post_task", 1_000_000)
     b.commit(rid)
     keys = [f"concurrent-rekey-key-{i}-0123456789abcdef" for i in range(4)]
-
-    def worker(key, q):
-        try:
-            led = PersistentBudgetLedger(journal_path=j, key=TEST_KEY, **LIM)
-            led.rekey(key)
-            q.put("OK:" + key)
-        except BudgetError:
-            q.put("DENIED")
-        except Exception as exc:
-            q.put("ERR:" + type(exc).__name__)
-
-    ctx = mp.get_context("fork") if __import__("os").name != "nt" else mp.get_context("spawn")
+    ctx = mp.get_context("fork") if os.name != "nt" else mp.get_context("spawn")
     q = ctx.Queue()
-    ps = [ctx.Process(target=worker, args=(k, q)) for k in keys]
+    ps = [ctx.Process(target=_rekey_worker, args=((j, k, q),)) for k in keys]
     [p.start() for p in ps]
     [p.join(60) for p in ps]
     results = [q.get() for _ in ps]
