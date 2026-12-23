@@ -34,7 +34,7 @@ def _file_lock(path: Path) -> Iterator[None]:
             msvcrt.locking(fd, msvcrt.LK_LOCK, 1)  # type: ignore[attr-defined]
         else:
             import fcntl
-            fcntl.flock(fd, fcntl.LOCK_EX)
+            fcntl.flock(fd, fcntl.LOCK_EX)  # type: ignore[attr-defined]
         try:
             yield
         finally:
@@ -43,7 +43,7 @@ def _file_lock(path: Path) -> Iterator[None]:
                 msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)  # type: ignore[attr-defined]
             else:
                 import fcntl
-                fcntl.flock(fd, fcntl.LOCK_UN)
+                fcntl.flock(fd, fcntl.LOCK_UN)  # type: ignore[attr-defined]
     finally:
         os.close(fd)
 

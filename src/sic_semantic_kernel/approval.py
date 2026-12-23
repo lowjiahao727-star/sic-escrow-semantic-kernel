@@ -69,7 +69,7 @@ class FileConsumptionStore:
             msvcrt.locking(fd, msvcrt.LK_LOCK, 1)  # type: ignore[attr-defined]
         else:
             import fcntl
-            fcntl.flock(fd, fcntl.LOCK_EX)
+            fcntl.flock(fd, fcntl.LOCK_EX)  # type: ignore[attr-defined]
 
     def _release(self, fd: int) -> None:
         if os.name == "nt":
@@ -77,7 +77,7 @@ class FileConsumptionStore:
             msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)  # type: ignore[attr-defined]
         else:
             import fcntl
-            fcntl.flock(fd, fcntl.LOCK_UN)
+            fcntl.flock(fd, fcntl.LOCK_UN)  # type: ignore[attr-defined]
 
     def _load_lines(self) -> list[bytes]:
         if not self.path.exists():
