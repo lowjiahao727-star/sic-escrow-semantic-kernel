@@ -11,9 +11,17 @@ README = (ROOT / "README.md").read_text(encoding="utf-8")
 
 
 def test_readme_quickstart_command_exists():
-    assert 'pip install -e ".[dev]" && ./scripts/showcase.sh' in README
+    assert 'pip install -e ".[dev]"' in README
+    assert "./scripts/showcase.sh" in README
     assert (ROOT / "scripts" / "showcase.sh").exists()
     assert (ROOT / "pyproject.toml").read_text(encoding="utf-8").count('dev = [') == 1
+
+
+def test_readme_prerequisites_versions():
+    assert "Node 20+" in README
+    assert "Foundry 1.11" in README
+    dev = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'mcp==' in dev and 'pytest==' in dev and 'ruff==' in dev and 'mypy==' in dev
 
 
 def test_readme_mcp_version_matches_code():

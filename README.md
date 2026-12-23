@@ -1,29 +1,27 @@
-# sic-escrow-semantic-kernel
-
-[![CI](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/workflows/ci.yml/badge.svg)](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/workflows/ci.yml)
-
-Semantic Kernel integration for [SIC](https://github.com/siccfo/sic-escrow)
-(USDC task escrow for AI agents on Base) via the published `sic-escrow-mcp`
-stdio server: all 15 SIC tools as SK functions, plus the money guardrails an
-agent needs (role matrix, persistent budget, one-time approvals, receipt
-verification).
-
-## 30-second quickstart (local Anvil only, no mainnet)
+## Install
 
 ```bash
-pip install -e ".[dev]" && ./scripts/showcase.sh
+pip install -e ".[dev]"     # from a clone (Python 3.11-3.13)
+# runtime: Node 20+ for `npx -y sic-escrow-mcp@0.1.0`
+# local demo only: Foundry 1.11.x (forge / anvil / cast)
 ```
 
-`showcase.sh` clones/pins SIC, starts Anvil, deploys mock USDC and runs the
-real SK MCP tools end to end:
+## 30-second integration (10 lines)
 
-- **two agents**: poster posts, worker claims, submits, poster accepts and the
-  worker is paid **1 USDC** (−1 / +0.995 / +0.005 fee / escrow 0)
-- **agent-driven** `examples/sk_agent_demo.py`: SK Kernel + filter + audit
-  events, `kernel.invoke` per step (`SK_AGENT: PASS`)
-- **edge cases** `examples/sk_edge_demo.py`: resolve 0/50/100%, cancel, refund
-  after deadline, finalize, and rejected self-claim/early-accept
-- **security attacks**, transaction fault recovery, and the evidence manifest
+```python
+import asyncio
+from sic_semantic_kernel import SicSemanticKernelPlugin
+
+async def main():
+    async with SicSemanticKernelPlugin(
+        rpc_url="http://127.0.0.1:8545", escrow="0xEscrow", usdc="0xUSDC",
+        role="poster", allow_writes=True, private_key="0xKey",
+    ) as plugin:
+        kernel = plugin.register_with_kernel()
+        print(await kernel.invoke(kernel.plugins["SIC"]["sic_quote"], amountUsdc="1"))
+
+asyncio.run(main())
+```
 
 ## Safety defaults
 
@@ -41,6 +39,27 @@ real SK MCP tools end to end:
 - MCP server: `npx -y sic-escrow-mcp@0.1.0`
 - Bounty P1 (issue #111): https://github.com/siccfo/sic-escrow/issues/111
 - Integration PR #126: https://github.com/siccfo/sic-escrow/pull/126
+
+## Local full verification (local Anvil, deterministic)
+
+```bash
+./scripts/showcase.sh        # 11 stages: SK agent + edge + real MCP + attacks + recovery + scorecard
+./scripts/verify-all.sh      # tests + every demo + independent settlement audit
+```
+
+`showcase.sh` clones/pins SIC, starts Anvil, deploys mock USDC and runs the
+real SK MCP tools end to end:
+
+- **two agents**: poster posts, worker claims, submits, poster accepts and the
+  worker is paid **1 USDC** (−1 / +0.995 / +0.005 fee / escrow 0)
+- **agent-driven** `examples/sk_agent_demo.py`: SK Kernel + filter + audit
+  events, `kernel.invoke` per step (`SK_AGENT: PASS`)
+- **edge cases** `examples/sk_edge_demo.py`: resolve 0/50/100%, cancel, refund
+  after deadline, finalize, and rejected self-claim/early-accept
+- **security attacks**, transaction fault recovery, and the evidence manifest
+
+Deterministic mode: no model API key is used; the demo script drives the step
+order and each step goes through the guarded SK MCP write tools. No mainnet.
 
 > **Authorship:** This integration was written with AI assistance (an AI agent produced the code, tests and documentation under human direction). Review accordingly; it is not independently audited.
 
