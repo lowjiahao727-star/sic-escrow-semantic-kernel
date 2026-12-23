@@ -176,6 +176,20 @@ without a `key` the chain is plain SHA256, so an attacker with write access can
 recompute it; pass a key (the client does when it auto-creates the ledger) for
 real tamper resistance.
 
+### F17: production mode requires an HMAC key
+
+`PersistentBudgetLedger` now **requires** a `key` (>= 32 bytes) by default.
+Without one it raises `BudgetError` — SHA-only mode is an explicit test-only
+opt-in (`allow_unkeyed=True`, `integrity_mode="sha256-test"`). The client
+derives a 64-hex key from its private key or approval secret, so any
+client-managed ledger is HMAC-protected; a client with a `budget_journal` but
+no secret fails closed at construction.
+
+Key rotation: `ledger.rekey(new_key)` verifies the old chain under the current
+key, re-chains the same events under the new key, and atomically replaces the
+journal + `.head`. A wrong/old key fails closed (`hash mismatch`). Keep the
+key in a secret manager or a 0600 file outside the repo; never log it.
+
 ### F16: symlink rejection
 
 `PersistentBudgetLedger` now rejects symlinked journal/head/lock paths

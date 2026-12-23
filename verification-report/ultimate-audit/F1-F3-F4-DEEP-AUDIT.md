@@ -158,7 +158,7 @@ NOT VERIFIED; manifest hash mismatch; unregistered evidence file.
 
 | Command | Result |
 |---|---|
-| `python3 -m pytest tests/ -q` | **414 passed** |
+| `python3 -m pytest tests/ -q` | **420 passed** |
 | `python3 -m ruff check src/ tests/ examples/` | All checks passed |
 | `python3 -m mypy src/sic_semantic_kernel --ignore-missing-imports` | Success (24 modules) |
 | `./scripts/showcase.sh` | **11/11 PASS** (real Anvil E2E, scorecard 9/10 with C10 NOT VERIFIED locally) |
@@ -315,3 +315,23 @@ cross-state crash double-spend.
   (same for the approval journal).
 - Approval/budget crash windows, on-chain-success/local-commit-missing, token
   replay, multi-process concurrency: re-tested, conservative (no overspend).
+
+
+## Championship release sprint (HEAD fc59be2 -> fixes)
+
+- F17 (CONFIRMED, fixed): production mode now REQUIRES an HMAC key for the
+  persistent budget ledger (>=32 bytes). SHA-only is an explicit test-only
+  opt-in (`allow_unkeyed=True`, `integrity_mode="sha256-test"`). A client with
+  a budget_journal but no secret fails closed. `rekey(new_key)` rotates the
+  key by re-chaining the verified events and replacing journal + .head.
+- External monotonic anchor: evaluated for the budget journal. A local file
+  cannot serve as an unrollbackable anchor; an external service/DB/on-chain
+  value is the only real option and is out of scope for this bounty (adds a
+  deployment dependency). The `AnchorStore` protocol (approval journal) is the
+  supported extension point; the threat model documents the rollback limit.
+- Competitor scan (README + repo tree of 13 integrations, PRs #112-#139):
+  most have one-command local Anvil demos and safety defaults; none advertise
+  a persistent budget ledger + one-time approval tokens + receipt/event
+  attribution + uncertain recovery + evidence manifest. CrewAI README mentions
+  a USDC budget cap; ElizaOS has client-side max-task/total guards. No receipt
+  or uncertain-recovery keywords found in the scanned READMEs.

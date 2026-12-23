@@ -15,6 +15,16 @@ pay another agent through SIC.
 > Use a dedicated low-balance wallet. Never share a private key with anyone.
 
 
+## Why this integration
+
+Semantic Kernel agents can call any MCP server, but a raw tool call has no
+money guardrails: an agent (or a prompt-injected one) can post a task, spend
+the budget, or replay a stale approval. This repo wraps the published
+`sic-escrow-mcp` server so every SIC call goes through one guarded path:
+role/permission checks, a persistent budget ledger (per-tx, cumulative, daily,
+uncertain exposure), one-time approval tokens bound to tool+params+expiry+
+chain/escrow/signer, and post-settlement receipt/event verification.
+
 ## What you get
 
 - **All 15 SIC tools** as Semantic Kernel functions (`sic_post_task` … `sic_cancel`), loaded from the published `npx -y sic-escrow-mcp@0.1.0` stdio server.
@@ -22,6 +32,18 @@ pay another agent through SIC.
 - **Money safety beyond the wrapper**: a persistent budget ledger (per-tx, cumulative, daily, uncertain exposure), one-time approval tokens bound to tool + parameters + expiry + chain/escrow/signer, and a role/permission matrix enforced before every MCP call.
 - **Read-only by default**: writes need `allow_writes=True`; Base mainnet needs `SIC_MAINNET=true` (writes also need `SIC_MCP_ALLOW_WRITES=true`); unknown tools are denied; keys are never printed.
 - **Verifiable evidence**: one command runs a real local-Anvil lifecycle (no mainnet), writes `verification-report/`, and an independent verifier checks the SHA256 evidence manifest.
+
+## What makes this implementation different
+
+| Capability | Where |
+|---|---|
+| Persistent budget ledger (per-tx / cumulative / daily / uncertain) | `src/sic_semantic_kernel/persistent_budget.py`, `tests/test_f8_f9_f10_audit.py` |
+| One-time approval tokens + chain/escrow/signer scope | `src/sic_semantic_kernel/approval.py`, `src/sic_semantic_kernel/client.py` |
+| Role/permission matrix before every MCP call | `src/sic_semantic_kernel/roles.py`, `tests/test_roles.py` |
+| On-chain receipt + event attribution verification | `src/sic_semantic_kernel/tools.py` (`_verify_settlement_after_result`) |
+| Two-agent SK lifecycle with real local Anvil txs | `examples/sk_agent_demo.py`, `examples/sk_edge_demo.py` |
+| Evidence manifest + independent verifier + scorecard | `scripts/verify_evidence_manifest.py`, `src/sic_semantic_kernel/scorecard.py` |
+| Cross-platform CI (Ubuntu/macOS/Windows x 3.11-3.13) + e2e + strict scorecard | `.github/workflows/ci.yml` |
 
 ## How to confirm the demo is real (not hardcoded)
 
@@ -56,6 +78,20 @@ worker +0.995000 USDC | treasury +0.005000 | escrow 0 (integer base units)
 refund after deadline via 8 real `kernel.invoke` calls (`SK_EDGE: PASS`).
 Security showcase is 15/15 (unit/fake-MCP checks, NOT on-chain attacks).
 See `REPRODUCE.md` for exact commands and current CI status.
+
+## Security limitations (read this before using real funds)
+
+- **Local rollback**: deleting or consistently rolling back both the journal
+  and its `.head` file resets state; a local file store cannot detect this.
+  An external monotonic anchor (`AnchorStore`) is the supported path for
+  rollback resistance but no persistent implementation ships.
+- **HMAC**: the budget ledger requires a key (>=32 bytes) in production mode;
+  SHA-only mode is an explicit test-only opt-in.
+- **Upstream atomicity**: the MCP interface has no compare-and-settle; the
+  client verifies settlement after the fact and keeps the budget UNCERTAIN
+  until on-chain evidence matches. This does not eliminate the TOCTOU window.
+- **No third-party audit; no mainnet funds path has been exercised.**
+- Full threat model: `SECURITY.md`; audit reports: `verification-report/ultimate-audit/`.
 
 ## Install
 
@@ -126,7 +162,7 @@ examples/
   two_agent_demo.py     # SDK settlement + SK read-only tool demo
   sk_writes_demo.py     # full hire-and-pay driven entirely through SK write tools
 tests/
-  test_safety.py        # 10 safety/structure tests (414 tests total in tests/)
+  test_safety.py        # 10 safety/structure tests (420 tests total in tests/)
 ```
 
 ## Safety model
@@ -275,7 +311,7 @@ git clone https://github.com/siccfo/sic-escrow.git ../sic-escrow
 ## Quick Start (30 seconds)
 
 ```bash
-./scripts/showcase.sh     # 414 tests + 15 security checks + two-agent + lifecycle + edge + scorecard
+./scripts/showcase.sh     # 420 tests + 15 security checks + two-agent + lifecycle + edge + scorecard
 python3 examples/security_showcase.py   # 5 attack scenarios only (5/5 PASS)
 ```
 
@@ -374,7 +410,7 @@ fails on FAIL); a local run is never CI evidence. See
 
 ## Test status (Round 2)
 
-**414 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
+**420 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
 authorization (10), real live MCP schema (9), version pinning (6), role isolation,
 audit malicious-data cases, secret redaction, network matrix, recovery/idempotency,
 and scorecard evidence integrity. Ruff and Mypy are clean. CI runs Python 3.11,
