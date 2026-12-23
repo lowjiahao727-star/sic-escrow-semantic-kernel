@@ -17,8 +17,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,7 +63,7 @@ def verify(manifest_path: Path = MANIFEST) -> dict:
     # Missing files: check all files under verification-report/ that are JSON/md
     for p in (ROOT / "verification-report").rglob("*"):
         if p.is_file() and p.suffix in (".json", ".md", ".txt") and "archive" not in p.parts:
-            rel = str(p.relative_to(ROOT))
+            rel = p.relative_to(ROOT).as_posix()
             # Runtime-generated artifacts are rewritten by showcase.sh on every
             # run (new Anvil tx hashes/timestamps); verify existence & format,
             # not a fixed SHA. Static reports/docs remain hash-bound.

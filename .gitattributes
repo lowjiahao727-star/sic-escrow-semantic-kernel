@@ -1,0 +1,3 @@
+# Evidence integrity: SHA256 hashes must be byte-identical on every platform.
+# Disable end-of-line conversion so Windows checkouts keep the committed bytes.
+* -text

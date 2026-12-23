@@ -178,7 +178,7 @@ def validate_evidence_package(report_dir: str | Path = ROOT / "verification-repo
         if data.get("passed") is False and data.get("result") == "PASS":
             issues.append(f"{f.name}: contradictory passed=false + result=PASS")
         try:
-            rel = str(f.relative_to(ROOT))
+            rel = f.relative_to(ROOT).as_posix()
         except ValueError:
             rel = str(f)
         checked.append({"path": rel, "sha256": sha256_file(f),
