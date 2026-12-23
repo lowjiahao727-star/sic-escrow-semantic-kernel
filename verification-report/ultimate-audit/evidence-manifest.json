@@ -149,6 +149,18 @@
       "category": "immutable_evidence"
     },
     {
+      "path": "verification-report/final-audit/acceptance-status.md",
+      "sha256": "6a84cc065a5ccfbd3f0bcd9c15aae5380bf64b7935ccbcf57767ad7b4aab2e32",
+      "bytes": 607,
+      "category": "immutable_evidence"
+    },
+    {
+      "path": "verification-report/final-audit/evidence-status.json",
+      "sha256": "de1fe0a8f8061b0a03e2e3886de58ebebd63e94cff78ac601a1b5f1f52f9a823",
+      "bytes": 1374,
+      "category": "immutable_evidence"
+    },
+    {
       "path": "verification-report/final/README-consistency.md",
       "sha256": "dfb03b9c3adf59c5fdad47c4c489035b9229af9b2415b36e513535c396368e52",
       "bytes": 1277,
@@ -248,18 +260,6 @@
       "path": "verification-report/final/transaction-recovery-results.json",
       "sha256": "08ccb0d633cd4ad956754380bb9c273aa599712f5214fcde97c23dbb9e3fc339",
       "bytes": 556,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/final-audit/acceptance-status.md",
-      "sha256": "6a84cc065a5ccfbd3f0bcd9c15aae5380bf64b7935ccbcf57767ad7b4aab2e32",
-      "bytes": 607,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/final-audit/evidence-status.json",
-      "sha256": "de1fe0a8f8061b0a03e2e3886de58ebebd63e94cff78ac601a1b5f1f52f9a823",
-      "bytes": 1374,
       "category": "immutable_evidence"
     },
     {
@@ -419,42 +419,6 @@
       "category": "immutable_evidence"
     },
     {
-      "path": "verification-report/ultimate/final-competitive-report.md",
-      "sha256": "2c5827aea5c6552a27ad0f5263ce327ba620444191765ef3ab6c85fb1e74d387",
-      "bytes": 2390,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/ultimate/final-scorecard.json",
-      "sha256": "0ebf28eceb392bbf16aa0ef0ace20bdee6bee927f0a7e658dc2ee7329435f929",
-      "bytes": 604,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/ultimate/remaining-gaps.md",
-      "sha256": "e26d261bade528ea452d67b13ba56258e49d77ead77c61e6bc7004b072a79c84",
-      "bytes": 1182,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/ultimate/reproducibility-report.md",
-      "sha256": "8e161a0ea2f4ac7b215baa547382abf41c436849535c0efe2bfe33ba4643c796",
-      "bytes": 1944,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/ultimate/security-attacks.json",
-      "sha256": "ba2398d7a43d45d9118ff2359f9ab72326f016deb92f1537c77896c94efc085a",
-      "bytes": 7289,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/ultimate/security-threat-model.md",
-      "sha256": "c38d8cffb0d12927cbce71aa03fdf4d197db59b02c34d94b85440ebbc5caff11",
-      "bytes": 3942,
-      "category": "immutable_evidence"
-    },
-    {
       "path": "verification-report/ultimate-audit/CHAMPIONSHIP-AUDIT.md",
       "sha256": "3de8270f27f13d92f3f2b26f4def17617ffaf8a32359ec09997af67fbb2b7362",
       "bytes": 4802,
@@ -578,6 +542,42 @@
       "path": "verification-report/ultimate-audit/tool-budget-policy.md",
       "sha256": "db87fc19edcf5b892c3acac40dbe2eb12ccd5a305e2a872741854b60d59b1d9f",
       "bytes": 3598,
+      "category": "immutable_evidence"
+    },
+    {
+      "path": "verification-report/ultimate/final-competitive-report.md",
+      "sha256": "2c5827aea5c6552a27ad0f5263ce327ba620444191765ef3ab6c85fb1e74d387",
+      "bytes": 2390,
+      "category": "immutable_evidence"
+    },
+    {
+      "path": "verification-report/ultimate/final-scorecard.json",
+      "sha256": "0ebf28eceb392bbf16aa0ef0ace20bdee6bee927f0a7e658dc2ee7329435f929",
+      "bytes": 604,
+      "category": "immutable_evidence"
+    },
+    {
+      "path": "verification-report/ultimate/remaining-gaps.md",
+      "sha256": "e26d261bade528ea452d67b13ba56258e49d77ead77c61e6bc7004b072a79c84",
+      "bytes": 1182,
+      "category": "immutable_evidence"
+    },
+    {
+      "path": "verification-report/ultimate/reproducibility-report.md",
+      "sha256": "8e161a0ea2f4ac7b215baa547382abf41c436849535c0efe2bfe33ba4643c796",
+      "bytes": 1944,
+      "category": "immutable_evidence"
+    },
+    {
+      "path": "verification-report/ultimate/security-attacks.json",
+      "sha256": "ba2398d7a43d45d9118ff2359f9ab72326f016deb92f1537c77896c94efc085a",
+      "bytes": 7289,
+      "category": "immutable_evidence"
+    },
+    {
+      "path": "verification-report/ultimate/security-threat-model.md",
+      "sha256": "c38d8cffb0d12927cbce71aa03fdf4d197db59b02c34d94b85440ebbc5caff11",
+      "bytes": 3942,
       "category": "immutable_evidence"
     },
     {

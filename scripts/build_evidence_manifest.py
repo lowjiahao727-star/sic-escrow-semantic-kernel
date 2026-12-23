@@ -46,7 +46,10 @@ def _key(rel: str) -> str:
 def collect(root: Path, manifest_path: Path, runtime: set[str]) -> list[dict]:
     entries: list[dict] = []
     seen: set[str] = set()
-    for p in sorted((root / "verification-report").rglob("*")):
+    # Sort by the POSIX relative path string so the order is identical on
+    # POSIX and Windows (WindowsPath sorting is case-insensitive).
+    for p in sorted((root / "verification-report").rglob("*"),
+                    key=lambda q: q.relative_to(root).as_posix()):
         if not p.is_file() or p.suffix not in (".json", ".md", ".txt"):
             continue
         if "archive" in p.parts or p.name.startswith(".anvil_state"):
