@@ -146,11 +146,14 @@ class SicMcpClient:
             raise RuntimeError("escrow and usdc addresses are required (no silent defaults)")
         if self.budget_journal and self.budget is None:
             from .persistent_budget import PersistentBudgetLedger
-            # F8: key the budget journal hash chain with our secret material
-            # so a local writer without it cannot forge a consistent journal.
+            # F8/F17: key the budget journal hash chain with derived secret
+            # material (>=32 bytes) so a local writer without it cannot forge
+            # a consistent journal. No key -> fail closed (production mode).
+            secret = self.private_key or self.approval_token or None
+            derived = hashlib.sha256(secret.encode()).hexdigest() if secret else None
             self.budget = PersistentBudgetLedger(
                 journal_path=self.budget_journal,
-                key=self.private_key or self.approval_token or None,
+                key=derived,
                 max_per_tx_base=10_000_000, max_cumulative_base=100_000_000,
             )
         if self.approval_required:

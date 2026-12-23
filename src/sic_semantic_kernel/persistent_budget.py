@@ -74,14 +74,29 @@ def _file_lock(path: Path) -> Iterator[None]:
 class PersistentBudgetLedger(BudgetLedger):
     """BudgetLedger with crash-safe cross-process persistence."""
 
+    MIN_KEY_BYTES = 32
+
     def __init__(self, *, journal_path: str | Path, key: str | None = None,
+                 allow_unkeyed: bool = False,
                  allow_legacy_migration: bool = False,
                  **limits: Any) -> None:
         super().__init__(**limits)
+        # F17: production mode REQUIRES an HMAC key. SHA-only mode is an
+        # explicit test-only opt-in (allow_unkeyed=True) and is never entered
+        # silently.
+        if key is None:
+            if not allow_unkeyed:
+                raise BudgetError(
+                    "budget HMAC key required (production mode); pass key=<32+ byte "
+                    "secret> or allow_unkeyed=True for test-only SHA mode"
+                )
+        elif len(key.encode()) < self.MIN_KEY_BYTES:
+            raise BudgetError(
+                f"budget HMAC key must be at least {self.MIN_KEY_BYTES} bytes"
+            )
         self._allow_legacy_migration = allow_legacy_migration
-        # F8: "hmac-sha256" when a key is supplied, otherwise "sha256"
-        # (tamper-evident only; a writer can recompute a plain SHA chain).
-        self.integrity_mode = "hmac-sha256" if key else "sha256"
+        # "hmac-sha256" (production) or "sha256-test" (explicit test-only).
+        self.integrity_mode = "hmac-sha256" if key else "sha256-test"
         self.journal = Path(journal_path)
         self.journal.parent.mkdir(parents=True, exist_ok=True)
         self._lock_file = Path(str(self.journal) + ".lock")
@@ -343,6 +358,56 @@ class PersistentBudgetLedger(BudgetLedger):
         if day > state.day:
             state.day = day
             state.spent_today_base = 0
+
+    def rekey(self, new_key: str) -> None:
+        """Rotate the HMAC key: verify the old chain, re-chain, write new head.
+
+        Fail closed if the old journal does not verify with the current key.
+        The journal content is unchanged; only prev/h are recomputed.
+        """
+        if len(new_key.encode()) < self.MIN_KEY_BYTES:
+            raise BudgetError(f"budget HMAC key must be at least {self.MIN_KEY_BYTES} bytes")
+        self._reject_symlinks()
+        with _file_lock(self._lock_file):
+            lines = self._load_lines()
+            events, head = self._verify_lines(lines)
+            anchor = self._read_head()
+            if anchor is None:
+                if events:
+                    raise BudgetError("budget journal anchor missing (fail closed)")
+            elif anchor != head:
+                raise BudgetError("budget journal truncated or tampered (fail closed)")
+            old_key = self._key
+            self._key = hashlib.sha256(new_key.encode()).digest()
+            try:
+                new_head = _GENESIS
+                out: list[str] = []
+                for ev in events:
+                    ev = dict(ev)
+                    ev.pop("h", None)
+                    ev.pop("prev", None)
+                    ev["prev"] = new_head
+                    ev["h"] = self._chain_hash(new_head, ev)
+                    new_head = ev["h"]
+                    out.append(json.dumps(ev, sort_keys=True, default=str))
+                tmp = Path(str(self.journal) + ".tmp")
+                data = ("\n".join(out) + "\n").encode("utf-8") if out else b""
+                fd = os.open(str(tmp), os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+                try:
+                    written = os.write(fd, data)
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+                if written != len(data):
+                    raise OSError("incomplete budget journal rekey")
+                os.replace(tmp, self.journal)
+                self._head = new_head
+                self._count = len(events)
+                self._write_head(new_head, len(events))
+            except Exception:
+                self._key = old_key
+                raise
+            self.integrity_mode = "hmac-sha256"
 
     # ---- override every mutating method with lock + journal append ----
     def reserve(self, agent_id: str, operation: str, amount_base: int, *, approved: bool = False) -> str:

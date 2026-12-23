@@ -24,9 +24,11 @@ from sic_semantic_kernel.persistent_budget import PersistentBudgetLedger
 
 LIM = {"max_per_tx_base": 10_000_000, "max_cumulative_base": 100_000_000,
        "max_daily_base": 5_000_000}
+TEST_KEY = "test-budget-hmac-key-0123456789abcdef"
 
 
 def _open(j, **kw):
+    kw.setdefault("key", TEST_KEY)
     return PersistentBudgetLedger(journal_path=j, **kw, **LIM)
 
 
@@ -110,7 +112,7 @@ def test_f8_tampered_anchor_fails_closed(tmp_path):
 
 def test_f8_hmac_chain_rejects_sha_forgery(tmp_path):
     j = tmp_path / "h.jsonl"
-    b = _open(j, key="BUDGET_SECRET_1")
+    b = _open(j, key="BUDGET_SECRET_1_0123456789abcdefghij")
     rid = b.reserve("a", "sic_post_task", 5_000_000)
     b.commit(rid)
     # Attacker rewrites the commit amount and recomputes a plain SHA chain
@@ -130,7 +132,7 @@ def test_f8_hmac_chain_rejects_sha_forgery(tmp_path):
         out.append(json.dumps(ev, sort_keys=True))
     _write(j, out)
     with pytest.raises(BudgetError, match="hash mismatch"):
-        _open(j, key="BUDGET_SECRET_1")
+        _open(j, key="BUDGET_SECRET_1_0123456789abcdefghij")
 
 
 def test_f8_rollback_journal_and_head_together_is_documented_limit(tmp_path):
@@ -364,4 +366,47 @@ def test_f16_symlink_journal_rejected(tmp_path):
     link = tmp_path / "link.jsonl"
     link.symlink_to(target)
     with pytest.raises(BudgetError, match="symlink"):
-        PersistentBudgetLedger(journal_path=link, **LIM)
+        PersistentBudgetLedger(journal_path=link, key=TEST_KEY, **LIM)
+
+
+# ---------------- F17: HMAC enforcement (production mode) ----------------
+def test_f17_unkeyed_ledger_rejected_by_default(tmp_path):
+    with pytest.raises(BudgetError, match="HMAC key required"):
+        PersistentBudgetLedger(journal_path=tmp_path / "u.jsonl", **LIM)
+
+
+def test_f17_short_key_rejected(tmp_path):
+    with pytest.raises(BudgetError, match="at least 32 bytes"):
+        PersistentBudgetLedger(journal_path=tmp_path / "s.jsonl", key="short", **LIM)
+
+
+def test_f17_explicit_test_mode_is_sha_only(tmp_path):
+    b = PersistentBudgetLedger(journal_path=tmp_path / "t.jsonl", allow_unkeyed=True, **LIM)
+    assert b.integrity_mode == "sha256-test"
+
+
+def test_f17_rekey_rotates_chain_and_old_key_fails(tmp_path):
+    j = tmp_path / "r.jsonl"
+    b = _open(j)
+    rid = b.reserve("a", "sic_post_task", 1_000_000)
+    b.commit(rid)
+    new_key = "rotated-budget-hmac-key-0123456789abcdef"
+    b.rekey(new_key)
+    assert b.integrity_mode == "hmac-sha256"
+    assert _open(j, key=new_key).snapshot()["spent_base"] == 1_000_000
+    with pytest.raises(BudgetError, match="fail closed"):
+        _open(j, key=TEST_KEY)
+
+
+def test_f17_rekey_rejects_short_key(tmp_path):
+    b = _open(tmp_path / "k.jsonl")
+    with pytest.raises(BudgetError, match="at least 32 bytes"):
+        b.rekey("too-short")
+
+
+def test_f17_client_budget_journal_without_key_fails_closed(tmp_path):
+    from sic_semantic_kernel.client import SicMcpClient
+    with pytest.raises(BudgetError, match="HMAC key required"):
+        SicMcpClient(rpc_url="http://127.0.0.1:9999", escrow="0x" + "1" * 40,
+                     usdc="0x" + "2" * 40, role="observer",
+                     budget_journal=str(tmp_path / "c.jsonl"))
