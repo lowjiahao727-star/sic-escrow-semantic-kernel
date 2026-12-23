@@ -158,7 +158,7 @@ NOT VERIFIED; manifest hash mismatch; unregistered evidence file.
 
 | Command | Result |
 |---|---|
-| `python3 -m pytest tests/ -q` | **413 passed** |
+| `python3 -m pytest tests/ -q` | **414 passed** |
 | `python3 -m ruff check src/ tests/ examples/` | All checks passed |
 | `python3 -m mypy src/sic_semantic_kernel --ignore-missing-imports` | Success (24 modules) |
 | `./scripts/showcase.sh` | **11/11 PASS** (real Anvil E2E, scorecard 9/10 with C10 NOT VERIFIED locally) |
@@ -301,3 +301,17 @@ Not reproduced: F8 symlink journal (accepted, no symlink check - hardening
 gap), multi-process reserve over-spend, approval double consume, clock
 forward/backward daily bypass beyond the documented wall-clock rule,
 cross-state crash double-spend.
+
+
+## Third reverse audit round (HEAD f3eff24)
+
+- F16 (CONFIRMED, fixed): PersistentBudgetLedger accepted a symlinked journal;
+  now journal/head/lock symlinks are rejected (fail closed).
+- HMAC enforcement: NOT enforced by default. The client passes its signing key
+  (or approval secret) when it auto-creates the budget ledger; a ledger created
+  directly without `key` uses a plain SHA256 chain (`integrity_mode="sha256"`)
+  that a writer can recompute. Use `key=...` in production.
+- journal+head deletion/rollback remains a documented local-write limitation
+  (same for the approval journal).
+- Approval/budget crash windows, on-chain-success/local-commit-missing, token
+  replay, multi-process concurrency: re-tested, conservative (no overspend).

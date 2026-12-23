@@ -15,6 +15,24 @@ pay another agent through SIC.
 > Use a dedicated low-balance wallet. Never share a private key with anyone.
 
 
+## What you get
+
+- **All 15 SIC tools** as Semantic Kernel functions (`sic_post_task` … `sic_cancel`), loaded from the published `npx -y sic-escrow-mcp@0.1.0` stdio server.
+- **Two agents, one escrow**: a poster agent posts/accepts and a worker agent claims/submits through `kernel.invoke`, each with its own signer and role.
+- **Money safety beyond the wrapper**: a persistent budget ledger (per-tx, cumulative, daily, uncertain exposure), one-time approval tokens bound to tool + parameters + expiry + chain/escrow/signer, and a role/permission matrix enforced before every MCP call.
+- **Read-only by default**: writes need `allow_writes=True`; Base mainnet needs `SIC_MAINNET=true` (writes also need `SIC_MCP_ALLOW_WRITES=true`); unknown tools are denied; keys are never printed.
+- **Verifiable evidence**: one command runs a real local-Anvil lifecycle (no mainnet), writes `verification-report/`, and an independent verifier checks the SHA256 evidence manifest.
+
+## How to confirm the demo is real (not hardcoded)
+
+```bash
+./scripts/showcase.sh                 # real Anvil + real MCP + real receipts
+python3 scripts/verify_evidence_manifest.py   # independent SHA256 manifest check
+python3 -m sic_semantic_kernel.scorecard      # 10-criteria scorecard
+```
+
+The showcase prints the transaction hashes it sends; `verification-report/transaction-receipts.json` and `verification-report/ultimate/real-mcp-e2e.json` record the receipts and balances, and the manifest hashes bind the evidence files. Unit/security tests never need a chain; the e2e/scorecard stages do.
+
 ## Judge quick-start (one command, local Anvil only)
 
 ```bash
@@ -108,7 +126,7 @@ examples/
   two_agent_demo.py     # SDK settlement + SK read-only tool demo
   sk_writes_demo.py     # full hire-and-pay driven entirely through SK write tools
 tests/
-  test_safety.py        # 10 safety/structure tests (413 tests total in tests/)
+  test_safety.py        # 10 safety/structure tests (414 tests total in tests/)
 ```
 
 ## Safety model
@@ -257,7 +275,7 @@ git clone https://github.com/siccfo/sic-escrow.git ../sic-escrow
 ## Quick Start (30 seconds)
 
 ```bash
-./scripts/showcase.sh     # 413 tests + 15 security checks + two-agent + lifecycle + edge + scorecard
+./scripts/showcase.sh     # 414 tests + 15 security checks + two-agent + lifecycle + edge + scorecard
 python3 examples/security_showcase.py   # 5 attack scenarios only (5/5 PASS)
 ```
 
@@ -356,7 +374,7 @@ fails on FAIL); a local run is never CI evidence. See
 
 ## Test status (Round 2)
 
-**413 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
+**414 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
 authorization (10), real live MCP schema (9), version pinning (6), role isolation,
 audit malicious-data cases, secret redaction, network matrix, recovery/idempotency,
 and scorecard evidence integrity. Ruff and Mypy are clean. CI runs Python 3.11,

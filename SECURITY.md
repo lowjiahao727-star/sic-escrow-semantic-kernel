@@ -176,6 +176,12 @@ without a `key` the chain is plain SHA256, so an attacker with write access can
 recompute it; pass a key (the client does when it auto-creates the ledger) for
 real tamper resistance.
 
+### F16: symlink rejection
+
+`PersistentBudgetLedger` now rejects symlinked journal/head/lock paths
+(fail closed), matching the approval journal. Hard links are not detected
+(the content hash still binds the bytes).
+
 ### F15: reservation id collisions
 
 Reservation ids were `time_us-<count>`; two reservations created in the same
