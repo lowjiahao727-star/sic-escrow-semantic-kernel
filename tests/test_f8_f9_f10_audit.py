@@ -463,3 +463,25 @@ def test_f18_concurrent_rekey_exactly_one_wins(tmp_path):
     assert len(ok) == 1, results
     winner = ok[0].split(":", 1)[1]
     assert _open(j, key=winner).snapshot()["spent_base"] == 1_000_000
+
+
+# ---------------- F19: head is bound to the active key id ----------------
+def test_f19_old_key_rejected_after_rekey_on_empty_journal(tmp_path):
+    j = tmp_path / "e.jsonl"
+    PersistentBudgetLedger(journal_path=j, key=TEST_KEY, **LIM).rekey(
+        "rotated-budget-hmac-key-0123456789abcdef")
+    with pytest.raises(BudgetError, match="key id mismatch"):
+        PersistentBudgetLedger(journal_path=j, key=TEST_KEY, **LIM)
+
+
+def test_f19_head_key_id_mismatch_fails_closed(tmp_path):
+    j = tmp_path / "k.jsonl"
+    b = _open(j)
+    rid = b.reserve("a", "sic_post_task", 1_000_000)
+    b.commit(rid)
+    head = Path(str(j) + ".head")
+    d = json.loads(head.read_text())
+    d["kid"] = "0" * 16
+    head.write_text(json.dumps(d))
+    with pytest.raises(BudgetError, match="key id mismatch"):
+        _open(j)

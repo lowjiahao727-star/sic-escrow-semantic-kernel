@@ -145,7 +145,13 @@ class PersistentBudgetLedger(BudgetLedger):
             finally:
                 os.close(fd)
 
-    def _read_head(self) -> str | None:
+    def _key_id(self) -> str:
+        """Short identifier of the active HMAC key (binds the head to the key)."""
+        if self._key is None:
+            return "sha256-test"
+        return hashlib.sha256(self._key).hexdigest()[:16]
+
+    def _read_head(self) -> dict | None:
         if not self._head_path.exists():
             return None
         try:
@@ -155,11 +161,12 @@ class PersistentBudgetLedger(BudgetLedger):
         h = d.get("h") if isinstance(d, dict) else None
         if not isinstance(h, str):
             raise BudgetError("budget journal head corrupt (fail closed)")
-        return h
+        return d
 
     def _write_head(self, head: str, count: int) -> None:
         tmp = Path(str(self._head_path) + ".tmp")
-        data = (json.dumps({"h": head, "n": count}, sort_keys=True) + "\n").encode()
+        data = (json.dumps({"h": head, "n": count, "kid": self._key_id()},
+                           sort_keys=True) + "\n").encode()
         fd = os.open(str(tmp), os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
         try:
             written = os.write(fd, data)
@@ -265,8 +272,12 @@ class PersistentBudgetLedger(BudgetLedger):
         if anchor is None:
             if events:
                 raise BudgetError("budget journal anchor missing (fail closed)")
-        elif anchor != head:
+        elif anchor.get("h") != head:
             raise BudgetError("budget journal truncated or tampered (fail closed)")
+        elif anchor.get("kid") != self._key_id():
+            # F19: an old key must not keep writing after a rekey (even when the
+            # journal was empty at rotation time and the chain starts at GENESIS).
+            raise BudgetError("budget journal key id mismatch (fail closed)")
         state = BudgetState()
         for ev in events:
             self._apply_event(ev, state)
@@ -359,19 +370,35 @@ class PersistentBudgetLedger(BudgetLedger):
             state.day = day
             state.spent_today_base = 0
 
+    @staticmethod
+    def _atomic_write(path: Path, data: bytes) -> None:
+        """Write data via tmp + fsync + replace (+ dir fsync); reject short writes."""
+        tmp = Path(str(path) + ".tmp")
+        fd = os.open(str(tmp), os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+        try:
+            written = os.write(fd, data)
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        if written != len(data):
+            raise OSError(f"incomplete write to {path.name}")
+        os.replace(tmp, path)
+        if os.name != "nt":
+            try:
+                dfd = os.open(str(path.parent), os.O_RDONLY)
+                try:
+                    os.fsync(dfd)
+                finally:
+                    os.close(dfd)
+            except OSError:
+                pass
+
     def _write_backup(self) -> None:
-        """Copy journal + head to .bak (fsynced) before a rekey rewrite."""
+        """Atomically copy journal + head to .bak before a rekey rewrite."""
         for src in (self.journal, self._head_path):
             if not src.exists():
                 continue
-            data = src.read_bytes()
-            dst = Path(str(src) + ".bak")
-            fd = os.open(str(dst), os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
-            try:
-                os.write(fd, data)
-                os.fsync(fd)
-            finally:
-                os.close(fd)
+            self._atomic_write(Path(str(src) + ".bak"), src.read_bytes())
 
     @classmethod
     def restore_from_backup(cls, *, journal_path: str | Path, key: str | None = None,
@@ -389,13 +416,7 @@ class PersistentBudgetLedger(BudgetLedger):
         for dst in (j, Path(str(j) + ".head")):
             bak = Path(str(dst) + ".bak")
             if bak.exists():
-                data = bak.read_bytes()
-                fd = os.open(str(dst), os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
-                try:
-                    os.write(fd, data)
-                    os.fsync(fd)
-                finally:
-                    os.close(fd)
+                cls._atomic_write(dst, bak.read_bytes())
         return cls(journal_path=j, key=key, allow_unkeyed=allow_unkeyed,
                    allow_legacy_migration=allow_legacy_migration, **limits)
 
@@ -415,7 +436,7 @@ class PersistentBudgetLedger(BudgetLedger):
             if anchor is None:
                 if events:
                     raise BudgetError("budget journal anchor missing (fail closed)")
-            elif anchor != head:
+            elif anchor.get("h") != head or anchor.get("kid") != self._key_id():
                 raise BudgetError("budget journal truncated or tampered (fail closed)")
             # F18: keep a verified copy of the old state so a crash between
             # the journal replace and the head write is recoverable.
