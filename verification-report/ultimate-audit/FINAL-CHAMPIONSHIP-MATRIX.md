@@ -36,3 +36,16 @@ Independent hostile review found 6 CONFIRMED PoC issues (F1–F7) on fe3443e1
   durable budget/approval, nonce-bound approval tokens.
 
 Regression: 322 passed; Ruff/Mypy clean; old 5 High PoCs re-verified.
+
+## CI evidence update (post-push)
+
+- Pushed HEAD `30757ac7` run `51270351554`: **GREEN** — 9 matrix jobs
+  (ubuntu-latest, macos-15-intel, windows-latest × Python 3.11-3.13), the
+  real-Anvil e2e job, and the strict `scorecard` job all success.
+- The strict `scorecard` job binds live Actions evidence
+  (`scripts/bind_ci_evidence.py`) and runs `scorecard` with C10 PASS
+  (`scorecard: 10/10 PASS` in the job log).
+- `macos-15-intel` replaces `macos-latest` (arm64 hosted capacity cancellations:
+  "The job was not acquired by Runner of type hosted even after multiple attempts").
+- Windows fixes found by CI: POSIX-only `fcntl` mypy ignores; `.as_posix()`
+  evidence paths; `.gitattributes '* -text'` for byte-identical SHA256.

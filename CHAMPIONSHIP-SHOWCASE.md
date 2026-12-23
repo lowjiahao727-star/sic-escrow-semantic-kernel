@@ -71,8 +71,7 @@ python3 examples/sk_agent_demo.py                  # SK_AGENT: PASS
 python3 examples/sk_edge_demo.py                   # SK_EDGE: PASS
 ```
 
-CI truth: run `51145471054` (HEAD `7ff629b4`) failed at the strict scorecard
-step because C10 CI evidence is NOT VERIFIED before a run finishes (all
-completed test jobs passed 322 unit tests, ruff, mypy, live schema parity).
-The workflow now has a dedicated `scorecard` job that binds live GitHub
-Actions evidence and runs the strict C10 gate; check the latest run on master.
+CI truth: run `51270351554` (HEAD `30757ac7`) is **GREEN** — 9 matrix jobs
+(`ubuntu-latest`, `macos-15-intel`, `windows-latest` x Python 3.11-3.13), the
+real-Anvil e2e job and the strict scorecard job (C10 bound to live CI evidence)
+all passed.

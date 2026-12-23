@@ -1,11 +1,24 @@
 {
   "schema_version": "2.0",
   "binding": "bundle_tree_sha=SHA256 of sorted (path:sha256) over all evidence files excluding this manifest; stable under amend. External CI attestation binds full commit SHA.",
-  "bundle_tree_sha": "5c9383c7570ee9f1477d1874cee8d4677d5a54e465e0936480b33b8b6dfb1edc",
+  "bundle_tree_sha": "1f908253cf78a18523b6cfdd87b88d3929f7f655c2b450f415e56d106c5f63a4",
   "ci": {
-    "commit_sha": "NOT RUN (no push; local HEAD see git rev-parse HEAD)",
-    "workflow_run_id": null,
-    "job_conclusions": null,
+    "commit_sha": "30757ac71842aef29e96dadd5e90ad2d32b0b8f9",
+    "workflow_run_id": 51270351554,
+    "conclusion": "success",
+    "job_conclusions": {
+      "test (macos-15-intel, 3.12)": "success",
+      "test (windows-latest, 3.12)": "success",
+      "test (ubuntu-latest, 3.12)": "success",
+      "test (ubuntu-latest, 3.13)": "success",
+      "test (windows-latest, 3.11)": "success",
+      "e2e": "success",
+      "test (ubuntu-latest, 3.11)": "success",
+      "test (macos-15-intel, 3.11)": "success",
+      "test (macos-15-intel, 3.13)": "success",
+      "test (windows-latest, 3.13)": "success",
+      "scorecard": "success"
+    },
     "last_remote_run": {
       "id": 51077541325,
       "commit_sha": "2ce1a0f7d17f5e0c96976c8093f9cae6e301e1c8",
@@ -461,14 +474,14 @@
     },
     {
       "path": "verification-report/ultimate-audit/FINAL-CHAMPIONSHIP-MATRIX.md",
-      "sha256": "2b49c1e729faee51bf7f331909413b97bed30abc3b7cf6bcd9e878ed10035943",
-      "bytes": 4428,
+      "sha256": "97d249b2966121d7063f5966bd10f44dc453501354089ec1f8fe5264cf8504a5",
+      "bytes": 5161,
       "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/FINAL-FIRST-PLACE-REPORT.md",
-      "sha256": "f04d3b9b7082cf60f3be011e188f65ac571af91297211c6323d073bc82b13852",
-      "bytes": 5790,
+      "sha256": "2cb9b107516ea706464b47d51f01bb91187f18d5c4d471adb2fb9be0e64319eb",
+      "bytes": 6523,
       "category": "immutable_evidence"
     },
     {
@@ -497,8 +510,8 @@
     },
     {
       "path": "verification-report/ultimate-audit/THREE-JUDGE-SIMULATION.md",
-      "sha256": "460c2ab804b65121cb8998b8ef7d4b13939e280fb933ed37cd016c5cf61d0ab1",
-      "bytes": 2493,
+      "sha256": "07e78504f76d972d882be58f10d47867793602b9494a68ab9f6a31f614f06144",
+      "bytes": 3226,
       "category": "immutable_evidence"
     },
     {

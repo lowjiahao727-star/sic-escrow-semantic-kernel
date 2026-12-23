@@ -51,13 +51,15 @@ ever sent, and only public Anvil dev keys are used.
 
 ## CI status (honest)
 
-- Run `51145471054` (HEAD `7ff629b4`): the test matrix and e2e job passed
-  their unit/lint/mypy/schema steps, but the run failed at the strict
-  `scorecard` step because C10 (commit-bound CI evidence) is NOT VERIFIED
-  until the run completes.
-- The workflow now has a dedicated `scorecard` job (`needs: [test, e2e]`)
-  that reads the live GitHub Actions API (`scripts/bind_ci_evidence.py`),
-  writes `verification-report/ci-results.json`, and runs the strict scorecard.
-  Its result is the C10 gate; check the latest Actions run on `master`.
+- Run `51270351554` (HEAD `30757ac7`): **success** — 9 matrix jobs
+  (`ubuntu-latest`, `macos-15-intel`, `windows-latest` x Python 3.11/3.12/3.13),
+  the real-Anvil `e2e` job and the strict `scorecard` job all success.
+- The strict `scorecard` job (`needs: [test, e2e]`) reads the live Actions API
+  via `scripts/bind_ci_evidence.py`, writes `verification-report/ci-results.json`,
+  and runs the strict scorecard (C10 PASS). Local scripts use
+  `--allow-not-verified` (still fail on FAIL or failing tests).
+- `macos-15-intel` is used because GitHub-hosted arm64 macOS runners were
+  cancelled before acquisition (`The job was not acquired by Runner ... after
+  multiple attempts`). Matrix stays 3 OS x 3 Python.
 - Cancelled / queued / skipped jobs are never counted as PASS (see
   `scripts/verify_evidence_manifest.py` and `scorecard.py` C10).

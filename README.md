@@ -341,16 +341,17 @@ cancel, refund after deadline), real MCP stdio wire capture, concurrency 5/5,
 fault recovery 6/6, 15 security checks and evidence-driven scorecard.
 All state is local Anvil + mock USDC + public dev keys.
 
-**CI status (honest):** run `51145471054` (HEAD `7ff629b4`) failed: every
-completed test job passed 322 unit tests, ruff, mypy and live MCP schema
-parity, but the in-job `scorecard` step correctly exits non-zero because C10
-(commit-bound CI evidence) is NOT VERIFIED before the run finishes. The
-workflow now has a dedicated `scorecard` job that runs after the matrix and
-e2e, reads the live GitHub Actions API (`scripts/bind_ci_evidence.py`), writes
-`verification-report/ci-results.json`, and runs the STRICT scorecard (C10 must
-PASS; NOT VERIFIED / FAIL / integrity failure exit non-zero). Check the latest
-Actions run on `master` for its real result — a local run is never CI
-evidence. See `verification-report/ultimate-audit/evidence-manifest.json` and
+**CI status (honest):** run `51270351554` on HEAD `30757ac7` is **GREEN** —
+all 9 matrix jobs (`ubuntu-latest`, `macos-15-intel`, `windows-latest` ×
+Python 3.11/3.12/3.13), the real-Anvil `e2e` job and the strict `scorecard`
+job passed. The `scorecard` job runs after the matrix + e2e, binds live GitHub
+Actions evidence (`scripts/bind_ci_evidence.py` -> `ci-results.json`) and runs
+the STRICT scorecard (C10 must PASS; NOT VERIFIED / FAIL / integrity failure
+exit non-zero). The macOS matrix uses `macos-15-intel` because GitHub-hosted
+arm64 macOS runners were cancelled before acquisition ("not acquired by Runner
+... after multiple attempts"). Local runs use `--allow-not-verified` (still
+fails on FAIL); a local run is never CI evidence. See
+`verification-report/ultimate-audit/evidence-manifest.json` and
 `scripts/verify_evidence_manifest.py`.
 
 ## Test status (Round 2)
