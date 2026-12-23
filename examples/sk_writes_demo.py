@@ -122,7 +122,7 @@ async def main_async(usdc: str, escrow: str) -> list[str]:
     await worker.connect()
     try:
         # All four state-changing calls go through the SK plugin's MCP tools.
-        p = parse_json_tool(await poster.call("sic_post_task", amountUsdc="5", inSeconds="86400", spec=SPEC))
+        p = parse_json_tool(await poster.call("sic_post_task", amountUsdc="1", inSeconds="86400", spec=SPEC))
         tx_post = p.get("tx")
         task_id = p.get("taskId")
         lines.append(f"1. SK poster sic_post_task -> task {task_id}, tx {tx_post}")

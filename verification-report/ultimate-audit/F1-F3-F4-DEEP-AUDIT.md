@@ -158,7 +158,7 @@ NOT VERIFIED; manifest hash mismatch; unregistered evidence file.
 
 | Command | Result |
 |---|---|
-| `python3 -m pytest tests/ -q` | **424 passed** |
+| `python3 -m pytest tests/ -q` | **432 passed** |
 | `python3 -m ruff check src/ tests/ examples/` | All checks passed |
 | `python3 -m mypy src/sic_semantic_kernel --ignore-missing-imports` | Success (24 modules) |
 | `./scripts/showcase.sh` | **11/11 PASS** (real Anvil E2E, scorecard 9/10 with C10 NOT VERIFIED locally) |

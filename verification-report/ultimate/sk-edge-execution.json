@@ -1,64 +1,576 @@
 {
   "mode": "REAL Anvil + real SK Kernel.invoke (no fake MCP)",
-  "edge_scenarios": [
-    "dispute+resolve 60/40",
-    "cancel",
-    "refund after deadline"
+  "cases": [
+    {
+      "case": "E1 resolve 0%",
+      "delta": {
+        "poster": 0,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 0
+      },
+      "expected_delta": {
+        "poster": 0,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 0
+      },
+      "status": "Refunded",
+      "expected_status": "Refunded",
+      "rejected_tool": null,
+      "rejected_ok": true,
+      "ok": true
+    },
+    {
+      "case": "E2 resolve 50%",
+      "delta": {
+        "poster": -500000,
+        "worker": 497500,
+        "treasury": 2500,
+        "escrow": 0
+      },
+      "expected_delta": {
+        "poster": -500000,
+        "worker": 497500,
+        "treasury": 2500,
+        "escrow": 0
+      },
+      "status": "Resolved",
+      "expected_status": "Resolved",
+      "rejected_tool": null,
+      "rejected_ok": true,
+      "ok": true
+    },
+    {
+      "case": "E3 resolve 100%",
+      "delta": {
+        "poster": -1000000,
+        "worker": 995000,
+        "treasury": 5000,
+        "escrow": 0
+      },
+      "expected_delta": {
+        "poster": -1000000,
+        "worker": 995000,
+        "treasury": 5000,
+        "escrow": 0
+      },
+      "status": "Accepted",
+      "expected_status": "Accepted",
+      "rejected_tool": null,
+      "rejected_ok": true,
+      "ok": true
+    },
+    {
+      "case": "E4 cancel",
+      "delta": {
+        "poster": 0,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 0
+      },
+      "expected_delta": {
+        "poster": 0,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 0
+      },
+      "status": "Cancelled",
+      "expected_status": "Cancelled",
+      "rejected_tool": null,
+      "rejected_ok": true,
+      "ok": true
+    },
+    {
+      "case": "E5 refund after deadline",
+      "delta": {
+        "poster": 0,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 0
+      },
+      "expected_delta": {
+        "poster": 0,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 0
+      },
+      "status": "Refunded",
+      "expected_status": "Refunded",
+      "rejected_tool": null,
+      "rejected_ok": true,
+      "ok": true
+    },
+    {
+      "case": "E6 finalize",
+      "delta": {
+        "poster": -1000000,
+        "worker": 995000,
+        "treasury": 5000,
+        "escrow": 0
+      },
+      "expected_delta": {
+        "poster": -1000000,
+        "worker": 995000,
+        "treasury": 5000,
+        "escrow": 0
+      },
+      "status": "Accepted",
+      "expected_status": "Accepted",
+      "rejected_tool": null,
+      "rejected_ok": true,
+      "ok": true
+    },
+    {
+      "case": "E7 self-claim rejected",
+      "delta": {
+        "poster": -1000000,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 1000000
+      },
+      "expected_delta": {
+        "poster": -1000000,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 1000000
+      },
+      "status": "Open",
+      "expected_status": "Open",
+      "rejected_tool": "sic_claim",
+      "rejected_ok": true,
+      "ok": true
+    },
+    {
+      "case": "E8 early accept rejected",
+      "delta": {
+        "poster": -1000000,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 1000000
+      },
+      "expected_delta": {
+        "poster": -1000000,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 1000000
+      },
+      "status": "Assigned",
+      "expected_status": "Assigned",
+      "rejected_tool": "sic_accept",
+      "rejected_ok": true,
+      "ok": true
+    },
+    {
+      "case": "E9 cancel Assigned rejected",
+      "delta": {
+        "poster": -1000000,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 1000000
+      },
+      "expected_delta": {
+        "poster": -1000000,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 1000000
+      },
+      "status": "Assigned",
+      "expected_status": "Assigned",
+      "rejected_tool": "sic_cancel",
+      "rejected_ok": true,
+      "ok": true
+    },
+    {
+      "case": "E10 refund early rejected",
+      "delta": {
+        "poster": -1000000,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 1000000
+      },
+      "expected_delta": {
+        "poster": -1000000,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 1000000
+      },
+      "status": "Open",
+      "expected_status": "Open",
+      "rejected_tool": "sic_refund",
+      "rejected_ok": true,
+      "ok": true
+    },
+    {
+      "case": "E11 finalize early rejected",
+      "delta": {
+        "poster": -1000000,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 1000000
+      },
+      "expected_delta": {
+        "poster": -1000000,
+        "worker": 0,
+        "treasury": 0,
+        "escrow": 1000000
+      },
+      "status": "Submitted",
+      "expected_status": "Submitted",
+      "rejected_tool": "sic_finalize",
+      "rejected_ok": true,
+      "ok": true
+    }
   ],
   "steps": [
     {
       "tool": "sic_post_task",
-      "tx": "0xad52f6fb4c6a5161d92e84173f98a89e3c7fb7240c4e862a2bfd1ad885c92ea5",
+      "tx": "0xe2a4f0c285c63f7321bb8ea88c703c7c3f6f2a5a509a84f22d21b9ad4d99494b",
       "kernel_invoked": true,
-      "audit": 2
+      "audit": 2,
+      "error": null
     },
     {
       "tool": "sic_submit",
-      "tx": "0xb6b47a40cedde1e4e4420d9f15fbc480a3fe998293819c0abf14077bc772988b",
+      "tx": "0x9cb542fdf3b3acfae35c389a91aa7530055106af181ecb1de430f108dbdd1bd2",
       "kernel_invoked": true,
-      "audit": 2
+      "audit": 2,
+      "error": null
     },
     {
       "tool": "sic_dispute",
-      "tx": "0x2004127adde34a12f1d7190453095f8c3b881c5719d7b3bbb70b46e6e844193a",
+      "tx": "0x9098878e3e0e9dabf5d841cdbc848cb3fc1c12ac55c69382014f117159d8ae20",
       "kernel_invoked": true,
-      "audit": 2
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_preview_resolve",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
     },
     {
       "tool": "sic_resolve",
-      "tx": "0xd724b5e05f7d112da173e3906ada82604e5266e1850d02cd8c70fd001d0a2384",
+      "tx": "0xd80315c2827f161a48e5c15db239a8180992ba20d9ddeeb38b925245d79b59c8",
       "kernel_invoked": true,
-      "audit": 2
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_read_task",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
     },
     {
       "tool": "sic_post_task",
-      "tx": "0x4d4450895cbd3e4aa1d1008bf44f674507a2b8bf0247d2fa307b90b4aee1ecfb",
+      "tx": "0x8d2fe6dae49dbca50ab1d4a53402449209a54790422d7b398fa0f37e467682a2",
       "kernel_invoked": true,
-      "audit": 2
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_submit",
+      "tx": "0x666340648ae29cba6533a9823382d4622a7ef9c0b5414fd18fd833f89fc8a0dc",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_dispute",
+      "tx": "0x677c6ff58ece08b70bb01bf65ccc4cdff1c6b8f2b4588104893ef6b3f93e63a0",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_preview_resolve",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_resolve",
+      "tx": "0x099a8cb46f70b45952de9b4ff9171d7fef100aa5976583a618bb8e2933a96660",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_read_task",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_post_task",
+      "tx": "0x79ee7fc558128a54a518aa936f2c7b425a100059aa15048c75b87e4597d4201e",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_submit",
+      "tx": "0x0cdc06719302ae291175376e262d797c1b4dbdd21282b99d49ff391c851f8190",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_dispute",
+      "tx": "0xb32718c64bbd892c1adb04414f25083537948dcec029235451b50bb4eb15d654",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_preview_resolve",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_resolve",
+      "tx": "0xab7a76fa0df921bbcedb519f1e23a8b0f306dd67eed9ee2a7a2b58ec4ef5dcee",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_read_task",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_post_task",
+      "tx": "0xa63947facc8cc9bfc6d2d9208a30104fb3f1dfabcf43b68e3c5b1cefd3031bc9",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
     },
     {
       "tool": "sic_cancel",
-      "tx": "0xd657e86ee09375e6ea15a433fb3457cad9743465073922117e0a46589c469c28",
+      "tx": "0x2329600c9955925c225ccfe1d560aa26dcd4fb614cec3256b607600205665837",
       "kernel_invoked": true,
-      "audit": 2
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_read_task",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
     },
     {
       "tool": "sic_post_task",
-      "tx": "0x6d30acfe9d519ad61ceca067af19700eadc2f40c48cad0a738cd1bd23987284b",
+      "tx": "0x4a31f4ba067a1c81a900bfbea7dd058013776f390c53db2f39573f7da96bfb65",
       "kernel_invoked": true,
-      "audit": 2
+      "audit": 2,
+      "error": null
     },
     {
       "tool": "sic_refund",
-      "tx": "0x4292938777208f856bbc575a298b48460d638a4c1e4f88bf391f326b9641b2ee",
+      "tx": "0x83c9c8d948365163cc05379c9f9859f71f58272f2b4bc4353d5a763420af5ea5",
       "kernel_invoked": true,
-      "audit": 2
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_read_task",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_post_task",
+      "tx": "0x70a160ddc666a1e4883377731464d4765815d7b0d8fe4c61d476b81fd56d26b0",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_submit",
+      "tx": "0x30bc3672896bcf2fa89c7661dde16eda229324e85ebdda846e25fe4eebffac0c",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_finalize",
+      "tx": "0x4c5ec5c5abbfb484bb3a9541b3f757b922d5189fdb183a502089a9554524779b",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_read_task",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_post_task",
+      "tx": "0x478612b11ffad8d7dcd809ddad32d431f3e7479c3ca2e69ba8546daf01e56376",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_claim",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 1,
+      "error": "KernelInvokeException: Error occurred while invoking function: 'SIC-sic_claim'"
+    },
+    {
+      "tool": "sic_read_task",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_cancel",
+      "tx": "0xcdae2c319d9fc9ec3954ef6f494eee55bc4c79ad03bb4fc4e9ba84c57232049c",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_post_task",
+      "tx": "0x9793d8301380190d95fbb219739039429f9481fcf563750f7527edc517f469fd",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_accept",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": "The contract function \"acceptTask\" reverted."
+    },
+    {
+      "tool": "sic_read_task",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_refund",
+      "tx": "0x7e84af38a3ac6ff8c2a23ba941854cfb4253afd5637106073240f3252569b957",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_post_task",
+      "tx": "0x7be0324214ebb4e7ccb76c68a64c67263fb7be38353e2f17158de3f69a0866df",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_cancel",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": "The contract function \"cancelTask\" reverted."
+    },
+    {
+      "tool": "sic_read_task",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_refund",
+      "tx": "0xbf6780bdf3ab52db95c845ddb6450ed945fc26e04576a83a14cfa14adb4eecee",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_post_task",
+      "tx": "0xdc2f4c2f1d5c0181a2f7babca400c9507dbee07cd56f2dbe0410be8b6d7193e6",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_refund",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": "The contract function \"refundTask\" reverted."
+    },
+    {
+      "tool": "sic_read_task",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_cancel",
+      "tx": "0x18e1f74ed27afd8d24db9dc244fe4d460c9cb3a7d36f17d87cbee35822b558a3",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_post_task",
+      "tx": "0xd66886d9706f724a2e1af5d002e89ababbdf941c1bd60e5918b39c22667a1b9f",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_submit",
+      "tx": "0xb9dade06ac89b7a8643d82233c4ef93dcc9a18e1a7c46fd0e4f7527116e30115",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_finalize",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": "The contract function \"finalizeTask\" reverted."
+    },
+    {
+      "tool": "sic_read_task",
+      "tx": null,
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
+    },
+    {
+      "tool": "sic_accept",
+      "tx": "0x221670d57f77d8e373c6461d1e52b77bbf4ba12627def1460208e47b097bff70",
+      "kernel_invoked": true,
+      "audit": 2,
+      "error": null
     }
   ],
   "balances": {
-    "poster": 9999400000,
-    "worker": 597000,
-    "treasury": 3000,
+    "poster": 9996500000,
+    "worker": 3482500,
+    "treasury": 17500,
     "escrow": 0
   },
   "checks": {
@@ -66,6 +578,7 @@
     "audit_events": true,
     "all_receipts": true,
     "balances_integer": true,
+    "all_cases_ok": true,
     "escrow_drained": true
   },
   "passed": true

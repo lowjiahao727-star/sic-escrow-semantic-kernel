@@ -22,3 +22,4 @@ anvil.log
 verification-report/scorecard.json
 verification-report/scorecard-integrity.json
 verification-report/ultimate/.anvil_state.json
+build/

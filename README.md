@@ -2,18 +2,51 @@
 
 [![CI](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/workflows/ci.yml/badge.svg)](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/workflows/ci.yml)
 
-MIT-licensed [Semantic Kernel](https://github.com/microsoft/semantic-kernel)
-integration for [SIC](https://github.com/siccfo/sic-escrow) — the USDC task escrow
-for AI agents on Base. It loads the published `sic-escrow-mcp` stdio server and
-exposes all 15 SIC tools as Semantic Kernel functions, so an agent can hire and
-pay another agent through SIC.
+Semantic Kernel integration for [SIC](https://github.com/siccfo/sic-escrow)
+(USDC task escrow for AI agents on Base) via the published `sic-escrow-mcp`
+stdio server: all 15 SIC tools as SK functions, plus the money guardrails an
+agent needs (role matrix, persistent budget, one-time approvals, receipt
+verification).
+
+## 30-second quickstart (local Anvil only, no mainnet)
+
+```bash
+pip install -e ".[dev]" && ./scripts/showcase.sh
+```
+
+`showcase.sh` clones/pins SIC, starts Anvil, deploys mock USDC and runs the
+real SK MCP tools end to end:
+
+- **two agents**: poster posts, worker claims, submits, poster accepts and the
+  worker is paid **1 USDC** (−1 / +0.995 / +0.005 fee / escrow 0)
+- **agent-driven** `examples/sk_agent_demo.py`: SK Kernel + filter + audit
+  events, `kernel.invoke` per step (`SK_AGENT: PASS`)
+- **edge cases** `examples/sk_edge_demo.py`: resolve 0/50/100%, cancel, refund
+  after deadline, finalize, and rejected self-claim/early-accept
+- **security attacks**, transaction fault recovery, and the evidence manifest
+
+## Safety defaults
+
+- read-only unless `allow_writes=True`; unknown tools denied; keys never printed
+- Base mainnet refused unless `SIC_MAINNET=true` (writes also need `SIC_MCP_ALLOW_WRITES=true`)
+- per-role signer keys; a key is never forwarded to the MCP for observer calls
+- persistent budget ledger (per-tx / cumulative / daily / uncertain exposure),
+  HMAC-protected (>=32-byte key required in production mode)
+- one-time approval tokens bound to tool + params + expiry + chain/escrow/signer
+
+## Links
+
+- SIC: https://github.com/siccfo/sic-escrow
+- Live task board: https://siccfo.github.io/sic-escrow/
+- MCP server: `npx -y sic-escrow-mcp@0.1.0`
+- Bounty P1 (issue #111): https://github.com/siccfo/sic-escrow/issues/111
+- Integration PR #126: https://github.com/siccfo/sic-escrow/pull/126
 
 > **Authorship:** This integration was written with AI assistance (an AI agent produced the code, tests and documentation under human direction). Review accordingly; it is not independently audited.
 
 > **Disclosure:** SIC is AI-reviewed only, not independently audited, and capped
 > at 100 USDC/task and 1,000 USDC total. The founding team earns a 0.50% fee.
 > Use a dedicated low-balance wallet. Never share a private key with anyone.
-
 
 ## Why this integration
 
@@ -74,8 +107,10 @@ SK_AGENT: PASS
 worker +0.995000 USDC | treasury +0.005000 | escrow 0 (integer base units)
 ```
 
-`sk_edge_demo.py` additionally verifies dispute→resolve 60/40, cancel and
-refund after deadline via 8 real `kernel.invoke` calls (`SK_EDGE: PASS`).
+`sk_edge_demo.py` verifies 11 edge cases via real `kernel.invoke` calls
+(resolve 0/50/100%, cancel, refund after deadline, finalize, and rejected
+self-claim / early-accept / cancel-Assigned / refund-early / finalize-early),
+with exact USDC balance deltas and status assertions (`SK_EDGE: PASS`).
 Security showcase is 15/15 (unit/fake-MCP checks, NOT on-chain attacks).
 See `REPRODUCE.md` for exact commands and current CI status.
 
@@ -162,7 +197,7 @@ examples/
   two_agent_demo.py     # SDK settlement + SK read-only tool demo
   sk_writes_demo.py     # full hire-and-pay driven entirely through SK write tools
 tests/
-  test_safety.py        # 10 safety/structure tests (424 tests total in tests/)
+  test_safety.py        # 10 safety/structure tests (432 tests total in tests/)
 ```
 
 ## Safety model
@@ -186,6 +221,8 @@ Guards live in `security.py` and are covered by tests:
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `SIC_RPC_URL` | `http://127.0.0.1:18545` in demos | RPC endpoint; live URLs need `SIC_MAINNET=true` |
+| `SIC_ESCROW_ADDRESS` | demo deploy output | escrow contract address (explicit, no default) |
+| `SIC_USDC_ADDRESS` | demo deploy output | USDC token address (explicit, no default) |
 | `SIC_MAINNET` | unset | Opt-in to a live network (Base 8453) |
 | `SIC_MCP_ALLOW_WRITES` | `false` | Upstream MCP server write switch |
 | `SIC_PRIVATE_KEY` | unset | Dedicated wallet key; forwarded only for writes |
@@ -221,6 +258,8 @@ and distinct-signer isolation. CI runs them on Python 3.11–3.13.
 
 - SIC: https://github.com/siccfo/sic-escrow
 - Live task board: https://siccfo.github.io/sic-escrow/
+- Bounty P1 (issue #111): https://github.com/siccfo/sic-escrow/issues/111
+- Integration PR #126: https://github.com/siccfo/sic-escrow/pull/126
 - MCP server: `npx -y sic-escrow-mcp`
 
 ## Permission matrix
@@ -311,7 +350,7 @@ git clone https://github.com/siccfo/sic-escrow.git ../sic-escrow
 ## Quick Start (30 seconds)
 
 ```bash
-./scripts/showcase.sh     # 424 tests + 15 security checks + two-agent + lifecycle + edge + scorecard
+./scripts/showcase.sh     # 432 tests + 15 security checks + two-agent + lifecycle + edge + scorecard
 python3 examples/security_showcase.py   # 5 attack scenarios only (5/5 PASS)
 ```
 
@@ -410,7 +449,7 @@ fails on FAIL); a local run is never CI evidence. See
 
 ## Test status (Round 2)
 
-**424 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
+**432 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
 authorization (10), real live MCP schema (9), version pinning (6), role isolation,
 audit malicious-data cases, secret redaction, network matrix, recovery/idempotency,
 and scorecard evidence integrity. Ruff and Mypy are clean. CI runs Python 3.11,

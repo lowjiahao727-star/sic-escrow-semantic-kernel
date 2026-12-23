@@ -125,7 +125,7 @@ async def run(usdc: str, escrow: str) -> dict:
             "escrow": usdc_balance(RPC, usdc, escrow),
         }
         before = snap()
-        _post_raw = await poster.call("sic_post_task", amountUsdc="100", inSeconds="86400", spec=SPEC)
+        _post_raw = await poster.call("sic_post_task", amountUsdc="1", inSeconds="86400", spec=SPEC)
         posted = parse(_post_raw)
         if "taskId" not in posted:
             raise RuntimeError(f"post failed: {_post_raw[:200]}")

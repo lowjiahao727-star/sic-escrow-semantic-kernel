@@ -42,7 +42,7 @@ sys.path.insert(0, str(ROOT))
 from sic_semantic_kernel import SicSemanticKernelPlugin
 
 FEE_BPS = 50
-AMOUNT = 100_000_000  # 100 USDC, base units
+AMOUNT = 1_000_000  # 1 USDC, base units
 EXPECTED_FEE = AMOUNT * FEE_BPS // 10_000
 EXPECTED_WORKER = AMOUNT - EXPECTED_FEE
 SPEC = "Write a two-sentence status report on the SIC escrow."
@@ -115,7 +115,7 @@ async def sk_read_only_demo(usdc: str, escrow: str) -> list[str]:
         try:
             # Use the generic guarded call so the role/key gate fires before
             # wrapper parameter validation (observer must never reach a write).
-            await plugin.call("sic_post_task", amountUsdc="5", inSeconds="86400", spec="x")
+            await plugin.call("sic_post_task", amountUsdc="1", inSeconds="86400", spec="x")
         except PermissionError:
             lines.append("  PASS sic_post_task blocked in read-only mode")
         else:
@@ -140,7 +140,7 @@ def sdk_settle(usdc: str, escrow: str) -> list[str]:
       const bal = a => poster.balanceOf(a);
       const b0 = { p: await bal(poster.account), w: await bal(worker.account), t: await bal(ANVIL.treasury.address), e: await bal(escrow) };
       const deadline = BigInt(Math.floor(Date.now()/1000) + 86400);
-      const posted = await poster.postTask(100000000n, deadline, 'Write a two-sentence status report on the SIC escrow.');
+      const posted = await poster.postTask(1000000n, deadline, 'Write a two-sentence status report on the SIC escrow.');
       console.log('POST_TX ' + posted.hash);
       const claimed = await worker.claimTask(posted.taskId);
       console.log('CLAIM_TX ' + claimed.hash);
@@ -150,7 +150,7 @@ def sdk_settle(usdc: str, escrow: str) -> list[str]:
       console.log('ACCEPT_TX ' + accepted.hash);
       const b1 = { p: await bal(poster.account), w: await bal(worker.account), t: await bal(ANVIL.treasury.address), e: await bal(escrow) };
       const task = await poster.readTask(posted.taskId);
-      const ok = (b1.p === b0.p - 100000000n) && (b1.w === 99500000n) && (b1.t === 500000n) && (b1.e === 0n) && task.statusName === 'Accepted';
+      const ok = (b1.p === b0.p - 1000000n) && (b1.w === 995000n) && (b1.t === 5000n) && (b1.e === 0n) && task.statusName === 'Accepted';
       console.log('DELTA poster ' + formatUnitsExact(b1.p - b0.p, 6) + ' worker ' + formatUnitsExact(b1.w, 6) + ' fee ' + formatUnitsExact(b1.t, 6) + ' escrow ' + formatUnitsExact(b1.e, 6));
       console.log('STATUS ' + task.statusName);
       console.log(ok ? 'SETTLE_PASS' : 'SETTLE_FAIL');
