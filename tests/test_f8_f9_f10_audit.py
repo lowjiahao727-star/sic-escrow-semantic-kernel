@@ -410,3 +410,56 @@ def test_f17_client_budget_journal_without_key_fails_closed(tmp_path):
         SicMcpClient(rpc_url="http://127.0.0.1:9999", escrow="0x" + "1" * 40,
                      usdc="0x" + "2" * 40, role="observer",
                      budget_journal=str(tmp_path / "c.jsonl"))
+
+
+# ---------------- F18: rekey crash / concurrency ----------------
+def test_f18_rekey_crash_after_journal_replace_is_recoverable(tmp_path, monkeypatch):
+    j = tmp_path / "r.jsonl"
+    b = _open(j)
+    rid = b.reserve("a", "sic_post_task", 1_000_000)
+    b.commit(rid)
+    new_key = "rotated-budget-hmac-key-0123456789abcdef"
+    monkeypatch.setattr(b, "_write_head",
+                        lambda *_a, **_k: (_ for _ in ()).throw(OSError("crash")))
+    with pytest.raises(OSError):
+        b.rekey(new_key)
+    # Both keys fail closed after the half-rotated state.
+    with pytest.raises(BudgetError):
+        _open(j, key=TEST_KEY)
+    with pytest.raises(BudgetError):
+        _open(j, key=new_key)
+    # Restore the pre-rekey backup and open with the old key.
+    restored = PersistentBudgetLedger.restore_from_backup(
+        journal_path=j, key=TEST_KEY, **LIM)
+    assert restored.snapshot()["spent_base"] == 1_000_000
+
+
+def test_f18_concurrent_rekey_exactly_one_wins(tmp_path):
+    import multiprocessing as mp
+
+    j = tmp_path / "c.jsonl"
+    b = _open(j)
+    rid = b.reserve("a", "sic_post_task", 1_000_000)
+    b.commit(rid)
+    keys = [f"concurrent-rekey-key-{i}-0123456789abcdef" for i in range(4)]
+
+    def worker(key, q):
+        try:
+            led = PersistentBudgetLedger(journal_path=j, key=TEST_KEY, **LIM)
+            led.rekey(key)
+            q.put("OK:" + key)
+        except BudgetError:
+            q.put("DENIED")
+        except Exception as exc:
+            q.put("ERR:" + type(exc).__name__)
+
+    ctx = mp.get_context("fork") if __import__("os").name != "nt" else mp.get_context("spawn")
+    q = ctx.Queue()
+    ps = [ctx.Process(target=worker, args=(k, q)) for k in keys]
+    [p.start() for p in ps]
+    [p.join(60) for p in ps]
+    results = [q.get() for _ in ps]
+    ok = [r for r in results if r.startswith("OK:")]
+    assert len(ok) == 1, results
+    winner = ok[0].split(":", 1)[1]
+    assert _open(j, key=winner).snapshot()["spent_base"] == 1_000_000

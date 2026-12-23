@@ -359,6 +359,46 @@ class PersistentBudgetLedger(BudgetLedger):
             state.day = day
             state.spent_today_base = 0
 
+    def _write_backup(self) -> None:
+        """Copy journal + head to .bak (fsynced) before a rekey rewrite."""
+        for src in (self.journal, self._head_path):
+            if not src.exists():
+                continue
+            data = src.read_bytes()
+            dst = Path(str(src) + ".bak")
+            fd = os.open(str(dst), os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+            try:
+                os.write(fd, data)
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+
+    @classmethod
+    def restore_from_backup(cls, *, journal_path: str | Path, key: str | None = None,
+                            allow_unkeyed: bool = False,
+                            allow_legacy_migration: bool = False,
+                            **limits: Any) -> PersistentBudgetLedger:
+        """Restore journal + head from .bak after an interrupted rekey, then open.
+
+        Recovery does not verify the (possibly half-rotated) live files first;
+        it copies the verified pre-rekey backup back and opens normally.
+        """
+        j = Path(journal_path)
+        if j.is_symlink() or Path(str(j) + ".head").is_symlink():
+            raise BudgetError("budget journal path must not be a symlink (fail closed)")
+        for dst in (j, Path(str(j) + ".head")):
+            bak = Path(str(dst) + ".bak")
+            if bak.exists():
+                data = bak.read_bytes()
+                fd = os.open(str(dst), os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+                try:
+                    os.write(fd, data)
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+        return cls(journal_path=j, key=key, allow_unkeyed=allow_unkeyed,
+                   allow_legacy_migration=allow_legacy_migration, **limits)
+
     def rekey(self, new_key: str) -> None:
         """Rotate the HMAC key: verify the old chain, re-chain, write new head.
 
@@ -377,6 +417,9 @@ class PersistentBudgetLedger(BudgetLedger):
                     raise BudgetError("budget journal anchor missing (fail closed)")
             elif anchor != head:
                 raise BudgetError("budget journal truncated or tampered (fail closed)")
+            # F18: keep a verified copy of the old state so a crash between
+            # the journal replace and the head write is recoverable.
+            self._write_backup()
             old_key = self._key
             self._key = hashlib.sha256(new_key.encode()).digest()
             try:
