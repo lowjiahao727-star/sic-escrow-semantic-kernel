@@ -3,7 +3,7 @@
 - Task: **1** — status `Accepted`
 - Poster: `0x90F79bf6EB2c4f870365E785982E1f101E93b906`
 - Worker: `0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65`
-- Amount: 100.000000 USDC (100000000 base units)
+- Amount: 1.000000 USDC (1000000 base units)
 - Fee snapshot: 50 bps
 
 | Check | Result |
@@ -23,12 +23,12 @@
 | receipt_count_exact | PASS |
 | all_receipts_success | PASS |
 
-- Expected fee: 0.500000 USDC; actual: 0.500000 USDC
-- Expected worker net: 99.500000 USDC; actual: 99.500000 USDC
+- Expected fee: 0.005000 USDC; actual: 0.005000 USDC
+- Expected worker net: 0.995000 USDC; actual: 0.995000 USDC
 - Overall: **PASS**
 
 Transaction hashes:
-- `0xb17c285135c6f5b37870c60e34b277cb5ec2e9cec2c547ccf1e9a4d366da2e2e`
-- `0x9bfe861238b41e46ea2cce7e771ef1c6a0d2dc1c999b24a5eb148ed637af6d7e`
-- `0xf583b92dea2d143a5765bb3eb360b83b618197a13c38ead6651f335f79fd9bef`
-- `0x142ab6fa43987f308c68625c21d71aa74b5365d54564aea2abde19bebd1b7dcc`
+- `0x208cbfeb8a2b2b3f26f42e48e602c5fcaa99d68eb6c684a2075f828bb28ad7cf`
+- `0x3143bc4a4289887df34736eb34ef3c846a2001c71faad5c612d35a2f9948739e`
+- `0x96d437a3991f8190bbf96b991bff71f7fe4cea3e7f33ed8a9a40f1fde63f05b6`
+- `0xeffdc28c9e7f03409b19e8ea979d5af78860fb97a9eb760f3e0db8f9117bd066`
