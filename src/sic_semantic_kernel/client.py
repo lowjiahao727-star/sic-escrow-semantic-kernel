@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -78,6 +79,19 @@ class FrozenSecurityConfig:
             raise RuntimeError("invalid frozen chain identity")
         if self.approval_required and not self.approval_token:
             raise RuntimeError("approval_required without token")
+
+
+def _signer_scope_id(signer: str | None, key: str | None) -> str | None:
+    """Stable signer identifier for the approval scope.
+
+    Prefer the derived address; when eth_account is unavailable fall back to a
+    key fingerprint so the token is still bound to the exact signing key.
+    """
+    if signer:
+        return signer
+    if key:
+        return "keyfp:" + hashlib.sha256(key.encode()).hexdigest()
+    return None
 
 
 def approval_scope(chain_id: int, escrow: str | None, signer: str | None) -> str:
@@ -188,7 +202,8 @@ class SicMcpClient:
                 store = FileConsumptionStore(self.approval_journal, key=self.approval_token)
             self.approval_manager = ApprovalManager(
                 self.approval_token or "", store=store,
-                scope=approval_scope(self.network.chain_id, self.escrow, signer),
+                scope=approval_scope(self.network.chain_id, self.escrow,
+                                     _signer_scope_id(signer, key)),
             )
         else:
             self.approval_manager = None

@@ -75,8 +75,10 @@ class PersistentBudgetLedger(BudgetLedger):
     """BudgetLedger with crash-safe cross-process persistence."""
 
     def __init__(self, *, journal_path: str | Path, key: str | None = None,
+                 allow_legacy_migration: bool = False,
                  **limits: Any) -> None:
         super().__init__(**limits)
+        self._allow_legacy_migration = allow_legacy_migration
         self.journal = Path(journal_path)
         self.journal.parent.mkdir(parents=True, exist_ok=True)
         self._lock_file = Path(str(self.journal) + ".lock")
@@ -222,6 +224,14 @@ class PersistentBudgetLedger(BudgetLedger):
     def _rebuild(self) -> None:
         lines = self._load_lines()
         if self._is_legacy(lines):
+            if not self._allow_legacy_migration:
+                # F12: a forged legacy-format journal (no chain fields) must
+                # NOT be trusted; migrating it would silently overwrite the
+                # .head anchor with an attacker-chosen state.
+                raise BudgetError(
+                    "legacy budget journal without a hash chain (fail closed); "
+                    "pass allow_legacy_migration=True once to migrate explicitly"
+                )
             self._upgrade_legacy(lines)
             lines = self._load_lines()
         events, head = self._verify_lines(lines)

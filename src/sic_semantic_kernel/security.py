@@ -143,13 +143,20 @@ def redact(text: str, secrets: tuple[str, ...] = ()) -> str:
         val = os.getenv(name, "").strip()
         if val:
             candidates.append(val)
+    hex_like = _re.compile(r"(?:0x)?[0-9a-fA-F]{16,}")
     for secret in candidates:
-        if len(secret) >= 8:
-            result = result.replace(secret, "[REDACTED]")
-            if secret.startswith("0x"):
-                result = result.replace(secret[2:], "[REDACTED]")
+        if len(secret) < 8:
+            continue
+        variants = [secret, secret[2:] if secret.startswith("0x") else "0x" + secret]
+        for v in variants:
+            if len(v) < 8:
+                continue
+            if hex_like.fullmatch(v):
+                # F13: hex secrets must be masked regardless of letter case
+                # (0xAB.. / 0xAb.. / AB.. are the same key).
+                result = _re.sub(_re.escape(v), "[REDACTED]", result, flags=_re.IGNORECASE)
             else:
-                result = result.replace("0x" + secret, "[REDACTED]")
+                result = result.replace(v, "[REDACTED]")
     # Keyword-context values (unknown keys) — but never 0x+64 hex (public hash).
     kw = r"(?i)(api[_-]?key|access[_-]?token|auth[_-]?token|project[_-]?id|token|secret|password|passwd|authorization)([=:\s]+)([A-Za-z0-9_\-]{8,})"
     def _sub(m):
@@ -158,6 +165,8 @@ def redact(text: str, secrets: tuple[str, ...] = ()) -> str:
             return m.group(0)  # public hash, keep
         return m.group(1) + m.group(2) + "[REDACTED]"
     result = _re.sub(kw, _sub, result)
+    # F14: bearer tokens ("Authorization: Bearer xxx") are not keyword=value.
+    result = _re.sub(r"(?i)(bearer\s+)([A-Za-z0-9._\-+/=]{8,})", r"\1[REDACTED]", result)
     # URL userinfo: scheme://user:password@host -> redact credentials
     # URL userinfo only when credentials precede '@' (host:port has no '@').
     result = _re.sub(r"(?i)(://)([^/@\s:]+:[^/@\s]+)@", r"\1[REDACTED]@", result)

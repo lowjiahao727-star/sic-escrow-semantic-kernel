@@ -8,7 +8,7 @@
   "steps": [
     {
       "tool": "sic_post_task",
-      "tx": "0xc6fbf2b57fe0cb79b705e0b0c3bba317dad42640b53ec77e703d649dd9caa379",
+      "tx": "0xa0cbae2dbedbe684f6d1dfd5bf213be1ad686bbe0d3f6254bcf5f7795da6c5da",
       "kernel_invoked": true,
       "audit": 2
     },
@@ -32,7 +32,7 @@
     },
     {
       "tool": "sic_post_task",
-      "tx": "0xa923065de4ec91b3a8d8f00a9aa84b0d2b1ee565a29c5355dc4276c8d9aac8ed",
+      "tx": "0x266b5929395e3c4fb10e59c107df70020adce75cab22dcb15e19f15720b494df",
       "kernel_invoked": true,
       "audit": 2
     },
@@ -44,7 +44,7 @@
     },
     {
       "tool": "sic_post_task",
-      "tx": "0x2609bb0371e85807fcf0dd33b841cee391197d5411934e46be54942171bf589d",
+      "tx": "0x7e7dadb8ff24053322c69762089969e7de7cb04bf97a66cddb22a33e2e8f288a",
       "kernel_invoked": true,
       "audit": 2
     },

@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+import uuid
 from dataclasses import asdict, dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -128,7 +129,9 @@ class BudgetLedger:
             if self.approval_threshold is not None and amount_base >= self.approval_threshold and not approved:
                 self._record(agent_id, operation, amount_base, False, "approval_required")
                 raise BudgetError("explicit approval required for high-value operation")
-            rid = f"{int(time.time()*1e6)}-{len(self._state.reservations)}"
+            # F15: uuid suffix prevents id collisions across processes when two
+            # reservations are created in the same clock tick after a commit.
+            rid = f"{int(time.time()*1e6)}-{uuid.uuid4().hex[:16]}"
             self._state.reservations[rid] = amount_base
             self._record(agent_id, operation, amount_base, True, "reserved", rid)
             return rid

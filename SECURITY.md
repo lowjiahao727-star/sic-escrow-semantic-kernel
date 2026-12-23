@@ -165,6 +165,23 @@ detectable locally (same limit as the approval journal); an attacker who can
 write both files is outside this protection. Use an external anchor for
 rollback resistance.
 
+### F12: legacy journal migration is opt-in (fail closed by default)
+
+The F8 migration path accepted any journal without chain fields and rewrote
+the `.head` anchor from it — a forged legacy-format journal reset the budget
+even when the anchor file was intact (confirmed by PoC). Migration now requires
+`PersistentBudgetLedger(..., allow_legacy_migration=True)` explicitly; the
+default is to fail closed with a clear error. Note: HMAC is NOT enforced —
+without a `key` the chain is plain SHA256, so an attacker with write access can
+recompute it; pass a key (the client does when it auto-creates the ledger) for
+real tamper resistance.
+
+### F15: reservation id collisions
+
+Reservation ids were `time_us-<count>`; two reservations created in the same
+clock tick after a commit could share an id and overwrite each other in the
+reservation map (synthetic fixed-clock PoC). Ids now carry a random uuid suffix.
+
 ## Daily budget attribution (F9)
 
 Rule: a spend is attributed to the **UTC day on which it is committed**
@@ -192,9 +209,22 @@ configured (confirmed by PoC). `SicMcpClient.connect()` now passes
 `scope=approval_scope(chain_id, escrow, signer)`; the scope is part of the
 signed payload, so a token is valid only for that chain/escrow/signer.
 `ApprovalManager` used directly without a scope keeps the old behaviour
-(backward compatible).
+(backward compatible). Because `eth-account` is not a dependency, the signer
+address cannot always be derived; the scope then falls back to a SHA256 key
+fingerprint (`keyfp:...`) so the token is still bound to the exact signing key.
+The scope binds chain id + escrow + signer (key); it does not bind the RPC
+endpoint or the MCP server (same chain/escrow/signer = same semantic action).
 
 ## Error-path secret redaction (F11)
+
+F13: redaction was case-sensitive; an uppercase/mixed-case hex form of the
+private key (0xAB.., 0xAb.., AB..) leaked through `redact` and through the
+`call_tool` error path (confirmed by PoC). Hex secrets are now matched
+case-insensitively.
+F14: `Bearer <token>` values were not redacted; added.
+Limits: a secret split into fragments across output lines, or transformed by
+Unicode confusables, cannot be matched by substring redaction. Mnemonics/seed
+phrases are not used by this project and are not specially handled.
 
 Tool errors from the MCP exception path were redacted with environment keys
 only; a client-supplied `private_key` echoed in an exception was NOT masked

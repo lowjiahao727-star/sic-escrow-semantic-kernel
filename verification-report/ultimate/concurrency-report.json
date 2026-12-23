@@ -10,7 +10,7 @@
         "loser": "{'raw': 'The contract function \"claimTask\" reverted.'}"
       },
       "evidence": {
-        "tx": "0x702586599fff9635da4da4d062949ff0313cb2aa2c049094ab622b8767f96137"
+        "tx": "0xa479f1f2eacc99234381eb8bdee8f364b916e4431a6b2654cc2758aee9dca3f0"
       },
       "result": "PASS"
     },
@@ -33,7 +33,7 @@
       "expected": "submitResult revert + task still Accepted",
       "actual": {
         "dup": "{'raw': 'The contract function \"submitResult\" reverted.'}",
-        "state": "{'id': '1', 'poster': '0x90F79bf6EB2c4f870365E785982E1f101E93b906', 'worker': '0xb71A3E81380070E861556b439b0953E2c705EEf9', 'amount': '0', 'deadline': '1798031140', 'postedAt': '1798027541', 'submitte"
+        "state": "{'id': '1', 'poster': '0x90F79bf6EB2c4f870365E785982E1f101E93b906', 'worker': '0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65', 'amount': '0', 'deadline': '1798032779', 'postedAt': '1798029180', 'submitte"
       },
       "evidence": {},
       "result": "PASS"
@@ -68,17 +68,17 @@
         },
         "after": {
           "poster": 9998000000,
-          "worker1": 0,
-          "worker2": 1990000,
+          "worker1": 1990000,
+          "worker2": 0,
           "treasury": 10000,
           "escrow": 0
         }
       },
       "evidence": {
         "receipts": {
-          "0x451aa02dfc9c07294f4c22504b3c79adb88110a8cc02e3a65e6f23c27713aa54": true,
-          "0x702586599fff9635da4da4d062949ff0313cb2aa2c049094ab622b8767f96137": true,
-          "0xa0cd713e0f41f5a677f8a092cc002423a212ae8dcab42d348addd2152908a630": true,
+          "0xacc5afde8b46b21ab423f92ac96cec6e834b57407ffb7ce0b9431ef9a7411a9e": true,
+          "0xa479f1f2eacc99234381eb8bdee8f364b916e4431a6b2654cc2758aee9dca3f0": true,
+          "0xd3d86099b051c146dd790bffae5307110891108120023fe894907312a4b231c4": true,
           "0x51183844b6978c008ff625385d489f712a1fe17fd00f3360ccde1c489c6875d1": true
         }
       },

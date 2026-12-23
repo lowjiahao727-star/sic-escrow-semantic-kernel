@@ -158,7 +158,7 @@ NOT VERIFIED; manifest hash mismatch; unregistered evidence file.
 
 | Command | Result |
 |---|---|
-| `python3 -m pytest tests/ -q` | **407 passed** |
+| `python3 -m pytest tests/ -q` | **413 passed** |
 | `python3 -m ruff check src/ tests/ examples/` | All checks passed |
 | `python3 -m mypy src/sic_semantic_kernel --ignore-missing-imports` | Success (24 modules) |
 | `./scripts/showcase.sh` | **11/11 PASS** (real Anvil E2E, scorecard 9/10 with C10 NOT VERIFIED locally) |
@@ -279,3 +279,25 @@ verification, mainnet/key handling. Confirmed findings fixed in this round:
   approval_token forwarding, budget clearing via public field.
 - NOT APPLICABLE: same-process arbitrary code (object.__setattr__, ctypes),
   InMemoryConsumptionStore (test-only; client requires a durable journal).
+
+
+## Second reverse audit round (HEAD 551af445)
+
+Attempted to break the F8-F11 fixes. Confirmed residual findings (fixed in
+this round):
+
+- F12 (CONFIRMED, fixed): legacy budget-journal migration accepted a forged
+  legacy-format journal and rewrote the .head anchor (anchor bypass). Migration
+  is now explicit opt-in; default fails closed.
+- F13 (CONFIRMED, fixed): redaction was case-sensitive; uppercase/mixed-case
+  private key leaked through redact() and the call_tool error path.
+- F14 (CONFIRMED, fixed): Bearer tokens were not redacted.
+- F15 (CONFIRMED under a frozen clock, fixed): reservation id collision
+  (time_us-count) could merge two live reservations and under-count reserved.
+- F10 residual (CONFIRMED, fixed): eth-account is not a dependency, so the
+  approval scope had an empty signer; scope now falls back to a key fingerprint.
+
+Not reproduced: F8 symlink journal (accepted, no symlink check - hardening
+gap), multi-process reserve over-spend, approval double consume, clock
+forward/backward daily bypass beyond the documented wall-clock rule,
+cross-state crash double-spend.

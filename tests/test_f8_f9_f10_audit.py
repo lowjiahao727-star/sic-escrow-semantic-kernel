@@ -159,7 +159,7 @@ def test_f8_legacy_journal_is_migrated(tmp_path):
          "reservation_id": "r1", "amount_base": 5_000_000, "decision": {}},
     ]
     j.write_text("\n".join(json.dumps(e, sort_keys=True) for e in events) + "\n")
-    b = _open(j)
+    b = _open(j, allow_legacy_migration=True)
     assert b.snapshot()["spent_base"] == 5_000_000
     assert Path(str(j) + ".head").exists()
     # migrated journal now has a chain
@@ -292,3 +292,67 @@ def test_mcp_exception_redacts_private_key():
     assert r.error is not None
     assert key not in r.error
     assert key[2:] not in r.error
+
+
+# ---------------- F12/F13/F14/F15 (second reverse audit) ----------------
+def test_f12_forged_legacy_journal_fails_closed_with_head(tmp_path):
+    j = _committed(tmp_path)
+    legacy = [
+        {"event_id": "x1", "ts": 1.0, "kind": "reserve",
+         "reservation_id": "r1", "amount_base": 1, "decision": {}},
+        {"event_id": "x2", "ts": 1.0, "kind": "commit",
+         "reservation_id": "r1", "amount_base": 1, "decision": {}},
+    ]
+    j.write_text("\n".join(json.dumps(e, sort_keys=True) for e in legacy) + "\n")
+    with pytest.raises(BudgetError, match="legacy budget journal"):
+        _open(j)
+
+
+def test_f12_forged_legacy_journal_fails_closed_without_head(tmp_path):
+    j = _committed(tmp_path)
+    Path(str(j) + ".head").unlink()
+    j.write_text('{"event_id":"x","ts":1.0,"kind":"reserve",'
+                 '"reservation_id":"r","amount_base":1,"decision":{}}\n')
+    with pytest.raises(BudgetError, match="legacy budget journal"):
+        _open(j)
+
+
+def test_f13_redaction_is_case_insensitive_for_hex_secrets():
+    from sic_semantic_kernel.security import redact
+    key = "0x" + "ab" * 32
+    for form in ("0x" + "AB" * 32, "0x" + "aB" * 32, "AB" * 32,
+                 "private_key=0x" + "AB" * 32):
+        out = redact(form, secrets=(key,))
+        assert "ab" * 16 not in out.lower()
+        assert "AB" * 16 not in out.upper() or "[REDACTED]" in out
+
+
+def test_f14_bearer_token_redacted():
+    from sic_semantic_kernel.security import redact
+    out = redact("Authorization: Bearer sk_live_abcdef1234567890")
+    assert "abcdef1234567890" not in out
+    assert "[REDACTED]" in out
+
+
+def test_f15_reservation_ids_do_not_collide_under_frozen_clock(monkeypatch):
+    _at(monkeypatch, 2026, 1, 1, 0, 0, 0)
+    b = BudgetLedger(max_per_tx_base=100, max_cumulative_base=1000)
+    r1 = b.reserve("a", "op", 100)
+    r2 = b.reserve("a", "op", 100)
+    b.commit(r1)
+    r3 = b.reserve("a", "op", 100)
+    assert r2 != r3
+    assert b.snapshot()["reserved_base"] == 200
+    b.commit(r2)
+    b.commit(r3)
+    assert b.snapshot()["spent_base"] == 300
+
+
+def test_f10_signer_scope_falls_back_to_key_fingerprint():
+    from sic_semantic_kernel.client import _signer_scope_id
+    assert _signer_scope_id("0xABC", None) == "0xABC"
+    fp = _signer_scope_id(None, "0x" + "ab" * 32)
+    assert fp and fp.startswith("keyfp:")
+    assert _signer_scope_id(None, "0x" + "ab" * 32) == fp
+    assert _signer_scope_id(None, "0x" + "cd" * 32) != fp
+    assert _signer_scope_id(None, None) is None
