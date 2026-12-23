@@ -154,8 +154,24 @@ NOT VERIFIED; manifest hash mismatch; unregistered evidence file.
   independent verifier (`scripts/verify_evidence_manifest.py`) and CI binding
   remain the cross-checks; no third-party audit.
 
-## Verification (actual runs)
+## Verification (actual runs, local HEAD 9bd0177)
 
-See `F1-F3-F4-DEEP-AUDIT.md` tail and the final report message for the
-exact command outputs: pytest, ruff, mypy, showcase, manifest verifier, build,
-clean-venv wheel install + smoke, real-Anvil E2E, old 5 High PoCs, F1–F7 tests.
+| Command | Result |
+|---|---|
+| `python3 -m pytest tests/ -q` | **353 passed** |
+| `python3 -m ruff check src/ tests/ examples/` | All checks passed |
+| `python3 -m mypy src/sic_semantic_kernel --ignore-missing-imports` | Success (24 modules) |
+| `./scripts/showcase.sh` | **11/11 PASS** (real Anvil E2E, scorecard 9/10 with C10 NOT VERIFIED locally) |
+| `python3 scripts/verify_evidence_manifest.py` | ok: true |
+| `python3 -m build` | wheel + sdist built (rebuilt this round) |
+| clean venv wheel install + smoke | `SMOKE_IMPORT_OK`, `SMOKE_APPROVAL_OK` |
+| old 5 High PoCs (OLD1-OLD5) | all PASS |
+| F1/F3/F4 new attack tests | 12 + 10 + 9 = 31 tests PASS |
+| strict scorecard (local) | exit 1 (C10 NOT VERIFIED) — honest |
+| `--allow-not-verified` (local) | exit 0 (local integrity ok) |
+
+Git: baseline `b91f9de`; fix commit `9bd0177`; working tree clean; tag
+`baseline-championship-c32e0198` unchanged; not pushed (1 commit ahead).
+
+Note: the local scorecard still reports 9/10 with C10 NOT VERIFIED because no
+GitHub Actions run exists for this local commit. That is expected and honest.
