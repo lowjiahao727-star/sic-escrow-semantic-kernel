@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+from f3_receipt_helpers import settlement_receipt
 
 from sic_semantic_kernel.audit import SettlementFacts, audit_settlement
 from sic_semantic_kernel.budget import BudgetLedger
@@ -64,8 +65,9 @@ def test_f6_empty_receipts_not_all_success():
     assert r.checks["all_receipts_success"] is False
 
 
-def test_f4_scorecard_rejects_not_verified_and_bad_integrity(monkeypatch):
+def test_f4_scorecard_rejects_not_verified_and_bad_integrity(monkeypatch, tmp_path):
     from sic_semantic_kernel import scorecard as sc
+    monkeypatch.setattr(sc, "ROOT", tmp_path)
     monkeypatch.setattr(sc, "integrated_evaluate", lambda: {
         "summary": {"total": 10, "PASS": 9, "FAIL": 0,
                     "NOT VERIFIED": 1, "NOT RUN": 0, "test_exit_code": 0, "commit": "x"},
@@ -94,7 +96,7 @@ def test_f3_settlement_toctou_marks_uncertain():
     c._frozen = FrozenSecurityConfig(role="poster", allow_writes=True, has_key=True,
         chain_id=31337, network="local-anvil", budget=b, rpc_url=c.rpc_url, secrets=(KEY,))
     c._chain_prober = lambda _u: 31337
-    c._receipt_prober = lambda _rpc, _tx: True
+    c._receipt_fetcher = lambda _rpc, _tx: settlement_receipt("sic_accept", A, 1, 1_000_000)
     r = asyncio.run(call_tool(c, "sic_accept", taskId="1"))
     assert r.error and "UNCERTAIN" in r.error
     assert b.snapshot()["spent_base"] == 0

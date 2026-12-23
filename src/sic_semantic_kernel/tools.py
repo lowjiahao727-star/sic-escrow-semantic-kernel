@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .client import SicMcpClient
+from .keccak import event_topic
 from .security import redact
 
 
@@ -97,6 +98,26 @@ SETTLEMENT_EXPECTED_STATUS = {
     "sic_cancel": "Cancelled",
     "sic_resolve": "Resolved",
 }
+# F3 attribution: the receipt must contain the matching contract event for this
+# task, with amounts that add up to the escrowed task amount.
+#   "amount": data words = [amount]
+#   "split":  data words = [workerNet, fee] (workerNet + fee == amount)
+#   "resolve": data words = [workerShareBps, workerNet, posterRefund, fee]
+#              (workerNet + posterRefund + fee == amount)
+SETTLEMENT_PRE_STATUS = {
+    "sic_accept": frozenset({"Submitted"}),
+    "sic_finalize": frozenset({"Submitted"}),
+    "sic_refund": frozenset({"Open", "Assigned"}),
+    "sic_cancel": frozenset({"Open"}),
+    "sic_resolve": frozenset({"Disputed"}),
+}
+SETTLEMENT_EVENTS = {
+    "sic_accept": ("TaskAccepted(uint256,address,uint256,uint256)", "split"),
+    "sic_finalize": ("TaskFinalized(uint256,address,address,uint256,uint256)", "split"),
+    "sic_refund": ("TaskRefunded(uint256,address,uint256)", "amount"),
+    "sic_cancel": ("TaskCancelled(uint256,address,uint256)", "amount"),
+    "sic_resolve": ("DisputeResolved(uint256,address,uint16,uint256,uint256,uint256)", "resolve"),
+}
 
 
 def usdc_to_base(amount: Any) -> int:
@@ -154,6 +175,7 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
     reservation = None
     amount_base = None
     settlement_amount = None
+    settlement_pre_status = None
     if tool in SPEND_TOOLS and budget is not None:
         if "amountUsdc" in kwargs and kwargs["amountUsdc"] is not None:
             amount_base = usdc_to_base(kwargs["amountUsdc"])  # human-readable USDC
@@ -182,6 +204,7 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
             amount_base = int(raw_amt)
             if amount_base <= 0 or amount_base > 2**96 - 1:
                 raise ValueError("invalid task amount range")
+            settlement_pre_status = read_data.get("statusName")
         except Exception as exc:
             raise ValueError(f"cannot determine settlement amount for budget: {type(exc).__name__}") from None
         settlement_amount = amount_base
@@ -280,7 +303,8 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
         if settlement_amount is not None and tool in SETTLEMENT_TOOLS:
             ok, reason = await _verify_settlement_after_result(
                 client, cfg, tool, kwargs.get("taskId"), settlement_amount,
-                data, secrets)
+                data, secrets, worker_share_bps=kwargs.get("workerShareBps"),
+                pre_status=settlement_pre_status)
             if not ok:
                 budget.mark_uncertain(reservation, tool, reason,
                                       lifecycle=TxLifecycle.BROADCAST_UNKNOWN)
@@ -290,50 +314,137 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
     return ToolResult(tool=tool, raw=raw, data=data)
 
 
+def _settlement_log_matches(tool: str, logs: Any, escrow: str, task_id: Any,
+                            amount_base: int, worker_share_bps: Any = None) -> tuple[bool, str]:
+    """F3: prove the receipt is for THIS task + THIS settlement operation.
+
+    Matches a log emitted by the configured escrow contract whose topic0 is the
+    expected event signature, whose indexed taskId equals our task, and whose
+    data amounts add up to the escrowed amount (and workerShareBps for resolve).
+    """
+    spec = SETTLEMENT_EVENTS.get(tool)
+    if spec is None:
+        return False, "no settlement event mapping for tool"
+    sig, kind = spec
+    topic0 = event_topic(sig).lower()
+    try:
+        want_tid = int(str(task_id))
+    except (TypeError, ValueError):
+        return False, "invalid taskId for event verification"
+    escrow_l = (escrow or "").lower()
+    for log in logs if isinstance(logs, list) else []:
+        if not isinstance(log, dict):
+            continue
+        if str(log.get("address", "")).lower() != escrow_l:
+            continue
+        topics = log.get("topics") or []
+        if not isinstance(topics, list) or len(topics) < 2:
+            continue
+        if str(topics[0]).lower() != topic0:
+            continue
+        try:
+            if int(str(topics[1]), 16) != want_tid:
+                continue
+        except ValueError:
+            continue
+        raw = str(log.get("data") or "")
+        hexdata = raw.removeprefix("0x")
+        if len(hexdata) % 64 != 0:
+            continue
+        try:
+            words = [int(hexdata[i:i + 64], 16) for i in range(0, len(hexdata), 64)]
+        except ValueError:
+            continue
+        if kind == "amount":
+            if len(words) == 1 and words[0] == amount_base:
+                return True, ""
+        elif kind == "split":
+            if len(words) == 2 and words[0] + words[1] == amount_base:
+                return True, ""
+        elif kind == "resolve":
+            if len(words) != 4:
+                continue
+            if words[1] + words[2] + words[3] != amount_base:
+                continue
+            if worker_share_bps is not None:
+                try:
+                    if int(worker_share_bps) != words[0]:
+                        continue
+                except (TypeError, ValueError):
+                    continue
+            return True, ""
+    return False, "no matching settlement event log (task/contract/amount/type)"
+
+
 async def _verify_settlement_after_result(
     client: SicMcpClient, cfg: Any, tool: str, task_id: Any, amount_base: int,
-    data: dict, secrets: tuple[str, ...],
+    data: dict, secrets: tuple[str, ...], *, worker_share_bps: Any = None,
+    pre_status: str | None = None,
 ) -> tuple[bool, str]:
     """F3: post-settlement verification. Returns (ok, reason).
 
     The MCP interface is NOT atomic (read -> reserve -> settle -> read), so we
     never claim atomicity. The budget is committed ONLY with positive evidence:
       1. a well-formed tx hash in the settlement response,
-      2. an on-chain receipt with status 0x1 (RPC, not MCP-reported),
-      3. the MCP-reported amount (if any) equals the pre-read amount,
-      4. the post-settlement task amount is unchanged, and
-      5. the task is in the expected post-settlement status.
-    Anything else (pending receipt, reverted receipt, RPC error, amount/status
-    mismatch, missing tx) stays UNCERTAIN and is never released.
+      2. RPC chain id == frozen cfg.chain_id,
+      3. an on-chain receipt with status 0x1, sent TO the escrow contract,
+      4. a matching contract event for THIS taskId and THIS operation, with
+         amounts adding up to the escrowed task amount (and workerShareBps for
+         resolve),
+      5. the MCP-reported amount (if any) equals the pre-read amount,
+      6. the post-settlement task amount is unchanged, and
+      7. the task is in the expected post-settlement status.
+    Anything else stays UNCERTAIN and is never released.
     """
-    from .budget import TxLifecycle  # noqa: F401  (documented lifecycle use)
     tx = data.get("tx")
     if not isinstance(tx, str) or not _TX_HASH.match(tx):
         return False, "missing or invalid settlement tx hash"
+    allowed_pre = SETTLEMENT_PRE_STATUS.get(tool)
+    if allowed_pre is not None and pre_status not in allowed_pre:
+        return False, f"unexpected pre-settlement status {pre_status!r}"
     try:
-        receipt = client._receipt_prober(cfg.rpc_url, tx)
+        if client._chain_prober(cfg.rpc_url) != cfg.chain_id:
+            return False, "chain id mismatch (RPC != frozen config)"
+    except Exception:
+        return False, "chain id probe failed"
+    try:
+        receipt = client._receipt_fetcher(cfg.rpc_url, tx)
     except Exception:
         receipt = None
-    if receipt is not True:
-        return False, f"settlement receipt not confirmed ({receipt!r})"
-    reported = data.get("amount")
-    if reported is not None:
-        try:
-            if isinstance(reported, bool) or int(reported) != amount_base:
-                return False, "MCP-reported settlement amount mismatch"
-        except (TypeError, ValueError):
-            return False, "invalid MCP-reported settlement amount"
+    if not isinstance(receipt, dict):
+        return False, "settlement receipt not found"
+    status = receipt.get("status")
+    if status not in ("0x1", 1):
+        return False, f"settlement receipt status is not 0x1 ({status!r})"
+    escrow_addr = str(getattr(cfg, "escrow", "") or "").lower()
+    if not escrow_addr:
+        return False, "no escrow address in frozen config"
+    if str(receipt.get("to") or "").lower() != escrow_addr:
+        return False, "settlement tx target is not the configured escrow contract"
+    ok, why = _settlement_log_matches(tool, receipt.get("logs"), escrow_addr,
+                                      task_id, amount_base, worker_share_bps)
+    if not ok:
+        return False, why
     try:
         post_res = await client._raw_mcp_call("sic_read_task", taskId=str(task_id))
         post = parse_json_tool(to_text(post_res, secrets=secrets))
         post_amt = post.get("amount")
         if isinstance(post_amt, bool) or not isinstance(post_amt, (str, int)):
             return False, "invalid post-settlement amount"
-        if int(post_amt) != amount_base:
-            return False, "settlement amount changed (TOCTOU)"
+        # The contract clears task.amount on every settlement path
+        # (_close / refund / cancel): post-settlement amount MUST be 0.
+        if int(post_amt) != 0:
+            return False, "task amount not cleared after settlement"
         expected = SETTLEMENT_EXPECTED_STATUS.get(tool)
         if expected is not None and post.get("statusName") != expected:
             return False, f"unexpected post-settlement status {post.get('statusName')!r}"
+        reported = data.get("amount")
+        if reported is not None:
+            try:
+                if isinstance(reported, bool) or int(reported) != int(post_amt):
+                    return False, "MCP-reported settlement amount mismatch"
+            except (TypeError, ValueError):
+                return False, "invalid MCP-reported settlement amount"
     except Exception:
         return False, "settlement reconciliation failed"
     return True, ""

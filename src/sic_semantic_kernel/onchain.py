@@ -42,6 +42,19 @@ def usdc_balance(rpc_url: str, usdc: str, address: str) -> int:
     return int(raw, 16)
 
 
+def get_receipt(rpc_url: str, tx_hash: str) -> dict | None:
+    """Full transaction receipt (logs/topics/to/status) or None.
+
+    None = pending (eth_getTransactionReceipt returns null), RPC error or
+    malformed response. Callers must treat None as unknown, never as failure.
+    """
+    try:
+        r = _call(rpc_url, "eth_getTransactionReceipt", [tx_hash])
+    except Exception:
+        return None
+    return r if isinstance(r, dict) else None
+
+
 def receipt_status(rpc_url: str, tx_hash: str) -> bool | None:
     """Receipt tri-state: True=status 0x1, False=status 0x0 (reverted),
     None=no receipt yet OR query failed (timeout/error/malformed).
@@ -49,15 +62,12 @@ def receipt_status(rpc_url: str, tx_hash: str) -> bool | None:
     IMPORTANT: a missing receipt does NOT mean the transaction failed. It may
     be pending. Callers MUST map None to NEEDS_RECONCILIATION, never FAILED.
     """
-    try:
-        r = _call(rpc_url, "eth_getTransactionReceipt", [tx_hash])
-    except Exception:
-        return None
-    if not isinstance(r, dict):
-        return None  # eth_getTransactionReceipt returns null when pending
+    r = get_receipt(rpc_url, tx_hash)
+    if r is None:
+        return None  # pending or RPC failure
     status = r.get("status")
     if status == "0x1" or status == 1:
         return True
     if status == "0x0" or status == 0:
         return False
-    return None  # malformed/unknown status字段 -> needs reconciliation
+    return None  # malformed/unknown status -> needs reconciliation

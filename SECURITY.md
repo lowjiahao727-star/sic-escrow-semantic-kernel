@@ -76,6 +76,25 @@ and its anchor AND knows the approval secret can reset local state; a local
 file store cannot defend against that. Use a distributed `ConsumptionStore`
 with its own authentication for multi-host or hostile-disk deployments.
 
+**F1-A ROLLBACK (confirmed, NOT prevented locally):** restoring an OLD
+journal + `.head` snapshot (both files) makes an already-consumed token valid
+again. This is a real rollback vulnerability of any local file store: a hash
+chain + anchor detect truncation/edit/one-sided changes, but a consistent
+rollback of both files is indistinguishable from a fresh state. Verified PoC:
+`verification-report/ultimate-audit/f1-f3-f4-poc-before-after.json`
+(scenario "rollback"). Rollback resistance REQUIRES external monotonic state:
+pass an `AnchorStore` (`read()` / `advance(head)`; e.g. remote DB row with
+CAS, on-chain value, KMS) to `FileConsumptionStore(path, key=..., anchor=...)`
+— then restoring old local files fails closed because the anchor holds a
+newer head. Without an external anchor, do NOT claim rollback protection.
+
+Other F1-B notes: the lock covers verify+consume; a crash between the journal
+append (fsync) and the `.head` update leaves journal-ahead-of-head and fails
+closed (manual reconciliation required); `.head` rename is followed by a
+directory fsync; POSIX opens use O_NOFOLLOW to reduce symlink TOCTOU; rotating
+the approval secret changes the journal HMAC key and makes the old journal
+fail closed (start a new journal or migrate).
+
 ## Settlement budget verification (F3)
 
 Settlement tools (accept / finalize / refund / cancel / resolve) read the task
@@ -86,6 +105,19 @@ response carries a well-formed tx hash; the on-chain receipt status is 0x1
 equals the pre-read amount; the post-settlement task amount is unchanged; and
 the task is in the expected post-settlement status (`Accepted` / `Refunded` /
 `Cancelled` / `Resolved`). Anything else stays UNCERTAIN and is never released.
+
+Attribution (F3-B/C): the receipt must also prove it belongs to THIS task and
+THIS operation: RPC chain id == frozen `cfg.chain_id`; receipt `to` == frozen
+escrow address; a log from the escrow contract whose topic0 is the expected
+event signature (`TaskAccepted`, `TaskFinalized`, `TaskRefunded`,
+`TaskCancelled`, `DisputeResolved`), whose indexed taskId equals the call's
+taskId, and whose data amounts add up to the escrowed amount (workerNet+fee,
+amount, or workerNet+posterRefund+fee; workerShareBps for resolve). The
+pre-settlement status must be the operation's valid pre-state (Submitted /
+Open|Assigned / Open / Disputed), which also rejects replay of an old tx; the
+post-settlement `amount` must be 0 (the contract clears it on every settlement
+path). A successful receipt that is not for this task/contract/event/amount is
+rejected as UNCERTAIN.
 
 LIMIT (by design, not claimed fixed): the MCP interface is not atomic. There
 is no "settle exactly X" call and no compare-and-settle, so a read-to-settle
@@ -114,6 +146,14 @@ by tx hash via `recovery.status_by_hash()`. VERIFIED by fault injection.
   private attributes; out of scope for the agent threat model. See the F1
   journal limits above (a writer who controls journal + anchor + secret can
   reset local state).
+- F1-A rollback: restoring an old journal + `.head` pair re-enables a consumed
+  token unless an external monotonic `AnchorStore` is configured (see above).
+- F4 manifest trust boundary: `manifest_integrity()` rejects path traversal,
+  absolute paths, symlinked evidence, duplicate/case-duplicate entries,
+  missing files, hash mismatches and unregistered files. A writer who edits
+  evidence AND the manifest consistently can still fabricate a consistent
+  pair; the manifest is committed to Git and CI-bound hashes remain the
+  independent cross-check.
 
 ## Final hardening
 

@@ -12,7 +12,7 @@ from semantic_kernel.connectors.mcp import MCPStdioPlugin
 
 from .approval import ApprovalManager
 from .network import NetworkConfig, NetworkInfo, probe_chain_id
-from .onchain import receipt_status
+from .onchain import get_receipt
 from .security import assert_rpc_allowed, build_env, redact, redact_url, resolve_key
 from .version import MCP_NPX_ARGS
 
@@ -63,6 +63,8 @@ class FrozenSecurityConfig:
     signer: str | None = None
     budget: Any = None  # frozen reference to BudgetLedger (None = no budget configured)
     rpc_url: str = ""
+    escrow: str = ""
+    usdc: str = ""
     secrets: tuple[str, ...] = ()
 
     def validate(self) -> None:
@@ -107,7 +109,7 @@ class SicMcpClient:
     _mcp: MCPStdioPlugin | None = field(default=None, init=False, repr=False)
     _frozen: FrozenSecurityConfig | None = field(default=None, init=False, repr=False)
     _chain_prober: Callable[[str], int] = field(default=None, init=False, repr=False)  # type: ignore[assignment]
-    _receipt_prober: Callable[[str, str], bool | None] = field(default=None, init=False, repr=False)  # type: ignore[assignment]
+    _receipt_fetcher: Callable[[str, str], Any] = field(default=None, init=False, repr=False)  # type: ignore[assignment]
 
     def __repr__(self) -> str:
         # rpc_url may embed an API key; never show the raw URL.
@@ -143,7 +145,7 @@ class SicMcpClient:
                 self.approval_manager = ApprovalManager(self.approval_token or "", store=store)
         self.network: NetworkInfo | None = None
         self._chain_prober = probe_chain_id
-        self._receipt_prober = receipt_status
+        self._receipt_fetcher = get_receipt
 
     def frozen_config(self) -> FrozenSecurityConfig:
         """Return the single authoritative frozen config, or fail closed."""
@@ -188,6 +190,8 @@ class SicMcpClient:
             signer=_derive_signer(key) if key else None,
             budget=self.budget,
             rpc_url=self.rpc_url,
+            escrow=self.escrow or "",
+            usdc=self.usdc or "",
             secrets=(key,) if key else (),
         )
         self._frozen.validate()

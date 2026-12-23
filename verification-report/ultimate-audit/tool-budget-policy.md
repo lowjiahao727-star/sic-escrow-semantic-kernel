@@ -11,11 +11,14 @@ captured at connect; public field mutations never change authorization.
 - Read the authoritative task amount via `sic_read_task` and reserve it
   BEFORE the approval token is consumed (strict integer/range validation;
   fail closed if the amount cannot be determined).
-- The budget is committed ONLY with positive evidence: valid tx hash,
-  on-chain receipt status 0x1 (RPC), MCP-reported amount == pre-read amount,
-  post-settlement amount unchanged, and post-settlement status == expected
-  (`Accepted` for accept/finalize, `Refunded`, `Cancelled`, `Resolved`).
-  Anything else stays UNCERTAIN and is never released.
+- The budget is committed ONLY with positive evidence: valid tx hash; RPC
+  chain id == frozen config; receipt `to` == frozen escrow; receipt status
+  0x1; a contract log for the expected event (`TaskAccepted` /
+  `TaskFinalized` / `TaskRefunded` / `TaskCancelled` / `DisputeResolved`)
+  with the call's indexed taskId and data amounts summing to the escrowed
+  amount (workerShareBps for resolve); valid pre-state; post-settlement
+  `amount == 0`; expected post status. Anything else stays UNCERTAIN and is
+  never released.
 - LIMIT (not atomic): the MCP interface has no compare-and-settle, so a
   read -> settle race cannot be eliminated client-side. This is post-hoc
   reconciliation, not atomicity.
@@ -47,7 +50,9 @@ Truncation, reordering, edited lines, forged chains without the secret and a
 deleted anchor fail closed. `ApprovalManager.store` is a consume()-only
 read-only handle. Limits: same-process arbitrary code is out of scope; a writer
 who controls journal + anchor + secret can reset local state (use a
-distributed store with authentication for multi-host).
+distributed store with authentication for multi-host). Rollback (restoring an
+old journal+head pair) is NOT prevented by the local store; configure an
+external monotonic `AnchorStore` for rollback resistance.
 
 ## Scorecard strictness (F4)
 `scorecard` strict mode requires FAIL=0, NOT VERIFIED=0, NOT RUN=0,

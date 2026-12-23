@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "binding": "bundle_tree_sha=SHA256 of sorted (path:sha256) over all evidence files excluding this manifest; stable under amend. External CI attestation binds full commit SHA.",
-  "bundle_tree_sha": "109ebbad2f15bb05a24aa482c1277de7fe058f8098798ec974a1686e27684bad",
+  "bundle_tree_sha": "1d5f0190141c3c0fd2711c6e6d80a3fe9aa7359a85348cfd6ae10cf9cb8413c2",
   "ci": {
     "commit_sha": "30757ac71842aef29e96dadd5e90ad2d32b0b8f9",
     "workflow_run_id": 51270351554,
@@ -474,19 +474,19 @@
     },
     {
       "path": "verification-report/ultimate-audit/F1-F3-F4-DEEP-AUDIT.md",
-      "sha256": "05def4be1b3d79fb93f8c938cc559b7713b060ea460c809d6e5746ec022658b3",
-      "bytes": 9229,
+      "sha256": "15e586178057c163b63d11ab1ad475e2e30a18d27a7904bbc694470390d7b305",
+      "bytes": 11874,
       "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/FINAL-CHAMPIONSHIP-MATRIX.md",
-      "sha256": "2b58fbd3fad904c34621e87b2d807bc37d8ba306426d564c08a1119113f36488",
+      "sha256": "cceef0b35d17204087157001d3cc9fff7eef47233b37a51cc9d41e5cb0d96f0a",
       "bytes": 5161,
       "category": "immutable_evidence"
     },
     {
       "path": "verification-report/ultimate-audit/FINAL-FIRST-PLACE-REPORT.md",
-      "sha256": "8421104d81f6cddc6ac4623f86649663fbb84715725bb9ff688cec589c691f66",
+      "sha256": "f545443a13ad8921f95edced4ba5180207883818d8be9624e25a8bfc3eb727e9",
       "bytes": 6523,
       "category": "immutable_evidence"
     },
@@ -516,7 +516,7 @@
     },
     {
       "path": "verification-report/ultimate-audit/THREE-JUDGE-SIMULATION.md",
-      "sha256": "0ec84b1e743c6b37f3ed13a1253cefa84840c264e48ca2398c1959d4ca60142e",
+      "sha256": "ba9e705062179c2827c06e11aa776f39672b6c2b0406d7ae8eb52ddd4d04ab81",
       "bytes": 3226,
       "category": "immutable_evidence"
     },
@@ -563,6 +563,12 @@
       "category": "immutable_evidence"
     },
     {
+      "path": "verification-report/ultimate-audit/f1-rollback-f3-attribution-evidence.json",
+      "sha256": "b30d0abd5053680f20d437477478fe80baf64199032ed6e7ecc8705729767747",
+      "bytes": 2037,
+      "category": "immutable_evidence"
+    },
+    {
       "path": "verification-report/ultimate-audit/frozen-threat-model.md",
       "sha256": "9b4b7e55134dfaf80ef0833f228e23208f349d215e7dec9dfb623fffe62602b9",
       "bytes": 1496,
@@ -570,8 +576,8 @@
     },
     {
       "path": "verification-report/ultimate-audit/tool-budget-policy.md",
-      "sha256": "0c5d5dad87922a50ac990ee4d5523cb26c2abd8ad2a25cf2096b837328c5850e",
-      "bytes": 3268,
+      "sha256": "db87fc19edcf5b892c3acac40dbe2eb12ccd5a305e2a872741854b60d59b1d9f",
+      "bytes": 3598,
       "category": "immutable_evidence"
     },
     {

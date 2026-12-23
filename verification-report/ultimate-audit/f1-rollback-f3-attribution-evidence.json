@@ -1,0 +1,45 @@
+{
+  "baseline": "fc2659cbf6177a01639f82bb95285dbe0363f711",
+  "F1_A_rollback": {
+    "poc": "restore old journal + .head snapshot, restart manager, replay consumed token",
+    "result": "ACCEPTED -> ROLLBACK VULNERABILITY (documented limitation; local files cannot prevent consistent rollback)",
+    "mitigation": "optional external monotonic AnchorStore (read/advance); test_f1a_external_anchor_prevents_rollback",
+    "tests": [
+      "test_f1a_rollback_without_external_anchor_is_documented_limitation",
+      "test_f1a_external_anchor_prevents_rollback"
+    ]
+  },
+  "F1_B_integrity": {
+    "tests": [
+      "test_f1b_crash_window_journal_ahead_of_head_fails_closed",
+      "test_f1b_reordered_records_fail_closed",
+      "test_f1b_copy_journal_and_head_to_new_path_preserves_state",
+      "test_f1b_symlink_journal_rejected",
+      "test_f1b_rotated_secret_cannot_read_old_journal"
+    ]
+  },
+  "F3_attribution": {
+    "rule": "chain id + receipt to escrow + status 0x1 + event topic/taskId/amounts + pre-state + post amount 0 + post status",
+    "tests": "tests/test_f3_attribution.py (13 tests)",
+    "real_anvil": {
+      "accept_error": null,
+      "spent_base": 10000000,
+      "uncertain_exposure_base": 0,
+      "note": "post 5M + accept 5M; real receipt logs matched TaskAccepted topic 0x47d03e85..."
+    }
+  },
+  "F4_manifest": {
+    "tests": [
+      "test_f4_manifest_rejects_path_traversal_and_absolute",
+      "test_f4_manifest_rejects_symlink_evidence",
+      "test_f4_manifest_duplicate_entry_detected",
+      "test_f4_manifest_case_duplicate_detected"
+    ],
+    "note": "manifest_integrity and scripts/verify_evidence_manifest.py both hardened"
+  },
+  "commits_review": {
+    "9bd0177": "fix(f1-f3-f4) deep audit hardening; no skipped tests / no weakened assertions / no hidden failures found",
+    "e277a15": "docs audit report update only",
+    "fc2659c": "runtime scorecard artifacts only; scorecard.json + scorecard-integrity.json + .anvil_state.json untracked & gitignored; summary.md kept (C04 evidence)"
+  }
+}

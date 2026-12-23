@@ -5,6 +5,7 @@ import asyncio
 import concurrent.futures
 
 import pytest
+from f3_receipt_helpers import settlement_receipt
 
 from sic_semantic_kernel.budget import BudgetError, BudgetLedger
 from sic_semantic_kernel.client import FrozenSecurityConfig, SicMcpClient
@@ -34,7 +35,8 @@ def make(role="poster", allow=True, key=KEY, budget=None, error=None, result=Non
                      role=role, allow_writes=allow, private_key=key, budget=budget)
     c._mcp = FakeMcp(error=error, result=result)
     c._frozen = FrozenSecurityConfig(role=role, allow_writes=allow, has_key=bool(key),
-                                     chain_id=31337, network="local-anvil", budget=budget)
+                                     chain_id=31337, network="local-anvil", budget=budget,
+                                     escrow=A)
     c._chain_prober = lambda _u: 31337
     return c
 
@@ -197,7 +199,7 @@ def test_approval_token_not_forwarded_and_budget_approved():
     mgr = ApprovalManager("OUT_OF_BAND")
     c.approval_manager = mgr
     c._frozen = FrozenSecurityConfig(role="poster", allow_writes=True, has_key=True,
-        chain_id=31337, network="local-anvil", budget=b, approval_required=True,
+        chain_id=31337, network="local-anvil", budget=b, approval_required=True, escrow=A,
         approval_token="OUT_OF_BAND", approval_manager=mgr)
     kw = {"amountUsdc": "1", "inSeconds": "60", "spec": "x"}
     r = asyncio.run(call_tool(c, "sic_post_task", **kw,
@@ -219,14 +221,15 @@ def test_settlement_tool_reserves_task_amount():
     """Confirmed #4: accept/finalize/refund/cancel/resolve move locked USDC."""
     b = BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=10_000_000)
     c = make(budget=b)
-    c._receipt_prober = lambda _rpc, _tx: True  # F3: receipt 0x1 (test stub)
+    c._receipt_fetcher = lambda _rpc, _tx: settlement_receipt("sic_accept", A, 1, 2_000_000)
     orig = c._mcp.call_tool
     reads = {"n": 0}
     async def dispatch(name, **kw):
         if name == "sic_read_task":
             reads["n"] += 1
             status = "Submitted" if reads["n"] == 1 else "Accepted"
-            return type("R", (), {"text": '{"id":"1","amount":"2000000","statusName":"' + status + '"}',
+            amt = "2000000" if reads["n"] == 1 else "0"
+            return type("R", (), {"text": '{"id":"1","amount":"' + amt + '","statusName":"' + status + '"}',
                                   "isError": False})()
         return await orig(name, **kw)
     c._mcp.call_tool = dispatch

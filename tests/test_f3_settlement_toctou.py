@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
+from f3_receipt_helpers import settlement_receipt
 
 from sic_semantic_kernel.budget import BudgetLedger
 from sic_semantic_kernel.client import FrozenSecurityConfig, SicMcpClient
@@ -16,12 +17,14 @@ A = "0x" + "1" * 40
 B = "0x" + "2" * 40
 TX = "0x" + "cd" * 32
 PRE = '{"amount":"1000000","statusName":"Submitted"}'
-POST = '{"amount":"1000000","statusName":"Accepted"}'
-OK_RESP = '{"tx":"' + TX + '","amount":"1000000","status":"Accepted"}'
+POST = '{"amount":"0","statusName":"Accepted"}'
+OK_RESP = '{"tx":"' + TX + '","amount":"0","status":"Accepted"}'
 
 
 def make(reads, settlement=OK_RESP, receipt=True, approval=False, journal=None,
          budget=None):
+    if receipt is True:
+        receipt = settlement_receipt("sic_accept", A, 1, 1_000_000)
     b = budget or BudgetLedger(max_per_tx_base=10_000_000, max_cumulative_base=100_000_000)
     c = SicMcpClient(
         rpc_url="http://127.0.0.1:9999", escrow=A, usdc=B, role="poster",
@@ -40,11 +43,11 @@ def make(reads, settlement=OK_RESP, receipt=True, approval=False, journal=None,
     c._mcp = type("F", (), {"call_tool": dispatch})()
     c._frozen = FrozenSecurityConfig(
         role="poster", allow_writes=True, has_key=True, chain_id=31337,
-        network="local-anvil", budget=b, approval_required=approval,
+        network="local-anvil", budget=b, approval_required=approval, escrow=A,
         approval_token="APPROVAL_SECRET_123" if approval else None,
         approval_manager=c.approval_manager, rpc_url=c.rpc_url, secrets=(KEY,))
     c._chain_prober = lambda _u: 31337
-    c._receipt_prober = (lambda _rpc, _tx: receipt) if not callable(receipt) else receipt
+    c._receipt_fetcher = (lambda _rpc, _tx: receipt) if not callable(receipt) else receipt
     return c, b
 
 
@@ -63,7 +66,8 @@ def test_f3_receipt_none_keeps_uncertain():
 
 
 def test_f3_receipt_false_keeps_uncertain():
-    c, b = make([PRE, POST], receipt=False)
+    bad = settlement_receipt("sic_accept", A, 1, 1_000_000, status="0x0")
+    c, b = make([PRE, POST], receipt=bad)
     r = asyncio.run(call_tool(c, "sic_accept", taskId="1"))
     assert "UNCERTAIN" in (r.error or "")
     assert b.snapshot()["spent_base"] == 0

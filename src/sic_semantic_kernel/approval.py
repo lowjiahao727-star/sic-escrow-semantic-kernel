@@ -38,6 +38,25 @@ class ApprovalError(RuntimeError):
     """Raised when an approval token is missing, invalid, reused or expired."""
 
 
+class AnchorStore(Protocol):
+    """Optional EXTERNAL monotonic anchor (rollback resistance, F1-A).
+
+    Must live outside the attacker's write scope (remote DB row with CAS,
+    on-chain value, KMS, ...). `read()` returns the last recorded head (or
+    None when empty); `advance(head)` must be monotonic: it may only move
+    forward and must reject stale values. With an anchor, restoring an old
+    local journal/head pair is detected because the anchor still holds a
+    newer head.
+    """
+    def read(self) -> str | None: ...
+    def advance(self, head: str) -> None: ...
+
+
+def _open_flags(base: int) -> int:
+    """Add O_NOFOLLOW where supported (POSIX) to reduce symlink TOCTOU."""
+    return base | getattr(os, "O_NOFOLLOW", 0)
+
+
 class ConsumptionStore(Protocol):
     """Replaceable interface for multi-machine deployments (Redis/SQL/etc).
 
@@ -73,12 +92,14 @@ class FileConsumptionStore:
       Inject a distributed ConsumptionStore for multi-machine deployments.
     """
 
-    __slots__ = ("_head_path", "_key", "_lock_path", "_path", "_seen")
+    __slots__ = ("_anchor", "_head_path", "_key", "_lock_path", "_path", "_seen")
 
-    def __init__(self, path: str | Path, *, key: str | None = None) -> None:
+    def __init__(self, path: str | Path, *, key: str | None = None,
+                 anchor: AnchorStore | None = None) -> None:
         p = Path(path)
         if p.is_symlink():
             raise OSError("approval journal must not be a symlink")
+        self._anchor = anchor
         self._path = p
         self._path.parent.mkdir(parents=True, exist_ok=True)
         self._lock_path = Path(str(self._path) + ".lock")
@@ -92,7 +113,7 @@ class FileConsumptionStore:
         return self._path
 
     def _lock_fd(self) -> int:
-        return os.open(str(self._lock_path), os.O_CREAT | os.O_RDWR, 0o600)
+        return os.open(str(self._lock_path), _open_flags(os.O_CREAT | os.O_RDWR), 0o600)
 
     def _acquire(self, fd: int) -> None:
         if os.name == "nt":
@@ -127,10 +148,12 @@ class FileConsumptionStore:
         if raw and not raw.endswith(b"\n"):
             idx = raw.rfind(b"\n")
             keep = idx + 1 if idx >= 0 else 0
-            with self._path.open("r+b") as f:
-                f.truncate(keep)
-                f.flush()
-                os.fsync(f.fileno())
+            fd = os.open(str(self._path), _open_flags(os.O_RDWR))
+            try:
+                os.ftruncate(fd, keep)
+                os.fsync(fd)
+            finally:
+                os.close(fd)
 
     def _chain_hash(self, prev: str, tid: str, ts: float) -> str:
         msg = f"{prev}|{tid}|{ts}".encode()
@@ -165,7 +188,12 @@ class FileConsumptionStore:
         if not self._head_path.exists():
             return None
         try:
-            d = json.loads(self._head_path.read_text(encoding="utf-8"))
+            fd = os.open(str(self._head_path), _open_flags(os.O_RDONLY))
+            try:
+                raw = os.read(fd, 65536)
+            finally:
+                os.close(fd)
+            d = json.loads(raw.decode("utf-8"))
         except (OSError, ValueError):
             raise OSError("corrupt approval journal head (fail closed)") from None
         h = d.get("h") if isinstance(d, dict) else None
@@ -176,7 +204,7 @@ class FileConsumptionStore:
     def _write_head(self, head: str, count: int) -> None:
         tmp = Path(str(self._head_path) + ".tmp")
         data = (json.dumps({"h": head, "n": count}, sort_keys=True) + "\n").encode()
-        fd = os.open(str(tmp), os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+        fd = os.open(str(tmp), _open_flags(os.O_CREAT | os.O_WRONLY | os.O_TRUNC), 0o600)
         try:
             written = os.write(fd, data)
             os.fsync(fd)
@@ -185,6 +213,16 @@ class FileConsumptionStore:
         if written != len(data):
             raise OSError("incomplete approval journal head write")
         os.replace(tmp, self._head_path)
+        # Make the rename durable (directory metadata).
+        if os.name != "nt":
+            try:
+                dfd = os.open(str(self._head_path.parent), os.O_RDONLY)
+                try:
+                    os.fsync(dfd)
+                finally:
+                    os.close(dfd)
+            except OSError:
+                pass
 
     def _replay(self) -> None:
         """Rebuild the in-memory view from the verified journal (fail closed)."""
@@ -210,6 +248,15 @@ class FileConsumptionStore:
                         raise OSError("approval journal anchor missing (fail closed)")
                 elif anchor != head:
                     raise OSError("approval journal truncated or tampered (fail closed)")
+                if self._anchor is not None:
+                    ext = self._anchor.read()
+                    if ext is None:
+                        if head != _GENESIS:
+                            raise OSError("external anchor missing for non-empty journal")
+                    elif ext != head:
+                        # Local files were rolled back (or the anchor is ahead):
+                        # the external monotonic state wins -> fail closed.
+                        raise OSError("approval journal head does not match external anchor (rollback)")
                 seen = {e["token_id"] for e in events}
                 if token_id in seen:
                     self._seen = seen
@@ -219,7 +266,7 @@ class FileConsumptionStore:
                 line = (json.dumps(
                     {"token_id": token_id, "ts": ts, "prev": head, "h": h},
                     sort_keys=True) + "\n").encode("utf-8")
-                wfd = os.open(str(self._path), os.O_CREAT | os.O_WRONLY | os.O_APPEND, 0o600)
+                wfd = os.open(str(self._path), _open_flags(os.O_CREAT | os.O_WRONLY | os.O_APPEND), 0o600)
                 try:
                     written = os.write(wfd, line)
                     os.fsync(wfd)
@@ -228,6 +275,8 @@ class FileConsumptionStore:
                 if written != len(line):  # partial write -> fail closed
                     raise OSError("incomplete approval journal write")
                 self._write_head(h, len(events) + 1)
+                if self._anchor is not None:
+                    self._anchor.advance(h)
                 self._seen = seen | {token_id}
                 return True
             finally:
