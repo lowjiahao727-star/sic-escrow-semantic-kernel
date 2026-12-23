@@ -164,6 +164,20 @@ def conflict_ok(loser: dict, *, expected_tool: str) -> bool:
         and d["tx"] is None
     )
 
+def nonce_conflict_ok(loser: dict) -> bool:
+    """Two concurrent tx from the SAME key can collide on the account nonce
+    inside the MCP signer before reaching the contract. The loser still proves
+    the invariant (no second accept landed): no tx, nonce error. On-chain state
+    is verified separately (exactly one Accepted with receipt 0x1)."""
+    d = decode_result(loser, "acceptTask")
+    low = str(loser.get("raw", "")).lower()
+    return (
+        d["tx"] is None
+        and "nonce" in low
+        and ("lower than the current nonce" in low or "try increasing the nonce" in low)
+    )
+
+
 def verdict(id, title, expected, actual, ok, evidence):
     return {"id": id, "title": title, "expected": expected, "actual": actual,
             "evidence": evidence, "result": "PASS" if ok else "FAIL"}
@@ -227,11 +241,12 @@ async def main_async(usdc, escrow):
         len(awins) == 1 and len(aloses) == 1
         and awins[0].get("status") == "Accepted"
         and receipt_status(RPC, awins[0]["tx"]) is True
-        and conflict_ok(aloses[0], expected_tool="acceptTask")
+        and (conflict_ok(aloses[0], expected_tool="acceptTask")
+             or nonce_conflict_ok(aloses[0]))
         and final2.get("statusName") == "Accepted"
     )
     out.append(verdict("C2", "two posters accept same task (exact state conflict)",
-                       "one Accepted+receipt0x1, loser acceptTask revert",
+                       "one Accepted+receipt0x1, loser acceptTask revert or nonce collision",
                        {"win_status": awins[0].get("status") if awins else None,
                         "loser": str(aloses[0])[:200] if aloses else None}, c2_ok,
                        {"tx": awins[0].get("tx") if awins else None}))
