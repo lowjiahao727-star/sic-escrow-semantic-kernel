@@ -186,8 +186,13 @@ client-managed ledger is HMAC-protected; a client with a `budget_journal` but
 no secret fails closed at construction.
 
 Key rotation: `ledger.rekey(new_key)` verifies the old chain under the current
-key, re-chains the same events under the new key, and atomically replaces the
-journal + `.head`. A wrong/old key fails closed (`hash mismatch`). Keep the
+key, writes `.bak` copies of journal + head, re-chains the same events under
+the new key, and replaces the journal + `.head`. A wrong/old key fails closed
+(`hash mismatch`). A crash between the journal replace and the head write
+leaves both keys failing closed; recover with
+`PersistentBudgetLedger.restore_from_backup(journal_path=..., key=<old key>)`
+(the `.bak` files hold the verified pre-rekey state). Concurrent rekeys are
+serialized by the file lock: exactly one wins, the rest fail closed. Keep the
 key in a secret manager or a 0600 file outside the repo; never log it.
 
 ### F16: symlink rejection

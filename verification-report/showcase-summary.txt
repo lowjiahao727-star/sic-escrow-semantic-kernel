@@ -4,12 +4,12 @@ Python 3.12.15
 v24.22.1
 forge Version: 1.11.0
 anvil Version: 1.11.0
-git HEAD: fc59be2c6c3bac47cb9d9acb454b0953880061fa
+git HEAD: f52b646089a0c52427c4318c87aa11f5ab32b7b9
 SIC_MAINNET unset; local Anvil only
 
 == 1/11 Unit + security + integration tests ==
-............................................................             [100%]
-420 passed in 51.87s
+..............................................................           [100%]
+422 passed in 51.39s
 
 == 2/11 Ruff + Mypy ==
 All checks passed!
@@ -29,7 +29,7 @@ Success: no issues found in 25 source files
     receipt None->NEEDS_RECONCILIATION | RPC timeout->NEEDS_RECONCILIATION | RPC error->NEEDS_RECONCILIATION | malformed->NEEDS_RECONCILIATION | status 0x0->FAILED | status 0x1->CONFIRMED
     MCP calls: 0 | source: onchain.py::receipt_status; recovery.py::status_by_hash
 [PASS] S5 Evidence/SHA256 tampering detected (no fake PASS)
-    original_sha256=8529728f76c7295f... tampered_sha256=990f5d8abd1f76cb... change_detected=True
+    original_sha256=a73a676bf85dcf72... tampered_sha256=23d70e5a277e2bfc... change_detected=True
     MCP calls: 0 | source: evidence.py::sha256_file, record_evidence; scorecard.py::integrated_evaluate
 [PASS] S6 Expired/forged key not forwarded by Observer
     observer env has no key=True
@@ -65,17 +65,17 @@ Success: no issues found in 25 source files
 SECURITY_SHOWCASE: 15/15 PASS -> /root/workspace/moneyfinder/sic-escrow-semantic-kernel/verification-report/showcase.json
 
 == 4/11 Local Anvil two-agent lifecycle (SK write tools) ==
-  1. SK poster sic_post_task -> task 1, tx 0xecfe90fa43339b94ab6701c33d0b09393aa7d42357135322f58aab1f898d73bb
-  2. SK worker sic_claim -> tx 0x3143bc4a4289887df34736eb34ef3c846a2001c71faad5c612d35a2f9948739e, status Assigned
-  3. SK worker sic_submit -> tx 0x96d437a3991f8190bbf96b991bff71f7fe4cea3e7f33ed8a9a40f1fde63f05b6, status Submitted
-  4. SK poster sic_accept -> tx 0xeffdc28c9e7f03409b19e8ea979d5af78860fb97a9eb760f3e0db8f9117bd066, status Accepted
+  1. SK poster sic_post_task -> task 1, tx 0x2262bc21ce70fd99adc98c7ae1131cb8562425dd9920f1288fa43b66f89dd652
+  2. SK worker sic_claim -> tx 0x7930100668241927e5de21f77039d808c8392e09f0dd03f52048cd1e8c9c68e3, status Assigned
+  3. SK worker sic_submit -> tx 0xa563a72116c15abf7b3b1fe89feb46d1a1fdfaa856ab76f430041b3908dcd895, status Submitted
+  4. SK poster sic_accept -> tx 0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f, status Accepted
   5. SK sic_read_task -> status Accepted, amount 0
   SK_WRITES_PASS: post/claim/submit/accept all issued through Semantic Kernel MCP tools
 
 SK write-tools demo passed.
 
 == 5/11 SDK settlement + independent audit ==
-  ACCEPT_TX 0xb0a112996f00b928f242eeb716666356509a6b58dc66bb9bc1407504fe9da3fe
+  ACCEPT_TX 0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f
   DELTA poster -100.000000 worker 99.500000 fee 0.500000 escrow 0.000000
   STATUS Accepted
   SETTLE_PASS
@@ -96,27 +96,27 @@ AUDIT_PASS
 LIFECYCLE: 7/7 PASS
 
 == 7/11 Framework-native SK Agent execution (kernel.invoke) ==
-[SK] sic_post_task tx=0x30269edb8638e54e24762cebfe743acfa7f0ac9676dee53ca380ab7cca20bfae kernel_invoked=True audit=2
-[SK] sic_claim tx=0x94160e3b2b6eaa48335ece0b3a46c90a8c8b6cc5022bda173ffcb43b2ad3f60a kernel_invoked=True audit=2
-[SK] sic_submit tx=0xa41973eaab72269daaecca1afdded90f672e483311453f185b2c20bb1360db3e kernel_invoked=True audit=2
-[SK] sic_accept tx=0xb8bb5f300d627f714f1d1645c9a11bc0d55aa1cdbb7e69a5b317e662e03434c2 kernel_invoked=True audit=2
+[SK] sic_post_task tx=0xf3349111506205d8dd0ebd1d118153f6af27ee7953bd02a70123ce93b534c3ba kernel_invoked=True audit=2
+[SK] sic_claim tx=0x7930100668241927e5de21f77039d808c8392e09f0dd03f52048cd1e8c9c68e3 kernel_invoked=True audit=2
+[SK] sic_submit tx=0x01fe9f3ee8c044effa019f00c22173460e76112ed9b2f87e2d139a0112d3bc16 kernel_invoked=True audit=2
+[SK] sic_accept tx=0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f kernel_invoked=True audit=2
 SK_AGENT: PASS
 
 == 7b/11 SK plugin real Anvil edge lifecycle (dispute/resolve/cancel/refund) ==
-[SK-EDGE] sic_post_task tx=0x0b2291b1471a9f92d96d2ab3cef791d232ac74b08c68e766ac281bc185135903 kernel=True
+[SK-EDGE] sic_post_task tx=0xf9a77e466c72a99fca16376c12dd038becadeb9c76eee78d490036c4b8f62434 kernel=True
 [SK-EDGE] sic_submit tx=0xbf1987aedeed67e7054838d69267b76b714125f09042848d731829df4a278b8d kernel=True
 [SK-EDGE] sic_dispute tx=0x066275e20474348ca23f1bcca05720f0f073d82fde30bae03dafb3b9a6cf6bb5 kernel=True
 [SK-EDGE] sic_resolve tx=0x3c2b70521a32f02bcab036f1966d656c33b5859563b352c98908000582b30a0b kernel=True
-[SK-EDGE] sic_post_task tx=0xb9f9cbcc749c7a44008ba07f5d053e8a47297e3101a97c7d87e983d724f0eccd kernel=True
+[SK-EDGE] sic_post_task tx=0xd26316d8a7806ac97d2e90a0598a5962aa59d04aebf776e730e3ab86c4ab88d4 kernel=True
 [SK-EDGE] sic_cancel tx=0x00222709fcbf7f6d01d11c860e52d0ae9b2c0cb77ab78da34b0bc22db58983e3 kernel=True
-[SK-EDGE] sic_post_task tx=0x9053f1c803e7696089ca93c807b6a29d5c5b79ffd94253cc40b33885806ec614 kernel=True
+[SK-EDGE] sic_post_task tx=0x17f80033e22a7cba0db2456ac27f8ed4f4a3c11cb267855b14ca901c970ed8c7 kernel=True
 [SK-EDGE] sic_refund tx=0x41937f65b3eecca3ca39b066581d2f1f27cd98ce4bf8bc719c2280613e8c19d9 kernel=True
 SK_EDGE: PASS
 
 == 8/11 REAL MCP stdio E2E (initialize/tools/list/tools/call) ==
   {
     "step": "accept",
-    "hash": "0x142ab6fa43987f308c68625c21d71aa74b5365d54564aea2abde19bebd1b7dcc"
+    "hash": "0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f"
   }
 ]
 REAL_MCP_E2E: PASS

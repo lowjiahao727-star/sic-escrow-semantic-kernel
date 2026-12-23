@@ -37,7 +37,7 @@ ever sent, and only public Anvil dev keys are used.
 
 | Command | Real output | Exit code |
 | --- | --- | --- |
-| `python3 -m pytest tests/ -q --tb=no` | `420 passed` | 0 |
+| `python3 -m pytest tests/ -q --tb=no` | `422 passed` | 0 |
 | `python3 -m ruff check src/ tests/ examples/` | `All checks passed!` | 0 |
 | `python3 -m mypy src/sic_semantic_kernel --ignore-missing-imports` | `Success: no issues found in 24 source files` | 0 |
 | `python3 -m build` | `Successfully built ...whl and ...tar.gz` | 0 |

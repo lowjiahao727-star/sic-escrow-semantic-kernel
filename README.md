@@ -162,7 +162,7 @@ examples/
   two_agent_demo.py     # SDK settlement + SK read-only tool demo
   sk_writes_demo.py     # full hire-and-pay driven entirely through SK write tools
 tests/
-  test_safety.py        # 10 safety/structure tests (420 tests total in tests/)
+  test_safety.py        # 10 safety/structure tests (422 tests total in tests/)
 ```
 
 ## Safety model
@@ -311,7 +311,7 @@ git clone https://github.com/siccfo/sic-escrow.git ../sic-escrow
 ## Quick Start (30 seconds)
 
 ```bash
-./scripts/showcase.sh     # 420 tests + 15 security checks + two-agent + lifecycle + edge + scorecard
+./scripts/showcase.sh     # 422 tests + 15 security checks + two-agent + lifecycle + edge + scorecard
 python3 examples/security_showcase.py   # 5 attack scenarios only (5/5 PASS)
 ```
 
@@ -410,7 +410,7 @@ fails on FAIL); a local run is never CI evidence. See
 
 ## Test status (Round 2)
 
-**420 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
+**422 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
 authorization (10), real live MCP schema (9), version pinning (6), role isolation,
 audit malicious-data cases, secret redaction, network matrix, recovery/idempotency,
 and scorecard evidence integrity. Ruff and Mypy are clean. CI runs Python 3.11,

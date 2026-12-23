@@ -158,7 +158,7 @@ NOT VERIFIED; manifest hash mismatch; unregistered evidence file.
 
 | Command | Result |
 |---|---|
-| `python3 -m pytest tests/ -q` | **420 passed** |
+| `python3 -m pytest tests/ -q` | **422 passed** |
 | `python3 -m ruff check src/ tests/ examples/` | All checks passed |
 | `python3 -m mypy src/sic_semantic_kernel --ignore-missing-imports` | Success (24 modules) |
 | `./scripts/showcase.sh` | **11/11 PASS** (real Anvil E2E, scorecard 9/10 with C10 NOT VERIFIED locally) |
@@ -335,3 +335,18 @@ cross-state crash double-spend.
   attribution + uncertain recovery + evidence manifest. CrewAI README mentions
   a USDC budget cap; ElizaOS has client-side max-task/total guards. No receipt
   or uncertain-recovery keywords found in the scanned READMEs.
+
+
+## Zero-defect review round (HEAD f52b646)
+
+- F18 (CONFIRMED, fixed): rekey() had a crash window between the journal
+  replace and the .head write that left the ledger unusable by both keys.
+  rekey now writes fsynced .bak copies first; restore_from_backup() recovers
+  the pre-rekey state. Tests: crash injection + concurrent rekey (exactly one
+  winner) added.
+- Independent attack script: malformed / multi-JSON / non-dict / isError /
+  oversized MCP responses all end UNCERTAIN (budget not released); disk write
+  failure raises and leaves the journal unchanged.
+- 15-tool matrix verified: 5 read, 10 write; spend=post_task; settlement=
+  accept/finalize/refund/cancel/resolve; rate-limited non-spend writes=
+  claim/submit/dispute/assign_worker; resolve is arbiter-only.
