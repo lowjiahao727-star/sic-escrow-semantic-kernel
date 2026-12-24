@@ -4,13 +4,12 @@ Python 3.12.15
 v24.22.1
 forge Version: 1.11.0
 anvil Version: 1.11.0
-git HEAD: ed3ec5d13efe0f69886bf32f35e07d22c3ad8694
-note: evidence generated at commit ed3ec5d; later commits only add this evidence and delete draft files (no code change)
+git HEAD: 52b12fcab31db6c29c2f8af0af3a9aa65b67d2d8
 SIC_MAINNET unset; local Anvil only
 
 == 1/11 Unit + security + integration tests ==
-.                                                                        [100%]
-433 passed in 64.29s (0:01:04)
+.....                                                                    [100%]
+437 passed in 98.48s (0:01:38)
 
 == 2/11 Ruff + Mypy ==
 All checks passed!
@@ -30,7 +29,7 @@ Success: no issues found in 24 source files
     receipt None->NEEDS_RECONCILIATION | RPC timeout->NEEDS_RECONCILIATION | RPC error->NEEDS_RECONCILIATION | malformed->NEEDS_RECONCILIATION | status 0x0->FAILED | status 0x1->CONFIRMED
     MCP calls: 0 | source: onchain.py::receipt_status; recovery.py::status_by_hash
 [PASS] S5 Evidence/SHA256 tampering detected (no fake PASS)
-    original_sha256=50c53acb9747bb2d... tampered_sha256=f5b4ad80bb0c8128... change_detected=True
+    original_sha256=92da80b2aa080fa5... tampered_sha256=1d0518675e53db9e... change_detected=True
     MCP calls: 0 | source: evidence.py::sha256_file, record_evidence; scorecard.py::integrated_evaluate
 [PASS] S6 Expired/forged key not forwarded by Observer
     observer env has no key=True
@@ -66,7 +65,7 @@ Success: no issues found in 24 source files
 SECURITY_SHOWCASE: 15/15 PASS -> /root/workspace/moneyfinder/sic-escrow-semantic-kernel/verification-report/showcase.json
 
 == 4/11 Local Anvil two-agent lifecycle (SK write tools) ==
-  1. SK poster sic_post_task -> task 1, tx 0xc91b29ca07cb711c3de24d481707f7b98287bd1cfd6d69ea842a34a82e00c9d0
+  1. SK poster sic_post_task -> task 1, tx 0x0afaccc1ef808abdbd65460543d91e87772476257da1aa10e98f94bb83ceb222
   2. SK worker sic_claim -> tx 0x970e15f76dd30baca5e74a9e3bafd9a5de57db4e0e7486a4cbca4647ff56d3bc, status Assigned
   3. SK worker sic_submit -> tx 0x6803989fd609cb89701cbfd56e5a26f7e19f3fb764ec00cea3c46325c31802de, status Submitted
   4. SK poster sic_accept -> tx 0xa0a15219dda207d1c391691dc556214e4144bc6304da19bb8a672d25d3609c97, status Accepted
@@ -76,7 +75,7 @@ SECURITY_SHOWCASE: 15/15 PASS -> /root/workspace/moneyfinder/sic-escrow-semantic
 SK write-tools demo passed.
 
 == 5/11 SDK settlement + independent audit ==
-  ACCEPT_TX 0xb0a112996f00b928f242eeb716666356509a6b58dc66bb9bc1407504fe9da3fe
+  ACCEPT_TX 0xeffdc28c9e7f03409b19e8ea979d5af78860fb97a9eb760f3e0db8f9117bd066
   DELTA poster -1.000000 worker 0.995000 fee 0.005000 escrow 0.000000
   STATUS Accepted
   SETTLE_PASS
@@ -97,10 +96,10 @@ AUDIT_PASS
 LIFECYCLE: 7/7 PASS
 
 == 7/11 Framework-native SK Agent execution (kernel.invoke) ==
-[SK] sic_post_task tx=0x7d21d8ef4053be1b7474072afe9d444f08779412e58eb8481376431ea14072d1 kernel_invoked=True audit=2
-[SK] sic_claim tx=0x7930100668241927e5de21f77039d808c8392e09f0dd03f52048cd1e8c9c68e3 kernel_invoked=True audit=2
-[SK] sic_submit tx=0x01fe9f3ee8c044effa019f00c22173460e76112ed9b2f87e2d139a0112d3bc16 kernel_invoked=True audit=2
-[SK] sic_accept tx=0xe4f41f44b17215120f4605b3fecacf4819db9f02b87cdeaa37873a963c042a0f kernel_invoked=True audit=2
+[SK] sic_post_task tx=0x4b4625da0eaca2c433e864e77f0c8a82d763bdadd9de2cf69ef52a7e9c34e20a kernel_invoked=True audit=2
+[SK] sic_claim tx=0x04da9231f2b19af3d7b6753c10d5958a3cad04dc07dfd2cafe0d948b4ccacc78 kernel_invoked=True audit=2
+[SK] sic_submit tx=0xfa47b8b00e54a833d2c49526b9c4148804d0c32f08dbdd78e2ff24d3886ad4e1 kernel_invoked=True audit=2
+[SK] sic_accept tx=0x11a4cdd7718dc9897d9134dd82d6813010765856e9ef73c5151f7e409b060084 kernel_invoked=True audit=2
 SK_AGENT: PASS
 
 == 7b/11 SK plugin real Anvil edge lifecycle (dispute/resolve/cancel/refund) ==
