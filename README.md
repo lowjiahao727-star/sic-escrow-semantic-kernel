@@ -6,15 +6,19 @@ pip install -e ".[dev]"     # from a clone (Python 3.11-3.13)
 # local demo only: Foundry 1.11.x (forge / anvil / cast)
 ```
 
-## Quick start (3 steps, ~2 minutes)
+## Quick start (3 steps)
 
 Prerequisites: Python 3.11-3.13, Node 20+, Foundry 1.11.x (`forge` / `anvil` / `cast`).
 
 ```bash
 pip install -e ".[dev]"           # 1. install
-./scripts/quickstart.sh           # 2. post -> claim -> submit -> accept (local Anvil, 1 USDC, mock USDC)
-python examples/sk_agent_demo.py  # 3. same lifecycle through SK Kernel.invoke
+./scripts/quickstart.sh           # 2. first run: one-time dependency prep (clone/pin SIC, forge install, npm install), then ~2 minutes for post -> claim -> submit -> accept
+python examples/sk_agent_demo.py  # 3. same lifecycle through SK Kernel.invoke (~2 minutes once dependencies are ready)
 ```
+
+The ~2-minute figure is the lifecycle runtime **after** the one-time dependency
+preparation in step 2 (clone/pin SIC, `forge install`, `npm install`); on a
+fresh machine the first run takes longer.
 
 Release: [v0.1.0](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/releases/tag/v0.1.0)
 
