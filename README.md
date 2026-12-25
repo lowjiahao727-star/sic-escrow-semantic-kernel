@@ -3,6 +3,7 @@
 **SIC production guardrails** for [SIC](https://github.com/siccfo/sic-escrow) (USDC task escrow for AI agents on Base) via `npx -y sic-escrow-mcp@0.1.0`:
 
 - **framework-agnostic `sic_guardrails`** — `guard_tool_call(role, tool, args)` + `verify_settlement(receipts)`
+- **LangChain / CrewAI** — 15 tools each through `guard_tool_call`, with read-only/mainnet/spend-cap negative tests (`adapters/langchain/`, `adapters/crewai/`)
 - **Claude Desktop / Cursor** — dual-server `.mcp.json` + one-command Anvil demo (`adapters/claude-cursor/demo.sh`)
 - **ElizaOS** — 15 Actions through `guard_tool_call`, with negative tests
 - **Semantic Kernel** — 15 SK functions + deterministic and optional real-LLM paths

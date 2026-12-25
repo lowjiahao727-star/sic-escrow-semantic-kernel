@@ -53,3 +53,48 @@ def test_claude_cursor_demo_exists():
     assert (root / "demo.sh").exists()
     assert "demo_stdio.py" in (root / "demo.sh").read_text()
     assert (root / "demo_stdio.py").exists()
+
+
+def _adapter(path: str, name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_langchain_readonly_mainnet_and_spend_cap(tmp_path):
+    mod = _adapter("adapters/langchain/langchain_sic_tools.py", "lc_sic")
+    tools = {t["name"]: t for t in mod.build_langchain_tools()}
+    assert len(tools) == 15
+    assert tools["sic_config"]["func"]()["ok"] is True
+    r = tools["sic_post_task"]["func"](amountUsdc="1")
+    assert r["ok"] is False and "allow_writes" in r["error"]
+    with pytest.raises(GuardError, match="Live network RPC refused"):
+        mod.build_langchain_tools(rpc_url="https://mainnet.base.org")
+    led = PersistentBudgetLedger(journal_path=tmp_path / "lc.jsonl", key="k" * 40,
+                                 allow_unkeyed=False, max_per_tx_base=1_000_000,
+                                 max_cumulative_base=1_000_000)
+    pol = GuardPolicy(allow_writes=True, has_key=True, budget=led)
+    capped = {t["name"]: t for t in mod.build_langchain_tools(policy=pol)}
+    assert capped["sic_post_task"]["func"](amountUsdc="1")["ok"] is True
+    assert capped["sic_post_task"]["func"](amountUsdc="2")["ok"] is False
+    assert capped["sic_post_task"]["func"](amountUsdc="1")["ok"] is False
+
+
+def test_crewai_readonly_mainnet_and_spend_cap(tmp_path):
+    mod = _adapter("adapters/crewai/crewai_sic_tools.py", "crew_sic")
+    tools = {t["name"]: t for t in mod.build_crewai_tools()}
+    assert len(tools) == 15
+    assert tools["sic_config"]["func"]()["ok"] is True
+    r = tools["sic_post_task"]["func"](amountUsdc="1")
+    assert r["ok"] is False and "allow_writes" in r["error"]
+    with pytest.raises(GuardError, match="Live network RPC refused"):
+        mod.build_crewai_tools(rpc_url="https://mainnet.base.org")
+    led = PersistentBudgetLedger(journal_path=tmp_path / "cr.jsonl", key="k" * 40,
+                                 allow_unkeyed=False, max_per_tx_base=1_000_000,
+                                 max_cumulative_base=1_000_000)
+    pol = GuardPolicy(allow_writes=True, has_key=True, budget=led)
+    capped = {t["name"]: t for t in mod.build_crewai_tools(policy=pol)}
+    assert capped["sic_post_task"]["func"](amountUsdc="1")["ok"] is True
+    assert capped["sic_post_task"]["func"](amountUsdc="2")["ok"] is False
+    assert capped["sic_post_task"]["func"](amountUsdc="1")["ok"] is False
