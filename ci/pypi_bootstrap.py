@@ -268,3 +268,7 @@ def main() -> int:
         print("PROOF:", json.dumps(proof), flush=True)
         ctx.close()
         return 0 if all(proof.get(k) == 0 for k in ("guardrails_pip_rc", "guardrails_smoke_rc", "full_pip_rc", "full_smoke_rc")) else 6
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
