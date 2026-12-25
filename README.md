@@ -1,6 +1,13 @@
 # sic-escrow-semantic-kernel
 
-**SIC production guardrails** for Claude Desktop / Cursor, ElizaOS and Semantic Kernel — a framework-agnostic core (`sic_guardrails`) exposing `guard_tool_call(role, tool, args)` and `verify_settlement(receipts)`, plus thin adapters for [SIC](https://github.com/siccfo/sic-escrow) (USDC task escrow for AI agents on Base) via `npx -y sic-escrow-mcp@0.1.0`.
+**SIC production guardrails** for [SIC](https://github.com/siccfo/sic-escrow) (USDC task escrow for AI agents on Base) via `npx -y sic-escrow-mcp@0.1.0`:
+
+- **framework-agnostic `sic_guardrails`** — `guard_tool_call(role, tool, args)` + `verify_settlement(receipts)`
+- **Claude Desktop / Cursor** — dual-server `.mcp.json` + one-command Anvil demo (`adapters/claude-cursor/demo.sh`)
+- **ElizaOS** — 15 Actions through `guard_tool_call`, with negative tests
+- **Semantic Kernel** — 15 SK functions + deterministic and optional real-LLM paths
+
+Install: `pip install sic-escrow-semantic-kernel` (or `pip install sic-guardrails` for the core alone).
 
 ## Install
 

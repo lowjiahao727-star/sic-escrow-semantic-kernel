@@ -1,0 +1,54 @@
+"""Negative tests proving the thin adapters are real guardrails, not placeholders."""
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+from sic_guardrails import GuardError, GuardPolicy, PersistentBudgetLedger
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _eliza():
+    spec = importlib.util.spec_from_file_location(
+        "eliza_sic_adapter", ROOT / "adapters/elizaos/plugin-sic-escrow-guardrails.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_elizaos_readonly_denies_write():
+    mod = _eliza()
+    acts = {a["name"]: a for a in mod.build_actions()}
+    assert len(acts) == 15
+    assert acts["sic_config"]["handler"]({})["ok"] is True
+    r = acts["sic_post_task"]["handler"]({"amountUsdc": "1"})
+    assert r["ok"] is False and "allow_writes" in r["error"]
+
+
+def test_elizaos_mainnet_denied_without_opt_in():
+    mod = _eliza()
+    with pytest.raises(GuardError, match="Live network RPC refused"):
+        mod.build_actions(rpc_url="https://mainnet.base.org", mainnet_authorized=False)
+
+
+def test_elizaos_spend_cap(tmp_path):
+    led = PersistentBudgetLedger(journal_path=tmp_path / "j.jsonl", key="k" * 40,
+                                 allow_unkeyed=False, max_per_tx_base=1_000_000,
+                                 max_cumulative_base=1_000_000)
+    pol = GuardPolicy(allow_writes=True, has_key=True, budget=led)
+    mod = _eliza()
+    acts = {a["name"]: a for a in mod.build_actions(policy=pol)}
+    assert acts["sic_post_task"]["handler"]({"amountUsdc": "1"})["ok"] is True
+    r = acts["sic_post_task"]["handler"]({"amountUsdc": "2"})
+    assert r["ok"] is False
+    assert acts["sic_post_task"]["handler"]({"amountUsdc": "1"})["ok"] is False
+
+
+def test_claude_cursor_demo_exists():
+    root = ROOT / "adapters/claude-cursor"
+    assert (root / ".mcp.json").exists()
+    assert (root / "demo.sh").exists()
+    assert "quickstart.sh" in (root / "demo.sh").read_text()
