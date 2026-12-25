@@ -7,14 +7,14 @@
         "inSeconds": "86400",
         "spec": "REAL MCP stdio E2E task"
       },
-      "response": "{\n  \"dryRun\": false,\n  \"wouldCall\": \"postTask\",\n  \"call\": \"postTask\",\n  \"spec\": \"REAL MCP stdio E2E task\",\n  \"worker\": null,\n  \"amount\": \"1000000\",\n  \"amountUsdc\": \"1.000000\",\n  \"deadlineUnixSeconds\": \"1798271415\",\n  \"fee\": \"5000\",\n  \"feeUsdc\": \"0.005000\",\n  \"workerNet\": \"995000\",\n  \"workerNetUsdc\": \"0.995000\",\n  \"needsApproval\": true,\n  \"signerBalance\": \"10000000000\",\n  \"taskId\": \"1\",\n  \"tx\": \"0xe6b49852e4f107ceabe0822cb44204c8b681e510eb81ab1bff7cbb5eda69a628\"\n}"
+      "response": "{\n  \"dryRun\": false,\n  \"wouldCall\": \"postTask\",\n  \"call\": \"postTask\",\n  \"spec\": \"REAL MCP stdio E2E task\",\n  \"worker\": null,\n  \"amount\": \"1000000\",\n  \"amountUsdc\": \"1.000000\",\n  \"deadlineUnixSeconds\": \"1798285516\",\n  \"fee\": \"5000\",\n  \"feeUsdc\": \"0.005000\",\n  \"workerNet\": \"995000\",\n  \"workerNetUsdc\": \"0.995000\",\n  \"needsApproval\": true,\n  \"signerBalance\": \"10000000000\",\n  \"taskId\": \"1\",\n  \"tx\": \"0x17b848a0feaaf08b46326df44f565fcf196b0a8d742175aaa008b44898ccae03\"\n}"
     },
     {
       "tool": "sic_claim",
       "arguments": {
         "taskId": "1"
       },
-      "response": "{\n  \"dryRun\": false,\n  \"taskId\": \"1\",\n  \"tx\": \"0xd72d8a6b12d634cd3d2e0652d21126758184155ae14b3da85a70dadc7e96f81a\",\n  \"status\": \"Assigned\",\n  \"amount\": \"1000000\"\n}"
+      "response": "{\n  \"dryRun\": false,\n  \"taskId\": \"1\",\n  \"tx\": \"0xfff3d81b2212a06af4b9253789738f84a9e899b3779120ce34f4ea2e7bbec07c\",\n  \"status\": \"Assigned\",\n  \"amount\": \"1000000\"\n}"
     },
     {
       "tool": "sic_submit",
@@ -22,131 +22,131 @@
         "taskId": "1",
         "result": "REAL MCP stdio E2E result verified."
       },
-      "response": "{\n  \"dryRun\": false,\n  \"taskId\": \"1\",\n  \"result\": \"REAL MCP stdio E2E result verified.\",\n  \"tx\": \"0x711c40298eefe443f9ae4c65a19bcba767a192c04e7f413584d973161347d39c\",\n  \"status\": \"Submitted\",\n  \"amount\": \"1000000\"\n}"
+      "response": "{\n  \"dryRun\": false,\n  \"taskId\": \"1\",\n  \"result\": \"REAL MCP stdio E2E result verified.\",\n  \"tx\": \"0x92d9d9a677942a4c3a03c01d6baa9b879ad38daa962355810ba7d0f40613c100\",\n  \"status\": \"Submitted\",\n  \"amount\": \"1000000\"\n}"
     },
     {
       "tool": "sic_accept",
       "arguments": {
         "taskId": "1"
       },
-      "response": "{\n  \"dryRun\": false,\n  \"taskId\": \"1\",\n  \"tx\": \"0x27d674f15445b994bdb376ed2a1d76d2dbd93f4b7f2918bd7e02afc7f3e91b39\",\n  \"status\": \"Accepted\",\n  \"amount\": \"0\"\n}"
+      "response": "{\n  \"dryRun\": false,\n  \"taskId\": \"1\",\n  \"tx\": \"0xb0a112996f00b928f242eeb716666356509a6b58dc66bb9bc1407504fe9da3fe\",\n  \"status\": \"Accepted\",\n  \"amount\": \"0\"\n}"
     }
   ],
   "tx_hashes": [
     {
       "step": "post",
-      "hash": "0xe6b49852e4f107ceabe0822cb44204c8b681e510eb81ab1bff7cbb5eda69a628"
+      "hash": "0x17b848a0feaaf08b46326df44f565fcf196b0a8d742175aaa008b44898ccae03"
     },
     {
       "step": "sic_claim",
-      "hash": "0xd72d8a6b12d634cd3d2e0652d21126758184155ae14b3da85a70dadc7e96f81a"
+      "hash": "0xfff3d81b2212a06af4b9253789738f84a9e899b3779120ce34f4ea2e7bbec07c"
     },
     {
       "step": "sic_submit",
-      "hash": "0x711c40298eefe443f9ae4c65a19bcba767a192c04e7f413584d973161347d39c"
+      "hash": "0x92d9d9a677942a4c3a03c01d6baa9b879ad38daa962355810ba7d0f40613c100"
     },
     {
       "step": "accept",
-      "hash": "0x27d674f15445b994bdb376ed2a1d76d2dbd93f4b7f2918bd7e02afc7f3e91b39"
+      "hash": "0xb0a112996f00b928f242eeb716666356509a6b58dc66bb9bc1407504fe9da3fe"
     }
   ],
   "decoded_objects": [
     {
       "direction": "poster:initialize-response",
-      "ts": 1798185015.0305605,
+      "ts": 1798199116.5322986,
       "message": {
         "raw": "meta=None protocolVersion='2025-11-25' capabilities=ServerCapabilities(experimental=None, logging=None, prompts=None, resources=None, tools=ToolsCapability(listChanged=True), completions=None, tasks=None) serverInfo=Implementation(name='sic-escrow', title=None, version='0.3.0', websiteUrl=None, icons=None) instructions=None"
       }
     },
     {
       "direction": "poster:tools-list-response",
-      "ts": 1798185015.0426366,
+      "ts": 1798199116.5431354,
       "message": {
         "raw": "meta=None nextCursor=None tools=[Tool(name='sic_config', title=None, description='Read SIC escrow configuration: chain, USDC, fee in bps, per-task cap, TVL cap, pause flag, and whether writes are enabled. Amounts are base units. Does not spend funds or reveal a key. Chain 8453 (Base mainnet) requires SIC_MAINNET=true.', inputSchema={'$schema': 'http://json-schema.org/draft-07/schema#', 'type': 'object', 'properties': {}}, outputSchema=None, icons=None, annotations=None, meta=None, execution=Tool"
       }
     },
     {
       "direction": "poster:tools-call:sic_post_task-request",
-      "ts": 1798185015.260956,
+      "ts": 1798199116.7414029,
       "message": {
         "raw": "{'amountUsdc': '1', 'inSeconds': '86400', 'spec': 'REAL MCP stdio E2E task'}"
       }
     },
     {
       "direction": "poster:tools-call:sic_post_task-response",
-      "ts": 1798185015.2610135,
+      "ts": 1798199116.7414637,
       "message": {
-        "raw": "meta=None content=[TextContent(type='text', text='{\\n  \"dryRun\": false,\\n  \"wouldCall\": \"postTask\",\\n  \"call\": \"postTask\",\\n  \"spec\": \"REAL MCP stdio E2E task\",\\n  \"worker\": null,\\n  \"amount\": \"1000000\",\\n  \"amountUsdc\": \"1.000000\",\\n  \"deadlineUnixSeconds\": \"1798271415\",\\n  \"fee\": \"5000\",\\n  \"feeUsdc\": \"0.005000\",\\n  \"workerNet\": \"995000\",\\n  \"workerNetUsdc\": \"0.995000\",\\n  \"needsApproval\": true,\\n  \"signerBalance\": \"10000000000\",\\n  \"taskId\": \"1\",\\n  \"tx\": \"0xe6b49852e4f107ceabe0822cb44204c8b6"
+        "raw": "meta=None content=[TextContent(type='text', text='{\\n  \"dryRun\": false,\\n  \"wouldCall\": \"postTask\",\\n  \"call\": \"postTask\",\\n  \"spec\": \"REAL MCP stdio E2E task\",\\n  \"worker\": null,\\n  \"amount\": \"1000000\",\\n  \"amountUsdc\": \"1.000000\",\\n  \"deadlineUnixSeconds\": \"1798285516\",\\n  \"fee\": \"5000\",\\n  \"feeUsdc\": \"0.005000\",\\n  \"workerNet\": \"995000\",\\n  \"workerNetUsdc\": \"0.995000\",\\n  \"needsApproval\": true,\\n  \"signerBalance\": \"10000000000\",\\n  \"taskId\": \"1\",\\n  \"tx\": \"0x17b848a0feaaf08b46326df44f565fcf19"
       }
     },
     {
       "direction": "worker:initialize-response",
-      "ts": 1798185024.8651001,
+      "ts": 1798199126.6120796,
       "message": {
         "raw": "meta=None protocolVersion='2025-11-25' capabilities=ServerCapabilities(experimental=None, logging=None, prompts=None, resources=None, tools=ToolsCapability(listChanged=True), completions=None, tasks=None) serverInfo=Implementation(name='sic-escrow', title=None, version='0.3.0', websiteUrl=None, icons=None) instructions=None"
       }
     },
     {
       "direction": "worker:tools-list-response",
-      "ts": 1798185024.8743913,
+      "ts": 1798199126.6223438,
       "message": {
         "raw": "meta=None nextCursor=None tools=[Tool(name='sic_config', title=None, description='Read SIC escrow configuration: chain, USDC, fee in bps, per-task cap, TVL cap, pause flag, and whether writes are enabled. Amounts are base units. Does not spend funds or reveal a key. Chain 8453 (Base mainnet) requires SIC_MAINNET=true.', inputSchema={'$schema': 'http://json-schema.org/draft-07/schema#', 'type': 'object', 'properties': {}}, outputSchema=None, icons=None, annotations=None, meta=None, execution=Tool"
       }
     },
     {
       "direction": "worker:tools-call:sic_claim-request",
-      "ts": 1798185025.0103579,
+      "ts": 1798199126.7785668,
       "message": {
         "raw": "{'taskId': '1'}"
       }
     },
     {
       "direction": "worker:tools-call:sic_claim-response",
-      "ts": 1798185025.010446,
+      "ts": 1798199126.7786176,
       "message": {
-        "raw": "meta=None content=[TextContent(type='text', text='{\\n  \"dryRun\": false,\\n  \"taskId\": \"1\",\\n  \"tx\": \"0xd72d8a6b12d634cd3d2e0652d21126758184155ae14b3da85a70dadc7e96f81a\",\\n  \"status\": \"Assigned\",\\n  \"amount\": \"1000000\"\\n}', annotations=None, meta=None)] structuredContent=None isError=False"
+        "raw": "meta=None content=[TextContent(type='text', text='{\\n  \"dryRun\": false,\\n  \"taskId\": \"1\",\\n  \"tx\": \"0xfff3d81b2212a06af4b9253789738f84a9e899b3779120ce34f4ea2e7bbec07c\",\\n  \"status\": \"Assigned\",\\n  \"amount\": \"1000000\"\\n}', annotations=None, meta=None)] structuredContent=None isError=False"
       }
     },
     {
       "direction": "worker:tools-call:sic_submit-request",
-      "ts": 1798185025.0370939,
+      "ts": 1798199126.8293097,
       "message": {
         "raw": "{'taskId': '1', 'result': 'REAL MCP stdio E2E result verified.'}"
       }
     },
     {
       "direction": "worker:tools-call:sic_submit-response",
-      "ts": 1798185025.037144,
+      "ts": 1798199126.8293598,
       "message": {
-        "raw": "meta=None content=[TextContent(type='text', text='{\\n  \"dryRun\": false,\\n  \"taskId\": \"1\",\\n  \"result\": \"REAL MCP stdio E2E result verified.\",\\n  \"tx\": \"0x711c40298eefe443f9ae4c65a19bcba767a192c04e7f413584d973161347d39c\",\\n  \"status\": \"Submitted\",\\n  \"amount\": \"1000000\"\\n}', annotations=None, meta=None)] structuredContent=None isError=False"
+        "raw": "meta=None content=[TextContent(type='text', text='{\\n  \"dryRun\": false,\\n  \"taskId\": \"1\",\\n  \"result\": \"REAL MCP stdio E2E result verified.\",\\n  \"tx\": \"0x92d9d9a677942a4c3a03c01d6baa9b879ad38daa962355810ba7d0f40613c100\",\\n  \"status\": \"Submitted\",\\n  \"amount\": \"1000000\"\\n}', annotations=None, meta=None)] structuredContent=None isError=False"
       }
     },
     {
       "direction": "poster-accept:initialize-response",
-      "ts": 1798185034.9868908,
+      "ts": 1798199136.5161855,
       "message": {
         "raw": "meta=None protocolVersion='2025-11-25' capabilities=ServerCapabilities(experimental=None, logging=None, prompts=None, resources=None, tools=ToolsCapability(listChanged=True), completions=None, tasks=None) serverInfo=Implementation(name='sic-escrow', title=None, version='0.3.0', websiteUrl=None, icons=None) instructions=None"
       }
     },
     {
       "direction": "poster-accept:tools-list-response",
-      "ts": 1798185034.9982307,
+      "ts": 1798199136.5310392,
       "message": {
         "raw": "meta=None nextCursor=None tools=[Tool(name='sic_config', title=None, description='Read SIC escrow configuration: chain, USDC, fee in bps, per-task cap, TVL cap, pause flag, and whether writes are enabled. Amounts are base units. Does not spend funds or reveal a key. Chain 8453 (Base mainnet) requires SIC_MAINNET=true.', inputSchema={'$schema': 'http://json-schema.org/draft-07/schema#', 'type': 'object', 'properties': {}}, outputSchema=None, icons=None, annotations=None, meta=None, execution=Tool"
       }
     },
     {
       "direction": "poster-accept:tools-call:sic_accept-request",
-      "ts": 1798185035.1411855,
+      "ts": 1798199136.7026205,
       "message": {
         "raw": "{'taskId': '1'}"
       }
     },
     {
       "direction": "poster-accept:tools-call:sic_accept-response",
-      "ts": 1798185035.1412656,
+      "ts": 1798199136.7026858,
       "message": {
-        "raw": "meta=None content=[TextContent(type='text', text='{\\n  \"dryRun\": false,\\n  \"taskId\": \"1\",\\n  \"tx\": \"0x27d674f15445b994bdb376ed2a1d76d2dbd93f4b7f2918bd7e02afc7f3e91b39\",\\n  \"status\": \"Accepted\",\\n  \"amount\": \"0\"\\n}', annotations=None, meta=None)] structuredContent=None isError=False"
+        "raw": "meta=None content=[TextContent(type='text', text='{\\n  \"dryRun\": false,\\n  \"taskId\": \"1\",\\n  \"tx\": \"0xb0a112996f00b928f242eeb716666356509a6b58dc66bb9bc1407504fe9da3fe\",\\n  \"status\": \"Accepted\",\\n  \"amount\": \"0\"\\n}', annotations=None, meta=None)] structuredContent=None isError=False"
       }
     }
   ],
@@ -182,10 +182,10 @@
     }
   },
   "receipts": {
-    "0xe6b49852e4f107ceabe0822cb44204c8b681e510eb81ab1bff7cbb5eda69a628": true,
-    "0xd72d8a6b12d634cd3d2e0652d21126758184155ae14b3da85a70dadc7e96f81a": true,
-    "0x711c40298eefe443f9ae4c65a19bcba767a192c04e7f413584d973161347d39c": true,
-    "0x27d674f15445b994bdb376ed2a1d76d2dbd93f4b7f2918bd7e02afc7f3e91b39": true
+    "0x17b848a0feaaf08b46326df44f565fcf196b0a8d742175aaa008b44898ccae03": true,
+    "0xfff3d81b2212a06af4b9253789738f84a9e899b3779120ce34f4ea2e7bbec07c": true,
+    "0x92d9d9a677942a4c3a03c01d6baa9b879ad38daa962355810ba7d0f40613c100": true,
+    "0xb0a112996f00b928f242eeb716666356509a6b58dc66bb9bc1407504fe9da3fe": true
   },
   "task_id": "1",
   "status": "Accepted",
@@ -214,7 +214,7 @@
   "wire_frames": [
     {
       "seq": 1,
-      "ts": 1798185007.1709077,
+      "ts": 1798199101.0719175,
       "direction": "client->server",
       "bytes": 153,
       "raw": "{\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"mcp\",\"version\":\"0.1.0\"}},\"jsonrpc\":\"2.0\",\"id\":0}",
@@ -224,7 +224,7 @@
     },
     {
       "seq": 2,
-      "ts": 1798185015.0292528,
+      "ts": 1798199116.530878,
       "direction": "server->client",
       "bytes": 166,
       "raw": "{\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{\"listChanged\":true}},\"serverInfo\":{\"name\":\"sic-escrow\",\"version\":\"0.3.0\"}},\"jsonrpc\":\"2.0\",\"id\":0}",
@@ -234,7 +234,7 @@
     },
     {
       "seq": 3,
-      "ts": 1798185015.0308392,
+      "ts": 1798199116.5325167,
       "direction": "client->server",
       "bytes": 55,
       "raw": "{\"method\":\"notifications/initialized\",\"jsonrpc\":\"2.0\"}",
@@ -244,7 +244,7 @@
     },
     {
       "seq": 4,
-      "ts": 1798185015.0310955,
+      "ts": 1798199116.5327084,
       "direction": "client->server",
       "bytes": 47,
       "raw": "{\"method\":\"tools/list\",\"jsonrpc\":\"2.0\",\"id\":1}",
@@ -254,7 +254,7 @@
     },
     {
       "seq": 5,
-      "ts": 1798185015.039774,
+      "ts": 1798199116.5401547,
       "direction": "server->client",
       "bytes": 9294,
       "raw": "{\"result\":{\"tools\":[{\"name\":\"sic_config\",\"description\":\"Read SIC escrow configuration: chain, USDC, fee in bps, per-task cap, TVL cap, pause flag, and whether writes are enabled. Amounts are base units. Does not spend funds or reveal a key. Chain 8453 (Base mainnet) requires SIC_MAINNET=true.\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema the protocol fee and worker net for a new task at the current fee rate. Pass amount as a positive integer in base units, or amountUsdc as a decimal USDC string. Not both. USDC has 6 decimals, so 1 USDC = 1000000 base units and \\\"1.5\\\" USDC = 1500000 base units. This does not lock funds. The fee is amount * feeBps / 10000, rounded down.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"amount\":{\"type\":\"string\",\"description\":\"Task size in base units. USDC has 6 decimals: 1 USDC = 1000000. Do not also pass amountUsdc.\"},\"amountUsdc\":{\"type\":\"string\",\"description\":\"Task size as a decimal USDC string, such as \\\"1\\\" or \\\"0.5\\\". Do not also pass amount.\"}},\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema USDC in a new SIC task. Pass amount as a positive integer in base units, or amountUsdc as a decimal USDC string. Not both. USDC has 6 decimals, so 1 USDC = 1000000 base units and \\\"1.5\\\" USDC = 1500000 base units. Pass deadline as a unix timestamp in seconds, or inSeconds as seconds from now. Not both. If worker is set, the hire is atomic (postAndAssign) so a claim cannot front-run it. Dry-run unless SIC_MCP_ALLOW_WRITES=true. Refuses amounts above SIC_MCP_MAX_TASK_USDC (default 5 USDC) and above the on-chain per-task or TVL caps.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"amount\":{\"type\":\"string\",\"description\":\"Task size in base units. USDC has 6 decimals: 1 USDC = 1000000. Do not also pass amountUsdc.\"},\"amountUsdc\":{\"type\":\"string\",\"description\":\"Task size as a decimal USDC string, such as \\\"1\\\" or \\\"0.5\\\". Do not also pass amount.\"},\"deadline\":{\"type\":\"string\",\"description\":\"Unix deadline in seconds. Do not also pass inSeconds.\"},\"inSeconds\":{\"type\":\"string\",\"description\":\"Seconds from now until the deadline. Do not also pass deadline.\"},\"spec\":{\"type\":\"string\",\"description\":\"Task text. The contract stores keccak256 of the UTF-8 bytes.\"},\"worker\":{\"type\":\"string\",\"description\":\"Worker address. When set, calls postAndAssign in one transaction. Omit for an open bounty.\"}},\"required\":[\"spec\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema a specific worker to an open task. Only the poster can do this, and only while the task is still unclaimed. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"},\"worker\":{\"type\":\"string\",\"pattern\":\"^0x[a-fA-F0-9]{40}$\",\"description\":\"Worker address (0x...).\"}},\"required\":[\"taskId\",\"worker\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema a disputed task. Only the arbiter can do this. workerShareBps is the worker's share in basis points (0 to 10000). Use sic_preview_resolve first. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"},\"workerShareBps\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10000,\"description\":\"Worker share in basis points (0-10000).\"}},\"required\":[\"taskId\",\"workerShareBps\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema an open task as the connected signer. The poster cannot claim their own task. Dry-run unless SIC_MCP_ALLOW_WRITES=true. Does not move USDC.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema a result for a task the signer has claimed. result is UTF-8 text, or a 0x-prefixed 32-byte hash. The contract stores keccak256 of text. Deadline is a unix timestamp in seconds. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"},\"result\":{\"type\":\"string\",\"description\":\"Result text, or a 0x bytes32 hash.\"}},\"required\":[\"taskId\",\"result\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema accepts a submission. Pays the worker the escrowed amount minus the snapshotted fee, and pays the fee to the treasury. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema or worker opens a dispute during the review window. reason is UTF-8 text or a 0x bytes32 hash. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"},\"reason\":{\"type\":\"string\",\"description\":\"Dispute reason text, or a 0x bytes32 hash.\"}},\"required\":[\"taskId\",\"reason\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema the deadline, return the full escrow to the poster if the task is still open or assigned and no result was submitted. Charges no fee. Deadline is unix seconds. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema cancels an unclaimed open task and receives the full amount back. Charges no fee. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema the review window, pay a submitted task like accept. Permissionless. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema one task. Amounts are base units. status is the on-chain lifecycle name. deadline, postedAt, and submittedAt are unix seconds (0 if unset).\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema a dispute split: what the worker gross/net, protocol fee, and poster refund would be if the arbiter resolved this task with the given worker share. workerBps is the worker's gross share in basis points (0 = full refund, 10000 = full worker payment, fee applied to the gross share only). Read-only; matches previewResolve on-chain and the numbers sic_resolve/sic_dispute settlement would produce. Use before sic_resolve to sanity-check a split.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"},\"workerBps\":{\"type\":\"string\",\"description\":\"Worker gross share in basis points, integer 0 to 10000 (5000 = 50%).\"}},\"required\":[\"taskId\",\"workerBps\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema every task id from 1 to nextTaskId-1. Amounts are base units. Suitable for the capped launch (at most 1,000 USDC locked).\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema",
@@ -264,7 +264,7 @@
     },
     {
       "seq": 6,
-      "ts": 1798185015.0432487,
+      "ts": 1798199116.543722,
       "direction": "client->server",
       "bytes": 165,
       "raw": "{\"method\":\"tools/call\",\"params\":{\"name\":\"sic_post_task\",\"arguments\":{\"amountUsdc\":\"1\",\"inSeconds\":\"86400\",\"spec\":\"REAL MCP stdio E2E task\"}},\"jsonrpc\":\"2.0\",\"id\":2}",
@@ -274,17 +274,17 @@
     },
     {
       "seq": 7,
-      "ts": 1798185015.2605307,
+      "ts": 1798199116.7409928,
       "direction": "server->client",
       "bytes": 616,
-      "raw": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"dryRun\\\": false,\\n  \\\"wouldCall\\\": \\\"postTask\\\",\\n  \\\"call\\\": \\\"postTask\\\",\\n  \\\"spec\\\": \\\"REAL MCP stdio E2E task\\\",\\n  \\\"worker\\\": null,\\n  \\\"amount\\\": \\\"1000000\\\",\\n  \\\"amountUsdc\\\": \\\"1.000000\\\",\\n  \\\"deadlineUnixSeconds\\\": \\\"1798271415\\\",\\n  \\\"fee\\\": \\\"5000\\\",\\n  \\\"feeUsdc\\\": \\\"0.005000\\\",\\n  \\\"workerNet\\\": \\\"995000\\\",\\n  \\\"workerNetUsdc\\\": \\\"0.995000\\\",\\n  \\\"needsApproval\\\": true,\\n  \\\"signerBalance\\\": \\\"10000000000\\\",\\n  \\\"taskId\\\": \\\"1\\\",\\n  \\\"tx\\\": \\\"0xe6b49852e4f107ceabe0822cb44204c8b681e510eb81ab1bff7cbb5eda69a628\\\"\\n}\"}]},\"jsonrpc\":\"2.0\",\"id\":2}",
+      "raw": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"dryRun\\\": false,\\n  \\\"wouldCall\\\": \\\"postTask\\\",\\n  \\\"call\\\": \\\"postTask\\\",\\n  \\\"spec\\\": \\\"REAL MCP stdio E2E task\\\",\\n  \\\"worker\\\": null,\\n  \\\"amount\\\": \\\"1000000\\\",\\n  \\\"amountUsdc\\\": \\\"1.000000\\\",\\n  \\\"deadlineUnixSeconds\\\": \\\"1798285516\\\",\\n  \\\"fee\\\": \\\"5000\\\",\\n  \\\"feeUsdc\\\": \\\"0.005000\\\",\\n  \\\"workerNet\\\": \\\"995000\\\",\\n  \\\"workerNetUsdc\\\": \\\"0.995000\\\",\\n  \\\"needsApproval\\\": true,\\n  \\\"signerBalance\\\": \\\"10000000000\\\",\\n  \\\"taskId\\\": \\\"1\\\",\\n  \\\"tx\\\": \\\"0x17b848a0feaaf08b46326df44f565fcf196b0a8d742175aaa008b44898ccae03\\\"\\n}\"}]},\"jsonrpc\":\"2.0\",\"id\":2}",
       "jsonrpc_id": 2,
       "method": null,
       "parse_ok": true
     },
     {
       "seq": 8,
-      "ts": 1798185015.3376317,
+      "ts": 1798199116.8262527,
       "direction": "client->server",
       "bytes": 153,
       "raw": "{\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"mcp\",\"version\":\"0.1.0\"}},\"jsonrpc\":\"2.0\",\"id\":0}",
@@ -294,7 +294,7 @@
     },
     {
       "seq": 9,
-      "ts": 1798185024.8646111,
+      "ts": 1798199126.6115463,
       "direction": "server->client",
       "bytes": 166,
       "raw": "{\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{\"listChanged\":true}},\"serverInfo\":{\"name\":\"sic-escrow\",\"version\":\"0.3.0\"}},\"jsonrpc\":\"2.0\",\"id\":0}",
@@ -304,7 +304,7 @@
     },
     {
       "seq": 10,
-      "ts": 1798185024.8652153,
+      "ts": 1798199126.6122005,
       "direction": "client->server",
       "bytes": 55,
       "raw": "{\"method\":\"notifications/initialized\",\"jsonrpc\":\"2.0\"}",
@@ -314,7 +314,7 @@
     },
     {
       "seq": 11,
-      "ts": 1798185024.8653092,
+      "ts": 1798199126.6123543,
       "direction": "client->server",
       "bytes": 47,
       "raw": "{\"method\":\"tools/list\",\"jsonrpc\":\"2.0\",\"id\":1}",
@@ -324,7 +324,7 @@
     },
     {
       "seq": 12,
-      "ts": 1798185024.8723993,
+      "ts": 1798199126.6203177,
       "direction": "server->client",
       "bytes": 9294,
       "raw": "{\"result\":{\"tools\":[{\"name\":\"sic_config\",\"description\":\"Read SIC escrow configuration: chain, USDC, fee in bps, per-task cap, TVL cap, pause flag, and whether writes are enabled. Amounts are base units. Does not spend funds or reveal a key. Chain 8453 (Base mainnet) requires SIC_MAINNET=true.\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema the protocol fee and worker net for a new task at the current fee rate. Pass amount as a positive integer in base units, or amountUsdc as a decimal USDC string. Not both. USDC has 6 decimals, so 1 USDC = 1000000 base units and \\\"1.5\\\" USDC = 1500000 base units. This does not lock funds. The fee is amount * feeBps / 10000, rounded down.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"amount\":{\"type\":\"string\",\"description\":\"Task size in base units. USDC has 6 decimals: 1 USDC = 1000000. Do not also pass amountUsdc.\"},\"amountUsdc\":{\"type\":\"string\",\"description\":\"Task size as a decimal USDC string, such as \\\"1\\\" or \\\"0.5\\\". Do not also pass amount.\"}},\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema USDC in a new SIC task. Pass amount as a positive integer in base units, or amountUsdc as a decimal USDC string. Not both. USDC has 6 decimals, so 1 USDC = 1000000 base units and \\\"1.5\\\" USDC = 1500000 base units. Pass deadline as a unix timestamp in seconds, or inSeconds as seconds from now. Not both. If worker is set, the hire is atomic (postAndAssign) so a claim cannot front-run it. Dry-run unless SIC_MCP_ALLOW_WRITES=true. Refuses amounts above SIC_MCP_MAX_TASK_USDC (default 5 USDC) and above the on-chain per-task or TVL caps.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"amount\":{\"type\":\"string\",\"description\":\"Task size in base units. USDC has 6 decimals: 1 USDC = 1000000. Do not also pass amountUsdc.\"},\"amountUsdc\":{\"type\":\"string\",\"description\":\"Task size as a decimal USDC string, such as \\\"1\\\" or \\\"0.5\\\". Do not also pass amount.\"},\"deadline\":{\"type\":\"string\",\"description\":\"Unix deadline in seconds. Do not also pass inSeconds.\"},\"inSeconds\":{\"type\":\"string\",\"description\":\"Seconds from now until the deadline. Do not also pass deadline.\"},\"spec\":{\"type\":\"string\",\"description\":\"Task text. The contract stores keccak256 of the UTF-8 bytes.\"},\"worker\":{\"type\":\"string\",\"description\":\"Worker address. When set, calls postAndAssign in one transaction. Omit for an open bounty.\"}},\"required\":[\"spec\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema a specific worker to an open task. Only the poster can do this, and only while the task is still unclaimed. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"},\"worker\":{\"type\":\"string\",\"pattern\":\"^0x[a-fA-F0-9]{40}$\",\"description\":\"Worker address (0x...).\"}},\"required\":[\"taskId\",\"worker\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema a disputed task. Only the arbiter can do this. workerShareBps is the worker's share in basis points (0 to 10000). Use sic_preview_resolve first. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"},\"workerShareBps\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10000,\"description\":\"Worker share in basis points (0-10000).\"}},\"required\":[\"taskId\",\"workerShareBps\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema an open task as the connected signer. The poster cannot claim their own task. Dry-run unless SIC_MCP_ALLOW_WRITES=true. Does not move USDC.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema a result for a task the signer has claimed. result is UTF-8 text, or a 0x-prefixed 32-byte hash. The contract stores keccak256 of text. Deadline is a unix timestamp in seconds. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"},\"result\":{\"type\":\"string\",\"description\":\"Result text, or a 0x bytes32 hash.\"}},\"required\":[\"taskId\",\"result\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema accepts a submission. Pays the worker the escrowed amount minus the snapshotted fee, and pays the fee to the treasury. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema or worker opens a dispute during the review window. reason is UTF-8 text or a 0x bytes32 hash. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"},\"reason\":{\"type\":\"string\",\"description\":\"Dispute reason text, or a 0x bytes32 hash.\"}},\"required\":[\"taskId\",\"reason\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema the deadline, return the full escrow to the poster if the task is still open or assigned and no result was submitted. Charges no fee. Deadline is unix seconds. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema cancels an unclaimed open task and receives the full amount back. Charges no fee. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema the review window, pay a submitted task like accept. Permissionless. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema one task. Amounts are base units. status is the on-chain lifecycle name. deadline, postedAt, and submittedAt are unix seconds (0 if unset).\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema a dispute split: what the worker gross/net, protocol fee, and poster refund would be if the arbiter resolved this task with the given worker share. workerBps is the worker's gross share in basis points (0 = full refund, 10000 = full worker payment, fee applied to the gross share only). Read-only; matches previewResolve on-chain and the numbers sic_resolve/sic_dispute settlement would produce. Use before sic_resolve to sanity-check a split.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"},\"workerBps\":{\"type\":\"string\",\"description\":\"Worker gross share in basis points, integer 0 to 10000 (5000 = 50%).\"}},\"required\":[\"taskId\",\"workerBps\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema every task id from 1 to nextTaskId-1. Amounts are base units. Suitable for the capped launch (at most 1,000 USDC locked).\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema",
@@ -334,7 +334,7 @@
     },
     {
       "seq": 13,
-      "ts": 1798185024.8746789,
+      "ts": 1798199126.6226165,
       "direction": "client->server",
       "bytes": 104,
       "raw": "{\"method\":\"tools/call\",\"params\":{\"name\":\"sic_claim\",\"arguments\":{\"taskId\":\"1\"}},\"jsonrpc\":\"2.0\",\"id\":2}",
@@ -344,17 +344,17 @@
     },
     {
       "seq": 14,
-      "ts": 1798185025.0096393,
+      "ts": 1798199126.7781084,
       "direction": "server->client",
       "bytes": 261,
-      "raw": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"dryRun\\\": false,\\n  \\\"taskId\\\": \\\"1\\\",\\n  \\\"tx\\\": \\\"0xd72d8a6b12d634cd3d2e0652d21126758184155ae14b3da85a70dadc7e96f81a\\\",\\n  \\\"status\\\": \\\"Assigned\\\",\\n  \\\"amount\\\": \\\"1000000\\\"\\n}\"}]},\"jsonrpc\":\"2.0\",\"id\":2}",
+      "raw": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"dryRun\\\": false,\\n  \\\"taskId\\\": \\\"1\\\",\\n  \\\"tx\\\": \\\"0xfff3d81b2212a06af4b9253789738f84a9e899b3779120ce34f4ea2e7bbec07c\\\",\\n  \\\"status\\\": \\\"Assigned\\\",\\n  \\\"amount\\\": \\\"1000000\\\"\\n}\"}]},\"jsonrpc\":\"2.0\",\"id\":2}",
       "jsonrpc_id": 2,
       "method": null,
       "parse_ok": true
     },
     {
       "seq": 15,
-      "ts": 1798185025.0108714,
+      "ts": 1798199126.7788785,
       "direction": "client->server",
       "bytes": 152,
       "raw": "{\"method\":\"tools/call\",\"params\":{\"name\":\"sic_submit\",\"arguments\":{\"taskId\":\"1\",\"result\":\"REAL MCP stdio E2E result verified.\"}},\"jsonrpc\":\"2.0\",\"id\":3}",
@@ -364,17 +364,17 @@
     },
     {
       "seq": 16,
-      "ts": 1798185025.0366871,
+      "ts": 1798199126.828912,
       "direction": "server->client",
       "bytes": 318,
-      "raw": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"dryRun\\\": false,\\n  \\\"taskId\\\": \\\"1\\\",\\n  \\\"result\\\": \\\"REAL MCP stdio E2E result verified.\\\",\\n  \\\"tx\\\": \\\"0x711c40298eefe443f9ae4c65a19bcba767a192c04e7f413584d973161347d39c\\\",\\n  \\\"status\\\": \\\"Submitted\\\",\\n  \\\"amount\\\": \\\"1000000\\\"\\n}\"}]},\"jsonrpc\":\"2.0\",\"id\":3}",
+      "raw": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"dryRun\\\": false,\\n  \\\"taskId\\\": \\\"1\\\",\\n  \\\"result\\\": \\\"REAL MCP stdio E2E result verified.\\\",\\n  \\\"tx\\\": \\\"0x92d9d9a677942a4c3a03c01d6baa9b879ad38daa962355810ba7d0f40613c100\\\",\\n  \\\"status\\\": \\\"Submitted\\\",\\n  \\\"amount\\\": \\\"1000000\\\"\\n}\"}]},\"jsonrpc\":\"2.0\",\"id\":3}",
       "jsonrpc_id": 3,
       "method": null,
       "parse_ok": true
     },
     {
       "seq": 17,
-      "ts": 1798185025.1321032,
+      "ts": 1798199126.9341865,
       "direction": "client->server",
       "bytes": 153,
       "raw": "{\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"mcp\",\"version\":\"0.1.0\"}},\"jsonrpc\":\"2.0\",\"id\":0}",
@@ -384,7 +384,7 @@
     },
     {
       "seq": 18,
-      "ts": 1798185034.9855022,
+      "ts": 1798199136.5102446,
       "direction": "server->client",
       "bytes": 166,
       "raw": "{\"result\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{\"listChanged\":true}},\"serverInfo\":{\"name\":\"sic-escrow\",\"version\":\"0.3.0\"}},\"jsonrpc\":\"2.0\",\"id\":0}",
@@ -394,7 +394,7 @@
     },
     {
       "seq": 19,
-      "ts": 1798185034.9871747,
+      "ts": 1798199136.5168927,
       "direction": "client->server",
       "bytes": 55,
       "raw": "{\"method\":\"notifications/initialized\",\"jsonrpc\":\"2.0\"}",
@@ -404,7 +404,7 @@
     },
     {
       "seq": 20,
-      "ts": 1798185034.9876928,
+      "ts": 1798199136.5171459,
       "direction": "client->server",
       "bytes": 47,
       "raw": "{\"method\":\"tools/list\",\"jsonrpc\":\"2.0\",\"id\":1}",
@@ -414,7 +414,7 @@
     },
     {
       "seq": 21,
-      "ts": 1798185034.9948342,
+      "ts": 1798199136.5256891,
       "direction": "server->client",
       "bytes": 9294,
       "raw": "{\"result\":{\"tools\":[{\"name\":\"sic_config\",\"description\":\"Read SIC escrow configuration: chain, USDC, fee in bps, per-task cap, TVL cap, pause flag, and whether writes are enabled. Amounts are base units. Does not spend funds or reveal a key. Chain 8453 (Base mainnet) requires SIC_MAINNET=true.\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema the protocol fee and worker net for a new task at the current fee rate. Pass amount as a positive integer in base units, or amountUsdc as a decimal USDC string. Not both. USDC has 6 decimals, so 1 USDC = 1000000 base units and \\\"1.5\\\" USDC = 1500000 base units. This does not lock funds. The fee is amount * feeBps / 10000, rounded down.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"amount\":{\"type\":\"string\",\"description\":\"Task size in base units. USDC has 6 decimals: 1 USDC = 1000000. Do not also pass amountUsdc.\"},\"amountUsdc\":{\"type\":\"string\",\"description\":\"Task size as a decimal USDC string, such as \\\"1\\\" or \\\"0.5\\\". Do not also pass amount.\"}},\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema USDC in a new SIC task. Pass amount as a positive integer in base units, or amountUsdc as a decimal USDC string. Not both. USDC has 6 decimals, so 1 USDC = 1000000 base units and \\\"1.5\\\" USDC = 1500000 base units. Pass deadline as a unix timestamp in seconds, or inSeconds as seconds from now. Not both. If worker is set, the hire is atomic (postAndAssign) so a claim cannot front-run it. Dry-run unless SIC_MCP_ALLOW_WRITES=true. Refuses amounts above SIC_MCP_MAX_TASK_USDC (default 5 USDC) and above the on-chain per-task or TVL caps.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"amount\":{\"type\":\"string\",\"description\":\"Task size in base units. USDC has 6 decimals: 1 USDC = 1000000. Do not also pass amountUsdc.\"},\"amountUsdc\":{\"type\":\"string\",\"description\":\"Task size as a decimal USDC string, such as \\\"1\\\" or \\\"0.5\\\". Do not also pass amount.\"},\"deadline\":{\"type\":\"string\",\"description\":\"Unix deadline in seconds. Do not also pass inSeconds.\"},\"inSeconds\":{\"type\":\"string\",\"description\":\"Seconds from now until the deadline. Do not also pass deadline.\"},\"spec\":{\"type\":\"string\",\"description\":\"Task text. The contract stores keccak256 of the UTF-8 bytes.\"},\"worker\":{\"type\":\"string\",\"description\":\"Worker address. When set, calls postAndAssign in one transaction. Omit for an open bounty.\"}},\"required\":[\"spec\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema a specific worker to an open task. Only the poster can do this, and only while the task is still unclaimed. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"},\"worker\":{\"type\":\"string\",\"pattern\":\"^0x[a-fA-F0-9]{40}$\",\"description\":\"Worker address (0x...).\"}},\"required\":[\"taskId\",\"worker\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema a disputed task. Only the arbiter can do this. workerShareBps is the worker's share in basis points (0 to 10000). Use sic_preview_resolve first. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"},\"workerShareBps\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":10000,\"description\":\"Worker share in basis points (0-10000).\"}},\"required\":[\"taskId\",\"workerShareBps\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema an open task as the connected signer. The poster cannot claim their own task. Dry-run unless SIC_MCP_ALLOW_WRITES=true. Does not move USDC.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema a result for a task the signer has claimed. result is UTF-8 text, or a 0x-prefixed 32-byte hash. The contract stores keccak256 of text. Deadline is a unix timestamp in seconds. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"},\"result\":{\"type\":\"string\",\"description\":\"Result text, or a 0x bytes32 hash.\"}},\"required\":[\"taskId\",\"result\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema accepts a submission. Pays the worker the escrowed amount minus the snapshotted fee, and pays the fee to the treasury. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema or worker opens a dispute during the review window. reason is UTF-8 text or a 0x bytes32 hash. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"},\"reason\":{\"type\":\"string\",\"description\":\"Dispute reason text, or a 0x bytes32 hash.\"}},\"required\":[\"taskId\",\"reason\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema the deadline, return the full escrow to the poster if the task is still open or assigned and no result was submitted. Charges no fee. Deadline is unix seconds. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema cancels an unclaimed open task and receives the full amount back. Charges no fee. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema the review window, pay a submitted task like accept. Permissionless. Dry-run unless SIC_MCP_ALLOW_WRITES=true.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema one task. Amounts are base units. status is the on-chain lifecycle name. deadline, postedAt, and submittedAt are unix seconds (0 if unset).\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"}},\"required\":[\"taskId\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema a dispute split: what the worker gross/net, protocol fee, and poster refund would be if the arbiter resolved this task with the given worker share. workerBps is the worker's gross share in basis points (0 = full refund, 10000 = full worker payment, fee applied to the gross share only). Read-only; matches previewResolve on-chain and the numbers sic_resolve/sic_dispute settlement would produce. Use before sic_resolve to sanity-check a split.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\",\"description\":\"Task id as a positive integer. The first task is 1.\"},\"workerBps\":{\"type\":\"string\",\"description\":\"Worker gross share in basis points, integer 0 to 10000 (5000 = 50%).\"}},\"required\":[\"taskId\",\"workerBps\"],\"additionalProperties\":false,\"$schema\":\"http://json-schema.org/draft-07/schema every task id from 1 to nextTaskId-1. Amounts are base units. Suitable for the capped launch (at most 1,000 USDC locked).\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema",
@@ -424,7 +424,7 @@
     },
     {
       "seq": 22,
-      "ts": 1798185034.998667,
+      "ts": 1798199136.5315824,
       "direction": "client->server",
       "bytes": 105,
       "raw": "{\"method\":\"tools/call\",\"params\":{\"name\":\"sic_accept\",\"arguments\":{\"taskId\":\"1\"}},\"jsonrpc\":\"2.0\",\"id\":2}",
@@ -434,10 +434,10 @@
     },
     {
       "seq": 23,
-      "ts": 1798185035.1405952,
+      "ts": 1798199136.7021222,
       "direction": "server->client",
       "bytes": 255,
-      "raw": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"dryRun\\\": false,\\n  \\\"taskId\\\": \\\"1\\\",\\n  \\\"tx\\\": \\\"0x27d674f15445b994bdb376ed2a1d76d2dbd93f4b7f2918bd7e02afc7f3e91b39\\\",\\n  \\\"status\\\": \\\"Accepted\\\",\\n  \\\"amount\\\": \\\"0\\\"\\n}\"}]},\"jsonrpc\":\"2.0\",\"id\":2}",
+      "raw": "{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"dryRun\\\": false,\\n  \\\"taskId\\\": \\\"1\\\",\\n  \\\"tx\\\": \\\"0xb0a112996f00b928f242eeb716666356509a6b58dc66bb9bc1407504fe9da3fe\\\",\\n  \\\"status\\\": \\\"Accepted\\\",\\n  \\\"amount\\\": \\\"0\\\"\\n}\"}]},\"jsonrpc\":\"2.0\",\"id\":2}",
       "jsonrpc_id": 2,
       "method": null,
       "parse_ok": true
