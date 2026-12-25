@@ -76,6 +76,7 @@ class GuardPolicy:
     approval_manager: ApprovalManager | None = None
     approval_required: bool = False
     approval_token: str | None = None
+    approval_signing_key: str | None = None
     on_pre_call: Callable[[str, dict], None] | None = None
 
 
@@ -134,7 +135,7 @@ def guard_tool_call(
             raise RuntimeError("approval_required without ApprovalManager (fail closed)")
         try:
             p.approval_manager.verify_and_consume(
-                tool, params, supplied_token, expected_secret=p.approval_token
+                tool, params, supplied_token, expected_secret=p.approval_signing_key
             )
         except Exception:
             if reservation is not None:

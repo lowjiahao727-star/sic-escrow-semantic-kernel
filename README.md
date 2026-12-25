@@ -7,7 +7,7 @@
 - **ElizaOS** — 15 Actions through `guard_tool_call`, with negative tests
 - **Semantic Kernel** — 15 SK functions + deterministic and optional real-LLM paths
 
-Install: `pip install sic-escrow-semantic-kernel` (or `pip install sic-guardrails` for the core alone).
+Install from source (Python 3.11+): `git clone https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel && cd sic-escrow-semantic-kernel && pip install -e .` (PyPI packages `sic-escrow-semantic-kernel` / `sic-guardrails` are **not published yet**; until then install from the repo, not PyPI).
 
 ## Install
 
@@ -19,7 +19,7 @@ pip install -e ".[dev]"     # from a clone (Python 3.11-3.13)
 
 ## Adapters
 
-- `adapters/claude-cursor/.mcp.json` — two `sic-escrow-mcp` servers (poster / worker, distinct signers), fail-closed `SIC_MCP_ALLOW_WRITES=false` / `SIC_MAINNET=true`.
+- `adapters/claude-cursor/.mcp.json` — two `sic-escrow-mcp` servers (poster / worker, distinct signers), fail-closed `SIC_MCP_ALLOW_WRITES=false` / `SIC_MAINNET=true`; `adapters/claude-cursor/demo.sh` runs a real dual-MCP-stdio lifecycle (evidence: `verification-report/claude-cursor-stdio.json`).
 - `adapters/elizaos/plugin-sic-escrow-guardrails.py` — 15 Actions calling `guard_tool_call` before forwarding to `npx -y sic-escrow-mcp@0.1.0`.
 - `src/sic_semantic_kernel/` — Semantic Kernel plugin built on the same guardrails.
 

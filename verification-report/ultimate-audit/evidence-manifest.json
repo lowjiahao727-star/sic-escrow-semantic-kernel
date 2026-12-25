@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "binding": "bundle_tree_sha=SHA256 of sorted (path:sha256) over all evidence files excluding this manifest; stable under amend. External CI attestation binds full commit SHA.",
-  "bundle_tree_sha": "71cb9aa120689a6bfafbaaf593d2a2d84690076766e01522bca52d7fcee23c6c",
+  "bundle_tree_sha": "1964a87d100f687ac94dcf8b0870fe1c96b2d6617aec9b4f8a1eb73fc11e17de",
   "ci": {
     "commit_sha": "30757ac71842aef29e96dadd5e90ad2d32b0b8f9",
     "workflow_run_id": 51270351554,
@@ -77,69 +77,21 @@
       "category": "immutable_evidence"
     },
     {
-      "path": "verification-report/round-2/README-consistency.md",
-      "sha256": "dfb03b9c3adf59c5fdad47c4c489035b9229af9b2415b36e513535c396368e52",
-      "bytes": 1277,
+      "path": "verification-report/claude-cursor-stdio.json",
+      "sha256": "57a69fe8cb7b891d05a58e55862c5a4336878b74502857dd7709decfbc119be0",
+      "bytes": 3152,
       "category": "immutable_evidence"
     },
     {
-      "path": "verification-report/round-2/audit-validation.json",
-      "sha256": "e89e63e17743337e71948a5309e4c71353de4e5be573d61bb1b0c3839d7bce4f",
-      "bytes": 859,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/round-2/final-report.md",
-      "sha256": "0058299a3ab6fb08cd9d4d24910641e7a262cfeb4de50661392bc03edde62351",
-      "bytes": 1341,
+      "path": "verification-report/live-llm-guardrails.json",
+      "sha256": "f53527ef110d0129ec86e06f543cb26655ddf9d80f5212541144d552f4f41101",
+      "bytes": 4234,
       "category": "immutable_evidence"
     },
     {
       "path": "verification-report/round-2/kernel-authorization.json",
       "sha256": "b065446709790c6bf5613e42ee05baaaa18df777e9cf66acc21245c4305e14c3",
       "bytes": 1007,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/round-2/mcp-version-check.json",
-      "sha256": "93fdd1fc476907f060ab5f803ea0ed0265162fc3707f459cb63e27058d4516f0",
-      "bytes": 541,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/round-2/network-matrix.json",
-      "sha256": "94c4ee654dec5b2281e5dbe57431c9b275937d729c2f83628c433d87c8f2345f",
-      "bytes": 829,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/round-2/reliability-results.json",
-      "sha256": "36fa316a65ed34647581bdd606e9fca4a4996bcb31837840212d67bfbd720ffb",
-      "bytes": 507,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/round-2/role-matrix.json",
-      "sha256": "334af2882b95462187c5e70c2c3b2abafba7bf8da92c2e28ea7b169a98063575",
-      "bytes": 1057,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/round-2/scorecard-integrity.json",
-      "sha256": "970dde4647b226fc1bcd1d85ee0969d2f8e4c2c5e0e9db5a5c61894b5783aa3f",
-      "bytes": 2303,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/round-2/secret-redaction.json",
-      "sha256": "b7e08843661ea03428fe31b826bded4e0ee4ea8ed8499ebcade01fc431038b57",
-      "bytes": 556,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/round-2/security-review.md",
-      "sha256": "fa51fdf03bc23119f813ec1d236d4cc1b1ada8fd55ea14cc13395871749420c6",
-      "bytes": 2153,
       "category": "immutable_evidence"
     },
     {
@@ -167,39 +119,9 @@
       "category": "immutable_evidence"
     },
     {
-      "path": "verification-report/ultimate/final-competitive-report.md",
-      "sha256": "2c5827aea5c6552a27ad0f5263ce327ba620444191765ef3ab6c85fb1e74d387",
-      "bytes": 2390,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/ultimate/final-scorecard.json",
-      "sha256": "0ebf28eceb392bbf16aa0ef0ace20bdee6bee927f0a7e658dc2ee7329435f929",
-      "bytes": 604,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/ultimate/remaining-gaps.md",
-      "sha256": "e26d261bade528ea452d67b13ba56258e49d77ead77c61e6bc7004b072a79c84",
-      "bytes": 1182,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/ultimate/reproducibility-report.md",
-      "sha256": "8e161a0ea2f4ac7b215baa547382abf41c436849535c0efe2bfe33ba4643c796",
-      "bytes": 1944,
-      "category": "immutable_evidence"
-    },
-    {
       "path": "verification-report/ultimate/security-attacks.json",
       "sha256": "ba2398d7a43d45d9118ff2359f9ab72326f016deb92f1537c77896c94efc085a",
       "bytes": 7289,
-      "category": "immutable_evidence"
-    },
-    {
-      "path": "verification-report/ultimate/security-threat-model.md",
-      "sha256": "c38d8cffb0d12927cbce71aa03fdf4d197db59b02c34d94b85440ebbc5caff11",
-      "bytes": 3942,
       "category": "immutable_evidence"
     },
     {

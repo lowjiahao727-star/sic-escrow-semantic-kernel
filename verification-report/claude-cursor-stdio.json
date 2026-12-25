@@ -1,0 +1,117 @@
+{
+  "mode": "Claude/Cursor .mcp.json -> two real MCP stdio servers (poster/worker)",
+  "checks": {
+    "poster_tools_15": true,
+    "readonly_dry_run_no_tx": true,
+    "worker_tools_15": true,
+    "status_accepted": true,
+    "balances_exact": true,
+    "all_receipts_ok": true
+  },
+  "delta_base": {
+    "poster": -1000000,
+    "worker": 995000,
+    "treasury": 5000,
+    "escrow": 0
+  },
+  "transcript": [
+    {
+      "mode": "SIC_MCP_ALLOW_WRITES=false (from .mcp.json)",
+      "tool": "sic_post_task",
+      "result": {
+        "dryRun": true,
+        "writesEnabled": false,
+        "wouldCall": "postTask",
+        "note": "No transaction was sent. Set SIC_MCP_ALLOW_WRITES=true to broadcast. The private key is never returned.",
+        "call": "postTask",
+        "spec": "readonly check",
+        "worker": null,
+        "amount": "1000000",
+        "amountUsdc": "1.000000",
+        "deadlineUnixSeconds": "1798200684",
+        "fee": "5000",
+        "feeUsdc": "0.005000",
+        "workerNet": "995000",
+        "workerNetUsdc": "0.995000",
+        "needsApproval": true,
+        "signerBalance": "10000000000"
+      }
+    },
+    {
+      "client": "poster",
+      "server": "sic-poster",
+      "tool": "sic_post_task",
+      "arguments": {
+        "amountUsdc": "1",
+        "inSeconds": "3600",
+        "spec": "claude mcp dual-stdio"
+      },
+      "response": {
+        "dryRun": false,
+        "wouldCall": "postTask",
+        "call": "postTask",
+        "spec": "claude mcp dual-stdio",
+        "worker": null,
+        "amount": "1000000",
+        "amountUsdc": "1.000000",
+        "deadlineUnixSeconds": "1798200698",
+        "fee": "5000",
+        "feeUsdc": "0.005000",
+        "workerNet": "995000",
+        "workerNetUsdc": "0.995000",
+        "needsApproval": true,
+        "signerBalance": "10000000000",
+        "taskId": "1",
+        "tx": "0x3d0d3241e0bb47dcbbd443e3d34ce18b52aa5e3d1081d552ca72509fd59e9bab"
+      }
+    },
+    {
+      "client": "worker",
+      "server": "sic-worker",
+      "tool": "sic_claim",
+      "arguments": {
+        "taskId": "1"
+      },
+      "response": {
+        "dryRun": false,
+        "taskId": "1",
+        "tx": "0x04da9231f2b19af3d7b6753c10d5958a3cad04dc07dfd2cafe0d948b4ccacc78",
+        "status": "Assigned",
+        "amount": "1000000"
+      }
+    },
+    {
+      "client": "worker",
+      "server": "sic-worker",
+      "tool": "sic_submit",
+      "arguments": {
+        "taskId": "1",
+        "result": "Claude adapter result"
+      },
+      "response": {
+        "dryRun": false,
+        "taskId": "1",
+        "result": "Claude adapter result",
+        "tx": "0xcb3eafdd718d4169633cc24780077909e33e7d05234fd6828f341841c37a5e65",
+        "status": "Submitted",
+        "amount": "1000000"
+      }
+    },
+    {
+      "client": "poster",
+      "server": "sic-poster",
+      "tool": "sic_accept",
+      "arguments": {
+        "taskId": "1"
+      },
+      "response": {
+        "dryRun": false,
+        "taskId": "1",
+        "tx": "0x11a4cdd7718dc9897d9134dd82d6813010765856e9ef73c5151f7e409b060084",
+        "status": "Accepted",
+        "amount": "0"
+      }
+    }
+  ],
+  "passed": true
+}

@@ -51,4 +51,5 @@ def test_claude_cursor_demo_exists():
     root = ROOT / "adapters/claude-cursor"
     assert (root / ".mcp.json").exists()
     assert (root / "demo.sh").exists()
-    assert "quickstart.sh" in (root / "demo.sh").read_text()
+    assert "demo_stdio.py" in (root / "demo.sh").read_text()
+    assert (root / "demo_stdio.py").exists()
