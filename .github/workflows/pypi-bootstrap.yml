@@ -50,20 +50,21 @@ jobs:
           ''')
           subprocess.run([sys.executable, '-m', 'build', '--outdir', '/tmp/dist-guardrails', str(p)], check=True)
           PY
-      - name: Run PyPI registration + upload (xvfb)
+      - name: Run PyPI registration + upload (xvfb, GitHub egress IP)
         run: |
+          xvfb-run -a -s "-screen 0 1366x900x24" python ci/pypi_register_gh.py || true
+          ls -la /tmp/pypi_reg_gh || true
           xvfb-run -a -s "-screen 0 1366x900x24" python ci/pypi_bootstrap.py || true
-          ls -la /tmp/pypi_work || true
       - name: Upload evidence + encrypted recovery
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pypi-bootstrap-output
           path: |
-            /tmp/pypi_work/pypi_proof.json
-            /tmp/pypi_work/encrypted_recovery.bin
-            /tmp/pypi_work/post_reg.html
-            /tmp/pypi_work/twofa_page.html
-            /tmp/pypi_work/token_page.html
+            /tmp/pypi_reg_gh/pypi_proof.json
+            /tmp/pypi_reg_gh/encrypted_recovery.bin
+            /tmp/pypi_reg_gh/post_reg.html
+            /tmp/pypi_reg_gh/twofa_page.html
+            /tmp/pypi_reg_gh/token_page.html
           if-no-files-found: warn
           retention-days: 1
