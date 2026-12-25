@@ -26,6 +26,7 @@ jobs:
       - name: Install deps
         run: |
           pip install playwright playwright-stealth pyotp build twine setuptools wheel
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb >/dev/null
           playwright install --with-deps chromium
       - name: Build distributions
         run: |
