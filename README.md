@@ -7,7 +7,7 @@
 - **ElizaOS** — 15 Actions through `guard_tool_call`, with negative tests
 - **Semantic Kernel** — 15 SK functions + deterministic and optional real-LLM paths
 
-Install from source (Python 3.11+): `git clone https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel && cd sic-escrow-semantic-kernel && pip install -e .` (PyPI packages `sic-escrow-semantic-kernel` / `sic-guardrails` are **not published yet**; until then install from the repo, not PyPI).
+Install: `pip install sic-escrow-semantic-kernel` (or `pip install sic-guardrails` for the framework-agnostic core alone). PyPI: https://pypi.org/project/sic-escrow-semantic-kernel/0.1.0/ , https://pypi.org/project/sic-guardrails/0.1.0/
 
 ## Install
 
