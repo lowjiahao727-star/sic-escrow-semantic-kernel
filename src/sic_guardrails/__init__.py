@@ -1,8 +1,10 @@
 """Framework-agnostic production guardrails for SIC escrow MCP tools.
 
-Two public functions:
+Public API:
 
-    guard_tool_call(role, tool, args, *, policy=None) -> GuardDecision
+    run_guarded(role, tool, args, forward_fn, policy=None, *, expected=None)
+    run_guarded_async(...)  # async variant
+    guard_tool_call(role, tool, args, *, policy=None) -> GuardDecision  # low-level primitive
     verify_settlement(receipts, *, expected=None) -> VerificationResult
 
 No Semantic Kernel dependency. Any framework (Claude Desktop, Cursor,
@@ -14,6 +16,7 @@ from __future__ import annotations
 
 import inspect
 import os
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -65,6 +68,7 @@ __all__ = [
     "redact",
     "role_matrix",
     "run_guarded",
+    "run_guarded_async",
     "usdc_balance",
     "verify_settlement",
 ]
@@ -103,6 +107,33 @@ class VerificationResult:
     details: dict = field(default_factory=dict)
 
 
+def _validated_amount_base(params: dict[str, Any]) -> int | None:
+    """Validate amount/amountUsdc exactly like the upstream parseAmount.
+
+    - `amount` is a base-unit integer STRING matching ^[1-9]\\d*$ (no int,
+      no bool, no float);
+    - `amountUsdc` / `amount_usdc` is a decimal STRING with at most 6 decimals;
+    - passing both is rejected.
+    """
+    raw_amount = params.get("amount")
+    raw_usdc = params.get("amountUsdc")
+    raw_usdc2 = params.get("amount_usdc")
+    if raw_amount is not None and (raw_usdc is not None or raw_usdc2 is not None):
+        raise ValueError("pass amount or amountUsdc, not both")
+    if raw_amount is not None:
+        if (isinstance(raw_amount, bool) or not isinstance(raw_amount, str)
+                or not re.fullmatch(r"[1-9]\d*", raw_amount)):
+            raise ValueError("amount must be a base-unit integer string matching ^[1-9]\\d*$")
+        return int(raw_amount)
+    raw = raw_usdc if raw_usdc is not None else raw_usdc2
+    if raw is not None:
+        if isinstance(raw, bool) or not isinstance(raw, str):
+            raise ValueError("amountUsdc must be a decimal string")
+        from .tools_helpers import usdc_to_base
+        return usdc_to_base(raw)
+    return None
+
+
 def guard_tool_call(
     role: str,
     tool: str,
@@ -110,33 +141,31 @@ def guard_tool_call(
     *,
     policy: GuardPolicy | None = None,
 ) -> GuardDecision:
-    """Pre-dispatch authorization + budget reservation + approval consumption.
+    """Low-level primitive: pre-dispatch authorization + budget reservation.
 
-    Returns a GuardDecision whose `reservation` must be passed to
-    `policy.budget.commit(...)` / `release(...)` / `mark_uncertain(...)` after
-    the MCP call. Raises GuardError subclasses on denial (fail closed).
+    **The returned `reservation` MUST be settled by the caller** with
+    `policy.budget.commit(...)` / `release(...)` / `mark_uncertain(...)`
+    after the MCP call; otherwise the reservation stays held forever.
+    Prefer `run_guarded` / `run_guarded_async`, which guard, forward and
+    settle the budget in one step. Raises GuardError subclasses on denial.
     """
     p = policy or GuardPolicy()
     rpc_url = p.rpc_url or os.getenv("SIC_RPC_URL")
     if rpc_url:
         assert_rpc_allowed(rpc_url, mainnet_authorized=p.mainnet_authorized)
     params = dict(args or {})
-    if params.get("amount") is not None and params.get("amountUsdc") is not None:
-        raise ValueError("pass amount or amountUsdc, not both")
+    amount_base = _validated_amount_base(params)
     assert_role_key_binding(
         role, tool, allow_writes=p.allow_writes, has_key=p.has_key,
         mainnet_authorized=p.mainnet_authorized,
     )
-    supplied_token = params.pop("approval_token", None)
+    supplied_token = params.pop("approval_token", None) or p.approval_token
     if p.on_pre_call is not None:
         p.on_pre_call(tool, params)
     reservation = None
     if p.budget is not None:
-        amount = params.get("amount") or params.get("amountUsdc") or params.get("amount_usdc")
-        if amount is not None:
-            from .tools_helpers import usdc_to_base  # type: ignore[import-not-found]
-            base = usdc_to_base(str(amount)) if "amount" not in params else int(amount)
-            reservation = p.budget.reserve(role, tool, base, approved=p.approval_required)
+        if amount_base is not None:
+            reservation = p.budget.reserve(role, tool, amount_base, approved=p.approval_required)
         elif tool in WRITE_TOOLS:
             p.budget.record_operation(role, tool)
     if p.approval_required:
@@ -156,7 +185,7 @@ def guard_tool_call(
 
 
 def _classify_forward_result(
-    result: Any, expected: dict[str, Any] | None,
+    result: Any, expected: dict[str, Any] | None, tool: str | None = None,
 ) -> tuple[str, str]:
     """Classify a forward_fn result as commit / release / uncertain."""
     if not isinstance(result, dict):
@@ -169,6 +198,11 @@ def _classify_forward_result(
     tx = result.get("tx") or result.get("transactionHash")
     receipt = result.get("receipt")
     exp = dict(expected or {})
+    if tool and not exp.get("events") and not exp.get("event"):
+        from .events import WRITE_TOOL_EVENTS
+        sig = WRITE_TOOL_EVENTS.get(tool)
+        if sig:
+            exp["event"] = sig
     if receipt is None and isinstance(tx, str) and exp.get("receipt_fetcher") and exp.get("rpc_url"):
         try:
             receipt = exp["receipt_fetcher"](exp["rpc_url"], tx)
@@ -186,6 +220,27 @@ def _classify_forward_result(
     return "uncertain", verdict.reason or "receipt verification failed"
 
 
+def _settle_exception(budget: Any, reservation: Any, tool: str, exc: Exception) -> None:
+    if reservation is not None and budget is not None:
+        if getattr(exc, "error_code", None) == "NOT_BROADCAST":
+            budget.release(reservation)
+        else:
+            budget.mark_uncertain(reservation, tool, str(exc)[:120])
+
+
+def _settle_result(budget: Any, reservation: Any, tool: str, result: Any,
+                   expected: dict[str, Any] | None) -> Any:
+    if reservation is not None and budget is not None:
+        outcome, reason = _classify_forward_result(result, expected, tool)
+        if outcome == "commit":
+            budget.commit(reservation)
+        elif outcome == "release":
+            budget.release(reservation)
+        else:
+            budget.mark_uncertain(reservation, tool, reason[:120])
+    return result
+
+
 def run_guarded(
     role: str,
     tool: str,
@@ -199,7 +254,7 @@ def run_guarded(
 
     Lifecycle (never inferred from error strings):
       - commit: the forward result carries a 0x1 receipt that passes
-        ``verify_settlement``;
+        ``verify_settlement`` (missing event -> derived from the tool name);
       - release: the forward result is *explicitly* not broadcast (dryRun /
         not_broadcast / no tx hash) or the forward raises error_code
         ``NOT_BROADCAST``;
@@ -210,40 +265,45 @@ def run_guarded(
     decision = guard_tool_call(role, tool, args, policy=p)
     reservation = decision.reservation
     budget = p.budget
-
-    def _on_exception(exc: Exception) -> None:
-        if reservation is not None and budget is not None:
-            if getattr(exc, "error_code", None) == "NOT_BROADCAST":
-                budget.release(reservation)
-            else:
-                budget.mark_uncertain(reservation, tool, str(exc)[:120])
-
-    def _on_result(result: Any) -> Any:
-        if reservation is not None and budget is not None:
-            outcome, reason = _classify_forward_result(result, expected)
-            if outcome == "commit":
-                budget.commit(reservation)
-            elif outcome == "release":
-                budget.release(reservation)
-            else:
-                budget.mark_uncertain(reservation, tool, reason[:120])
-        return result
-
     try:
         result = forward_fn()
     except Exception as exc:
-        _on_exception(exc)
+        _settle_exception(budget, reservation, tool, exc)
         raise
     if inspect.isawaitable(result):
         async def _await_and_settle() -> Any:
             try:
                 awaited = await result
             except Exception as exc:
-                _on_exception(exc)
+                _settle_exception(budget, reservation, tool, exc)
                 raise
-            return _on_result(awaited)
+            return _settle_result(budget, reservation, tool, awaited, expected)
         return _await_and_settle()
-    return _on_result(result)
+    return _settle_result(budget, reservation, tool, result, expected)
+
+
+async def run_guarded_async(
+    role: str,
+    tool: str,
+    args: dict[str, Any] | None,
+    forward_fn: Callable[[], Any],
+    policy: GuardPolicy | None = None,
+    *,
+    expected: dict[str, Any] | None = None,
+) -> Any:
+    """Async variant of run_guarded: awaits forward_fn() then settles."""
+    p = policy or GuardPolicy()
+    decision = guard_tool_call(role, tool, args, policy=p)
+    reservation = decision.reservation
+    budget = p.budget
+    try:
+        result = forward_fn()
+        if inspect.isawaitable(result):
+            result = await result
+    except Exception as exc:
+        _settle_exception(budget, reservation, tool, exc)
+        raise
+    return _settle_result(budget, reservation, tool, result, expected)
 
 
 def _event_kind(signature: str) -> str | None:

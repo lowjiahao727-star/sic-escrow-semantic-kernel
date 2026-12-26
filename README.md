@@ -8,7 +8,7 @@
 - **ElizaOS** — 15 Actions through `guard_tool_call`, with negative tests
 - **Semantic Kernel** — 15 SK functions + deterministic and optional real-LLM paths
 
-Install: `pip install sic-escrow-semantic-kernel==0.2.1` (Python) or `npx -y sic-guardrails-mcp` (guarded MCP stdio launcher, npm: https://www.npmjs.com/package/sic-guardrails-mcp) (or `pip install sic-guardrails` for the framework-agnostic core alone). PyPI: https://pypi.org/project/sic-escrow-semantic-kernel/0.2.1/ , https://pypi.org/project/sic-guardrails/0.2.1/
+Install: `pip install sic-escrow-semantic-kernel==0.2.2` (Python) or `npx -y sic-guardrails-mcp` (guarded MCP stdio launcher, npm: https://www.npmjs.com/package/sic-guardrails-mcp) (or `pip install sic-guardrails` for the framework-agnostic core alone). PyPI: https://pypi.org/project/sic-escrow-semantic-kernel/0.2.2/ , https://pypi.org/project/sic-guardrails/0.2.2/
 
 ## Install
 
@@ -536,3 +536,14 @@ The scorecard runs the full suite, validates every evidence file via
 `evidence.py` (commit binding + rewritten SHA256 + stale/empty detection), and
 reports PASS / FAIL / NOT VERIFIED / NOT RUN. This is a **custom acceptance
 scorecard, not an official SIC score or an independent security audit**.
+
+## Guarded MCP proxy budget environment (0.2.2)
+
+`npx -y sic-guardrails-mcp` uses a persistent JSONL budget ledger (survives proxy restarts):
+
+- `SIC_MCP_MAX_TASK_USDC` (default `5`): per-transaction cap.
+- `SIC_GUARDRAILS_MAX_TOTAL_USDC` (default `10`): cumulative cap across processes/restarts.
+- `SIC_GUARDRAILS_JOURNAL`: ledger path (default `~/.sic_guardrails/budget.jsonl`).
+- `SIC_GUARDRAILS_JOURNAL_KEY`: HMAC key (32+ bytes) for tamper-proof hash chaining; without it the ledger runs SHA-256-only mode with a warning on stderr.
+
+The child MCP process receives a strict environment whitelist, and `SIC_PRIVATE_KEY` is forwarded only to write-capable roles (`poster`/`worker`/`arbiter`) with `--allow-writes`.

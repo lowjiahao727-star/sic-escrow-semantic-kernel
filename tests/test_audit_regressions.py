@@ -253,7 +253,11 @@ counter = pathlib.Path(sys.argv[1])
 n = int(counter.read_text()) if counter.exists() else 0
 counter.write_text(str(n + 1))
 if len(sys.argv) > 2:
-    pathlib.Path(sys.argv[2]).write_text(os.environ.get("SIC_MCP_ALLOW_WRITES", ""))
+    pathlib.Path(sys.argv[2]).write_text(json.dumps({
+        "SIC_MCP_ALLOW_WRITES": os.environ.get("SIC_MCP_ALLOW_WRITES", ""),
+        "has_private_key": "SIC_PRIVATE_KEY" in os.environ,
+        "dummy_secret": os.environ.get("DUMMY_SECRET", ""),
+    }))
 
 TOOLS = ["sic_config", "sic_quote", "sic_list_tasks", "sic_read_task",
          "sic_preview_resolve", "sic_post_task", "sic_assign_worker", "sic_claim",
@@ -288,6 +292,8 @@ def test_proxy_reuses_upstream_session(tmp_path):
     env = {**os.environ,
            "SIC_GUARDRAILS_UPSTREAM_CMD": sys.executable,
            "SIC_GUARDRAILS_UPSTREAM_ARGS": f"{fake} {counter}",
+           "SIC_GUARDRAILS_JOURNAL": str(tmp_path / "budget.jsonl"),
+           "SIC_GUARDRAILS_JOURNAL_KEY": "k" * 40,
            "SIC_RPC_URL": "http://127.0.0.1:18545"}
     params = StdioServerParameters(
         command=sys.executable,
@@ -319,6 +325,8 @@ def test_proxy_forces_child_allow_writes_from_cli(tmp_path):
     env = {**os.environ,
            "SIC_GUARDRAILS_UPSTREAM_CMD": sys.executable,
            "SIC_GUARDRAILS_UPSTREAM_ARGS": f"{fake} {counter} {envfile}",
+           "SIC_GUARDRAILS_JOURNAL": str(tmp_path / "budget.jsonl"),
+           "SIC_GUARDRAILS_JOURNAL_KEY": "k" * 40,
            "SIC_RPC_URL": "http://127.0.0.1:18545",
            "SIC_MCP_ALLOW_WRITES": "false",
            "SIC_PRIVATE_KEY": "0x" + "11" * 32}
@@ -333,7 +341,7 @@ def test_proxy_forces_child_allow_writes_from_cli(tmp_path):
             assert res.isError is False
 
     asyncio.run(go())
-    assert envfile.read_text() == "true"
+    assert json.loads(envfile.read_text())["SIC_MCP_ALLOW_WRITES"] == "true"
 
 
 # ----------------------------------- real Anvil: --allow-writes broadcasts
@@ -553,6 +561,8 @@ def test_proxy_allow_writes_real_anvil_accepted(tmp_path):
         worker_key = "0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a"
         base_env = {**os.environ, "SIC_RPC_URL": rpc, "SIC_ESCROW_ADDRESS": escrow,
                     "SIC_USDC_ADDRESS": usdc, "SIC_MCP_ALLOW_WRITES": "true",
+                    "SIC_GUARDRAILS_JOURNAL": str(tmp_path / "budget.jsonl"),
+                    "SIC_GUARDRAILS_JOURNAL_KEY": "k" * 40,
                     "SIC_MAINNET": ""}
 
         def params(role: str, key: str):
@@ -590,6 +600,276 @@ def test_proxy_allow_writes_real_anvil_accepted(tmp_path):
         _task_id, accept, read_task = asyncio.run(flow())
         assert accept.get("status") == "Accepted"
         assert read_task.get("statusName") == "Accepted" or read_task.get("status") == "Accepted"
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+
+# ==================== 0.2.2 residual audit regressions ====================
+
+def test_proxy_budget_spent_exact_and_uncertain_zero(monkeypatch, tmp_path):
+    """run_guarded_async settles a verified post_task receipt: spent=5 USDC, uncertain=0.
+
+    Proves the coroutine bug is fixed (a coroutine passed to sync run_guarded
+    would be classified as non-dict -> uncertain, spent_base=0).
+    """
+    from sic_guardrails import BudgetLedger, GuardPolicy, run_guarded_async
+
+    led = BudgetLedger(max_per_tx_base=5_000_000, max_cumulative_base=10_000_000)
+    pol = GuardPolicy(allow_writes=True, has_key=True, budget=led)
+    receipt = {
+        "transactionHash": TX, "status": "0x1", "to": ESCROW,
+        "logs": [{"address": ESCROW,
+                  "topics": [event_topic("TaskPosted(uint256,address,uint256,uint64,bytes32,uint16)"),
+                             _task_topic(7), "0x" + "33" * 32],
+                  "data": "0x" + format(5_000_000, "064x") + format(86400, "064x")
+                          + "0x" + "44" * 32 + format(50, "064x")}]}
+
+    async def forward():
+        return {"tx": TX, "dryRun": False, "taskId": "7"}
+
+    result = asyncio.run(run_guarded_async(
+        "poster", "sic_post_task", {"amount": "5000000", "inSeconds": "86400",
+                                     "spec": "proxy budget exact"},
+        forward, pol,
+        expected={"rpc_url": "http://127.0.0.1:18545", "receipt_fetcher": lambda _u, _t: receipt,
+                  "escrow": ESCROW, "event": "TaskPosted(uint256,address,uint256,uint64,bytes32,uint16)",
+                  "task_id": 7}))
+    assert result["tx"] == TX
+    snap = led.snapshot()
+    assert snap["spent_base"] == 5_000_000
+    assert snap["uncertain_exposure_base"] == 0
+    assert snap["reserved_base"] == 0
+
+
+def test_proxy_persistent_budget_survives_restart(tmp_path):
+    """Two consecutive 3 USDC tasks under per-tx=5, total=10; ledger survives restart."""
+    from sic_guardrails import PersistentBudgetLedger
+
+    journal = tmp_path / "budget.jsonl"
+    key = "k" * 40
+    led1 = PersistentBudgetLedger(journal_path=journal, key=key,
+                                  max_per_tx_base=5_000_000, max_cumulative_base=10_000_000)
+    r1 = led1.reserve("poster", "sic_post_task", 3_000_000)
+    led1.commit(r1)
+    r2 = led1.reserve("poster", "sic_post_task", 3_000_000)
+    led1.commit(r2)
+    assert led1.snapshot()["spent_base"] == 6_000_000
+
+    # Fresh process/ledger instance reading the same journal.
+    led2 = PersistentBudgetLedger(journal_path=journal, key=key,
+                                  max_per_tx_base=5_000_000, max_cumulative_base=10_000_000)
+    assert led2.snapshot()["spent_base"] == 6_000_000
+    # 5 USDC now exceeds the 10 USDC cumulative cap (6 + 5 > 10).
+    with pytest.raises(g.BudgetError):
+        led2.reserve("poster", "sic_post_task", 5_000_000)
+    # 3 USDC still fits (6 + 3 <= 10) -> per-tx cap is independent of cumulative.
+    r3 = led2.reserve("poster", "sic_post_task", 3_000_000)
+    led2.commit(r3)
+    assert led2.snapshot()["spent_base"] == 9_000_000
+    # A fresh proxy restart with the same journal still sees 9 USDC spent.
+    led3 = PersistentBudgetLedger(journal_path=journal, key=key,
+                                  max_per_tx_base=5_000_000, max_cumulative_base=10_000_000)
+    assert led3.snapshot()["spent_base"] == 9_000_000
+    with pytest.raises(g.BudgetError):
+        led3.reserve("poster", "sic_post_task", 2_000_000)
+
+
+def test_amount_and_amountusdc_type_rules():
+    for bad in ({"amount": "1000000", "amountUsdc": "1"},
+                {"amount": 1000000},
+                {"amount": 1000000.0},
+                {"amount": "01000000"},
+                {"amountUsdc": 1},
+                {"amountUsdc": 0.5},
+                {"amountUsdc": "1e3"},
+                {"amountUsdc": True}):
+        with pytest.raises(ValueError):
+            g.guard_tool_call("poster", "sic_post_task", bad,
+                              policy=g.GuardPolicy(allow_writes=True, has_key=True))
+    assert g.guard_tool_call("poster", "sic_post_task", {"amount": "1000000"},
+                             policy=g.GuardPolicy(allow_writes=True, has_key=True)).allowed
+    assert g.guard_tool_call("poster", "sic_post_task", {"amountUsdc": "1.5"},
+                             policy=g.GuardPolicy(allow_writes=True, has_key=True)).allowed
+
+
+def test_mcp_call_env_whitelist_and_role_key_isolation(monkeypatch):
+    """Host env vars never reach the child; observer never gets SIC_PRIVATE_KEY."""
+    from sic_guardrails.mcp_call import _build_env
+
+    key = "0x" + "11" * 32
+    monkeypatch.setenv("DUMMY_SECRET", "abc123")
+    monkeypatch.setenv("SIC_PRIVATE_KEY", key)
+
+    observer_env = _build_env(rpc_url="http://127.0.0.1:18545", escrow=ESCROW,
+                              usdc=None, private_key=key, allow_writes=True,
+                              role="observer")
+    assert "DUMMY_SECRET" not in observer_env
+    assert "SIC_PRIVATE_KEY" not in observer_env
+    assert observer_env["SIC_MCP_ALLOW_WRITES"] == "true"
+
+    poster_env = _build_env(rpc_url="http://127.0.0.1:18545", escrow=ESCROW,
+                            usdc=None, private_key=key, allow_writes=True,
+                            role="poster")
+    assert "DUMMY_SECRET" not in poster_env
+    assert poster_env["SIC_PRIVATE_KEY"] == key
+
+    readonly_env = _build_env(rpc_url="http://127.0.0.1:18545", escrow=ESCROW,
+                              usdc=None, private_key=key, allow_writes=False,
+                              role="poster")
+    assert "SIC_PRIVATE_KEY" not in readonly_env
+
+
+def test_proxy_observer_no_key_and_no_host_env(tmp_path):
+    """The real proxy process never forwards the shell's key to an observer child."""
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    fake = tmp_path / "fake_upstream.py"
+    fake.write_text(FAKE_UPSTREAM)
+    counter = tmp_path / "spawns.txt"
+    envfile = tmp_path / "child_env.txt"
+    env = {**os.environ,
+           "SIC_GUARDRAILS_UPSTREAM_CMD": sys.executable,
+           "SIC_GUARDRAILS_UPSTREAM_ARGS": f"{fake} {counter} {envfile}",
+           "SIC_GUARDRAILS_JOURNAL": str(tmp_path / "budget.jsonl"),
+           "SIC_GUARDRAILS_JOURNAL_KEY": "k" * 40,
+           "SIC_RPC_URL": "http://127.0.0.1:18545",
+           "DUMMY_SECRET": "abc123",
+           "SIC_PRIVATE_KEY": "0x" + "11" * 32}
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "sic_guardrails_mcp", "--role", "observer"], env=env)
+
+    async def go():
+        async with stdio_client(params) as (r, w), ClientSession(r, w) as s:
+            await s.initialize()
+            assert (await s.call_tool("sic_config", {})).isError is False
+
+    asyncio.run(go())
+    child = json.loads(envfile.read_text())
+    assert child["has_private_key"] is False
+    assert child["dummy_secret"] == ""
+
+
+def test_run_guarded_without_expected_commits_post_and_claim():
+    """Tool-aware event derivation prevents false uncertain for post_task/claim."""
+    from sic_guardrails import BudgetLedger, GuardPolicy
+
+    post_receipt = {
+        "transactionHash": TX, "status": "0x1", "to": ESCROW,
+        "logs": [{"address": ESCROW,
+                  "topics": [event_topic("TaskPosted(uint256,address,uint256,uint64,bytes32,uint16)"),
+                             _task_topic(7), "0x" + "33" * 32],
+                  "data": "0x" + format(1_000_000, "064x") + format(86400, "064x")
+                          + "0x" + "44" * 32 + format(50, "064x")}]}
+    claim_receipt = {
+        "transactionHash": TX, "status": "0x1", "to": ESCROW,
+        "logs": [{"address": ESCROW,
+                  "topics": [event_topic("TaskClaimed(uint256,address)"),
+                             _task_topic(7), "0x" + "55" * 32],
+                  "data": "0x"}]}
+    led = BudgetLedger(max_per_tx_base=1_000_000, max_cumulative_base=2_000_000)
+    pol = GuardPolicy(allow_writes=True, has_key=True, budget=led)
+    exp = {"rpc_url": "http://127.0.0.1:18545", "escrow": ESCROW,
+           "receipt_fetcher": lambda _u, _t: post_receipt}
+    g.run_guarded("poster", "sic_post_task", {"amount": "1000000", "inSeconds": "86400",
+                                              "spec": "auto event"},
+                  lambda: {"tx": TX, "dryRun": False}, pol, expected=exp)
+    assert led.snapshot()["spent_base"] == 1_000_000
+    assert led.snapshot()["uncertain_exposure_base"] == 0
+
+    exp["receipt_fetcher"] = lambda _u, _t: claim_receipt
+    g.run_guarded("worker", "sic_claim", {"taskId": "7"},
+                  lambda: {"tx": TX, "dryRun": False}, pol, expected=exp)
+    assert led.snapshot()["spent_base"] == 1_000_000
+    assert led.snapshot()["uncertain_exposure_base"] == 0
+
+
+def test_guard_policy_approval_token_respected(monkeypatch):
+    """GuardPolicy.approval_token is used when approval_token is absent from args."""
+    from sic_guardrails import ApprovalManager
+
+    mgr = ApprovalManager(secret="k" * 40)
+    tok = mgr.issue("sic_post_task", {"amount": "1000000"})
+    pol = g.GuardPolicy(allow_writes=True, has_key=True,
+                        approval_required=True, approval_manager=mgr,
+                        approval_token=tok, approval_signing_key="k" * 40)
+    assert g.guard_tool_call("poster", "sic_post_task",
+                             {"amount": "1000000"}, policy=pol).allowed
+
+
+def test_adapter_error_redacts_private_key(monkeypatch):
+    key = "0x" + "1234567890abcdef" * 4
+    mod = _adapter("adapters/langchain/langchain_sic_tools.py", "lc_redact")
+
+    def boom(*_a, **_k):
+        raise RuntimeError(f"upstream failed with key {key}")
+
+    monkeypatch.setattr(mod, "call_mcp_tool", boom)
+    tools = {t["name"]: t for t in mod.build_langchain_tools(
+        policy=g.GuardPolicy(allow_writes=True, has_key=True),
+        private_key=key, escrow=ESCROW, usdc=None)}
+    r = tools["sic_post_task"]["func"](amount="1000000")
+    assert r["ok"] is False
+    assert key not in r["error"]
+    assert "[REDACTED]" in r["error"]
+
+
+@pytest.mark.skipif(
+    _foundry_bin("anvil") is None or _foundry_bin("forge") is None or _sic_repo() is None,
+    reason="local Anvil/forge or the pinned SIC repo is unavailable")
+def test_proxy_real_anvil_budget_spent_exact(tmp_path):
+    """Proxy --allow-writes on local Anvil: 5 USDC post_task -> spent_base=5_000_000, uncertain=0."""
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    from sic_guardrails import PersistentBudgetLedger
+
+    proc, rpc, usdc, escrow = _start_anvil()
+    journal = tmp_path / "proxy-budget.jsonl"
+    key = "k" * 40
+    env = {**os.environ, "SIC_RPC_URL": rpc, "SIC_ESCROW_ADDRESS": escrow,
+           "SIC_USDC_ADDRESS": usdc, "SIC_MCP_ALLOW_WRITES": "true",
+           "SIC_PRIVATE_KEY": POSTER_KEY, "SIC_MAINNET": "",
+           "SIC_GUARDRAILS_JOURNAL": str(journal),
+           "SIC_GUARDRAILS_JOURNAL_KEY": key,
+           "SIC_MCP_MAX_TASK_USDC": "5",
+           "SIC_GUARDRAILS_MAX_TOTAL_USDC": "10"}
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "sic_guardrails_mcp", "--role", "poster", "--allow-writes",
+              "--rpc-url", rpc], env=env)
+    try:
+        async def go():
+            async with stdio_client(params) as (r, w), ClientSession(r, w) as s:
+                await s.initialize()
+                res = await s.call_tool("sic_post_task", {
+                    "amount": "5000000", "inSeconds": "86400",
+                    "spec": "proxy exact spent verification"})
+                return res
+        res = asyncio.run(go())
+        assert res.isError is False
+        data = _parse_tool_text(res.content[0].text)
+        assert data.get("dryRun") is False and data.get("tx"), data
+        tid = data["taskId"]
+        # Read the task through the guarded proxy to prove it really exists on chain.
+        async def read_back():
+            async with stdio_client(params) as (r2, w2), ClientSession(r2, w2) as s2:
+                await s2.initialize()
+                return await s2.call_tool("sic_read_task", {"taskId": str(tid)})
+        rt = asyncio.run(read_back())
+        assert rt.isError is False
+        task = _parse_tool_text(rt.content[0].text)
+        assert str(task.get("amount")) == "5000000", task
+        led = PersistentBudgetLedger(journal_path=journal, key=key,
+                                     max_per_tx_base=5_000_000, max_cumulative_base=10_000_000)
+        snap = led.snapshot()
+        assert snap["spent_base"] == 5_000_000
+        assert snap["uncertain_exposure_base"] == 0
     finally:
         proc.terminate()
         try:

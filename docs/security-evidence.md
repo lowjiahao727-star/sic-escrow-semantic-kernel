@@ -47,3 +47,18 @@ Run them: `python3 -m pytest tests/test_audit_regressions.py -q`
 | 10 | `guard_tool_call` accepted `amount` + `amountUsdc` together; `usdc_to_base` accepted `1e3`; mainnet gate skipped when policy had no rpc_url | `test_guard_tool_call_rejects_amount_and_amountusdc_together`, `test_usdc_to_base_rejects_scientific_notation`, `test_mainnet_authorized_false_via_env_rpc` | both amounts → `ValueError`; strict `^\d+(\.\d{1,6})?$`; `rpc_url = p.rpc_url or SIC_RPC_URL` env fallback with `mainnet_authorized=False` refusing non-local RPC |
 
 Run them: `python3 -m pytest tests/test_audit_regressions.py -q`
+
+## 0.2.2 residual fixes — 8 boundary bugs → PoC → fix
+
+| # | Bug (before 0.2.2) | Attack PoC (test) | Fix |
+|---|---|---|---|
+| 11 | Proxy passed a coroutine to sync `run_guarded` with no `expected` → every real tx recorded as `uncertain`, `spent_base=0` | `test_proxy_budget_spent_exact_and_uncertain_zero`, `test_proxy_real_anvil_budget_spent_exact` | `run_guarded_async` awaits `forward_fn()`; proxy uses `await run_guarded_async(..., expected=expected_for(...))` with `receipt_fetcher` + `rpc_url`; local Anvil 5 USDC post → `spent_base=5_000_000`, `uncertain=0` |
+| 12 | Proxy used per-tx limit as cumulative limit and in-memory ledger (reset on restart) | `test_proxy_persistent_budget_survives_restart` | `SIC_MCP_MAX_TASK_USDC` = per-tx, `SIC_GUARDRAILS_MAX_TOTAL_USDC` = cumulative; `PersistentBudgetLedger` with `SIC_GUARDRAILS_JOURNAL` / `SIC_GUARDRAILS_JOURNAL_KEY` |
+| 13 | `guard_tool_call` accepted int `amount`, numeric `amountUsdc`, floats; upstream requires strict decimal strings | `test_amount_and_amountusdc_type_rules` | `_validated_amount_base` aligns with upstream `parseAmount` (`^[1-9]\d*$` for `amount`, decimal string ≤6 dp for `amountUsdc`) |
+| 14 | Adapter spawned a fresh `npx` child per call | `test_proxy_reuses_upstream_session` (same pattern) | `mcp_call.py` pool keyed by `(rpc_url, role, allow_writes)`; one persistent `ClientSession` per key, queue-serialized, `close_mcp_pool()` at exit |
+| 15 | `guard_tool_call` public API leaked reservations; `GuardPolicy.approval_token` ignored | `test_guard_policy_approval_token_respected` | docstring marks low-level primitive and promotes `run_guarded`; `supplied_token = params.pop("approval_token", None) or p.approval_token` |
+| 16 | Full `os.environ` inherited by child; `SIC_PRIVATE_KEY` leaked to observer role | `test_mcp_call_env_whitelist_and_role_key_isolation`, `test_proxy_observer_no_key_and_no_host_env` | strict env whitelist in `mcp_call.py` and `__main__.py`; key only for `allow_writes=True` and `role in KEY_BEARING_ROLES` |
+| 17 | `verify_settlement({})` defaulted to settlement-only events → `TaskPosted`/`TaskClaimed` wrongly marked uncertain | `test_run_guarded_without_expected_commits_post_and_claim` | `_classify_forward_result` derives `event` from `WRITE_TOOL_EVENTS[tool]` when the caller omits it |
+| 18 | Adapter `ok: False` returned raw `str(exc)` → private key / RPC key leak | `test_adapter_error_redacts_private_key` | `redact(str(exc), secrets=(key,) if key else ())` in all 3 adapters |
+
+Run them: `python3 -m pytest tests/test_audit_regressions.py -q`

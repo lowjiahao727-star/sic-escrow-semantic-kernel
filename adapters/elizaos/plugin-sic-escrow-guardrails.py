@@ -17,7 +17,7 @@ from sic_guardrails import (
     run_guarded,
 )
 from sic_guardrails.mcp_call import call_mcp_tool, expected_for
-from sic_guardrails.security import assert_rpc_allowed
+from sic_guardrails.security import assert_rpc_allowed, redact
 
 MCP_CMD = ["npx", "-y", "sic-escrow-mcp@0.1.0"]
 
@@ -50,12 +50,12 @@ def build_actions(
                 result = run_guarded(
                     role, _tool, args,
                     lambda: call_mcp_tool(
-                        _tool, args, rpc_url=rpc_url, escrow=escrow_addr,
-                        usdc=usdc_addr, private_key=key,
+                        _tool, args, rpc_url=rpc_url, role=role,
+                        escrow=escrow_addr, usdc=usdc_addr, private_key=key,
                         allow_writes=pol.allow_writes),
                     pol, expected=expected_for(_tool, args, rpc_url, escrow_addr))
-            except (GuardError, ValueError, RuntimeError) as exc:
-                return {"ok": False, "error": str(exc)}
+            except (GuardError, ValueError, RuntimeError, TypeError) as exc:
+                return {"ok": False, "error": redact(str(exc), secrets=(key,) if key else ())}
             if isinstance(result, dict):
                 return {"ok": True, **result}
             return {"ok": True, "result": result}
