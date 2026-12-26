@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "binding": "bundle_tree_sha=SHA256 of sorted (path:sha256) over all evidence files excluding this manifest; stable under amend. External CI attestation binds full commit SHA.",
-  "bundle_tree_sha": "1964a87d100f687ac94dcf8b0870fe1c96b2d6617aec9b4f8a1eb73fc11e17de",
+  "bundle_tree_sha": "98f815d952923a6759dd454af2f23c915c2f41ed1db9c3162972cae96a9cb6bd",
   "ci": {
     "commit_sha": "30757ac71842aef29e96dadd5e90ad2d32b0b8f9",
     "workflow_run_id": 51270351554,
@@ -86,6 +86,12 @@
       "path": "verification-report/live-llm-guardrails.json",
       "sha256": "f53527ef110d0129ec86e06f543cb26655ddf9d80f5212541144d552f4f41101",
       "bytes": 4234,
+      "category": "immutable_evidence"
+    },
+    {
+      "path": "verification-report/npm-0.2.0-stdio-session.json",
+      "sha256": "52def11ed1ad953fc26e8aac26f1a50b568fea61aa0e1157581966fcb1adc3eb",
+      "bytes": 3332,
       "category": "immutable_evidence"
     },
     {
