@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sic-escrow-semantic-kernel"
-version = "0.1.0"
+version = "0.1.4"
 description = "Semantic Kernel integration for SIC USDC task escrow via sic-escrow-mcp"
 readme = "README.md"
 license = "MIT"
@@ -18,6 +18,23 @@ dev = ["mcp==1.30.0", "pytest==9.2.0", "pytest-asyncio==1.5.0", "ruff==0.17.8", 
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+# Adapters are shipped as importable data files alongside the package so that
+# `pip install sic-escrow-semantic-kernel` includes Claude/Cursor, ElizaOS,
+# LangChain and CrewAI thin adapters (zero extra runtime dependencies).
+"*" = []
+
+[tool.setuptools.data-files]
+"share/sic-escrow-semantic-kernel/adapters/claude-cursor" = [
+  "adapters/claude-cursor/.mcp.json", "adapters/claude-cursor/demo.sh",
+  "adapters/claude-cursor/demo_stdio.py"]
+"share/sic-escrow-semantic-kernel/adapters/elizaos" = [
+  "adapters/elizaos/plugin-sic-escrow-guardrails.py"]
+"share/sic-escrow-semantic-kernel/adapters/langchain" = [
+  "adapters/langchain/langchain_sic_tools.py"]
+"share/sic-escrow-semantic-kernel/adapters/crewai" = [
+  "adapters/crewai/crewai_sic_tools.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
