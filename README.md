@@ -8,7 +8,7 @@
 - **ElizaOS** — 15 Actions through `guard_tool_call`, with negative tests
 - **Semantic Kernel** — 15 SK functions + deterministic and optional real-LLM paths
 
-Install: `pip install sic-escrow-semantic-kernel==0.1.4` (Python) or `npx -y sic-guardrails-mcp` (guarded MCP stdio launcher) (or `pip install sic-guardrails` for the framework-agnostic core alone). PyPI: https://pypi.org/project/sic-escrow-semantic-kernel/0.1.4/ , https://pypi.org/project/sic-guardrails/0.1.0/
+Install: `pip install sic-escrow-semantic-kernel==0.1.5` (Python) or `npx -y sic-guardrails-mcp` (guarded MCP stdio launcher) (or `pip install sic-guardrails` for the framework-agnostic core alone). PyPI: https://pypi.org/project/sic-escrow-semantic-kernel/0.1.5/ , https://pypi.org/project/sic-guardrails/0.1.0/
 
 ## Install
 

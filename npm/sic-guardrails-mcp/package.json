@@ -1,6 +1,6 @@
 {
   "name": "sic-guardrails-mcp",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "One-command guarded MCP stdio launcher for SIC escrow (role matrix, budget ledger, one-time approvals)",
   "license": "MIT",
   "bin": { "sic-guardrails-mcp": "./bin/sic-guardrails-mcp.js" },
