@@ -12,12 +12,15 @@ forwarding a tool call to `npx -y sic-escrow-mcp`.
 
 from __future__ import annotations
 
+import inspect
+import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from .approval import ApprovalManager
 from .budget import BudgetError, BudgetLedger, TxLifecycle
+from .events import SETTLEMENT_EVENT_SIGNATURES
 from .onchain import chain_id, get_receipt, receipt_status, usdc_balance
 from .persistent_budget import PersistentBudgetLedger
 from .roles import (
@@ -114,9 +117,12 @@ def guard_tool_call(
     the MCP call. Raises GuardError subclasses on denial (fail closed).
     """
     p = policy or GuardPolicy()
-    if p.rpc_url:
-        assert_rpc_allowed(p.rpc_url, mainnet_authorized=p.mainnet_authorized)
+    rpc_url = p.rpc_url or os.getenv("SIC_RPC_URL")
+    if rpc_url:
+        assert_rpc_allowed(rpc_url, mainnet_authorized=p.mainnet_authorized)
     params = dict(args or {})
+    if params.get("amount") is not None and params.get("amountUsdc") is not None:
+        raise ValueError("pass amount or amountUsdc, not both")
     assert_role_key_binding(
         role, tool, allow_writes=p.allow_writes, has_key=p.has_key,
         mainnet_authorized=p.mainnet_authorized,
@@ -204,24 +210,40 @@ def run_guarded(
     decision = guard_tool_call(role, tool, args, policy=p)
     reservation = decision.reservation
     budget = p.budget
-    try:
-        result = forward_fn()
-    except Exception as exc:
+
+    def _on_exception(exc: Exception) -> None:
         if reservation is not None and budget is not None:
             if getattr(exc, "error_code", None) == "NOT_BROADCAST":
                 budget.release(reservation)
             else:
                 budget.mark_uncertain(reservation, tool, str(exc)[:120])
+
+    def _on_result(result: Any) -> Any:
+        if reservation is not None and budget is not None:
+            outcome, reason = _classify_forward_result(result, expected)
+            if outcome == "commit":
+                budget.commit(reservation)
+            elif outcome == "release":
+                budget.release(reservation)
+            else:
+                budget.mark_uncertain(reservation, tool, reason[:120])
+        return result
+
+    try:
+        result = forward_fn()
+    except Exception as exc:
+        _on_exception(exc)
         raise
-    if reservation is not None and budget is not None:
-        outcome, reason = _classify_forward_result(result, expected)
-        if outcome == "commit":
-            budget.commit(reservation)
-        elif outcome == "release":
-            budget.release(reservation)
-        else:
-            budget.mark_uncertain(reservation, tool, reason[:120])
-    return result
+    if inspect.isawaitable(result):
+        async def _await_and_settle() -> Any:
+            try:
+                awaited = await result
+            except Exception as exc:
+                _on_exception(exc)
+                raise
+            return _on_result(awaited)
+        return _await_and_settle()
+    return _on_result(result)
 
 
 def _event_kind(signature: str) -> str | None:
@@ -275,17 +297,21 @@ def verify_settlement(
     ):
         return VerificationResult(False, "receipt transaction hash does not match the requested tx")
 
-    want_events = exp.get("events")
-    if want_events is None and exp.get("event"):
-        want_events = [exp["event"]]
-    want_topics: set[str] | None = None
-    if want_events:
-        from .keccak import event_topic
-        want_topics = {event_topic(str(sig)).lower() for sig in want_events}
     want_task = exp.get("task_id")
     want_escrow = exp.get("escrow")
     amount_base = exp.get("amount_base")
     worker_share_bps = exp.get("worker_share_bps")
+    want_events = exp.get("events")
+    if want_events is None and exp.get("event"):
+        want_events = [exp["event"]]
+    if want_events is None:
+        # Task/amount checks without an explicit event signature are refused:
+        # accepting arbitrary topic0 would let a forged log pass.
+        if want_task is not None or amount_base is not None:
+            return VerificationResult(False, "settlement event signature required")
+        want_events = list(SETTLEMENT_EVENT_SIGNATURES)
+    from .keccak import event_topic
+    want_topics: set[str] | None = {event_topic(str(sig)).lower() for sig in want_events}
 
     for r in items:
         if not isinstance(r, dict):

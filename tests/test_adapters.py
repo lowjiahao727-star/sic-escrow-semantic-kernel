@@ -20,8 +20,9 @@ def _eliza():
     return mod
 
 
-def test_elizaos_readonly_denies_write():
+def test_elizaos_readonly_denies_write(monkeypatch):
     mod = _eliza()
+    monkeypatch.setattr(mod, "call_mcp_tool", lambda *a, **k: {"status": "ok"})
     acts = {a["name"]: a for a in mod.build_actions()}
     assert len(acts) == 15
     assert acts["sic_config"]["handler"]({})["ok"] is True
@@ -35,12 +36,13 @@ def test_elizaos_mainnet_denied_without_opt_in():
         mod.build_actions(rpc_url="https://mainnet.base.org", mainnet_authorized=False)
 
 
-def test_elizaos_spend_cap(tmp_path):
+def test_elizaos_spend_cap(monkeypatch, tmp_path):
     led = PersistentBudgetLedger(journal_path=tmp_path / "j.jsonl", key="k" * 40,
                                  allow_unkeyed=False, max_per_tx_base=1_000_000,
                                  max_cumulative_base=1_000_000)
     pol = GuardPolicy(allow_writes=True, has_key=True, budget=led)
     mod = _eliza()
+    monkeypatch.setattr(mod, "call_mcp_tool", lambda *a, **k: {"status": "ok"})
     acts = {a["name"]: a for a in mod.build_actions(policy=pol)}
     assert acts["sic_post_task"]["handler"]({"amountUsdc": "1"})["ok"] is True
     r = acts["sic_post_task"]["handler"]({"amountUsdc": "2"})
@@ -65,8 +67,9 @@ def _adapter(path: str, name: str):
     return mod
 
 
-def test_langchain_readonly_mainnet_and_spend_cap(tmp_path):
+def test_langchain_readonly_mainnet_and_spend_cap(monkeypatch, tmp_path):
     mod = _adapter("adapters/langchain/langchain_sic_tools.py", "lc_sic")
+    monkeypatch.setattr(mod, "call_mcp_tool", lambda *a, **k: {"status": "ok"})
     tools = {t["name"]: t for t in mod.build_langchain_tools()}
     assert len(tools) == 15
     assert tools["sic_config"]["func"]()["ok"] is True
@@ -86,8 +89,9 @@ def test_langchain_readonly_mainnet_and_spend_cap(tmp_path):
     assert capped["sic_post_task"]["func"](amountUsdc="1")["ok"] is True
 
 
-def test_crewai_readonly_mainnet_and_spend_cap(tmp_path):
+def test_crewai_readonly_mainnet_and_spend_cap(monkeypatch, tmp_path):
     mod = _adapter("adapters/crewai/crewai_sic_tools.py", "crew_sic")
+    monkeypatch.setattr(mod, "call_mcp_tool", lambda *a, **k: {"status": "ok"})
     tools = {t["name"]: t for t in mod.build_crewai_tools()}
     assert len(tools) == 15
     assert tools["sic_config"]["func"]()["ok"] is True

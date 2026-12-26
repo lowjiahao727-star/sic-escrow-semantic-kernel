@@ -1,8 +1,6 @@
 """Framework-agnostic guardrails kernel tests."""
 from __future__ import annotations
 
-import hashlib
-
 import pytest
 
 import sic_guardrails as g
@@ -34,7 +32,8 @@ def test_guard_tool_call_budget_reservation_and_approval():
 def test_verify_settlement_requires_status_logs_and_escrow():
     tx = "0x" + "ab" * 32
     escrow = "0x" + "11" * 20
-    topic = "0x" + hashlib.sha256(b"TaskAccepted(uint256)").hexdigest()
+    from sic_guardrails.keccak import event_topic
+    topic = event_topic("TaskAccepted(uint256,address,uint256,uint256)")
     good = {"transactionHash": tx, "status": "0x1", "to": escrow,
             "logs": [{"address": escrow, "topics": [topic]}]}
     r = g.verify_settlement({tx: good}, expected={"tx_hash": tx, "escrow": escrow})

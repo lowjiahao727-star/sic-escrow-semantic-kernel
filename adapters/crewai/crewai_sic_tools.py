@@ -1,37 +1,48 @@
-"""CrewAI thin adapter: 15 SIC tools guarded by sic_guardrails.guard_tool_call.
+"""CrewAI thin adapter: 15 SIC tools guarded by sic_guardrails.
 
-Exposes `build_crewai_tools()` returning plain callables compatible with
-CrewAI's `@tool` / tool-declaration contract; every call checks role matrix,
-budget cap and mainnet gate before forwarding to `npx -y sic-escrow-mcp@0.1.0`.
+Every call really connects to `npx -y sic-escrow-mcp@0.1.0` over MCP stdio and
+hands the parsed JSON dict to run_guarded for commit/release/uncertain
+settlement of the budget reservation.
 """
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from sic_guardrails import ALL_TOOLS, GuardError, GuardPolicy, run_guarded
+from sic_guardrails.mcp_call import call_mcp_tool, expected_for
 from sic_guardrails.security import assert_rpc_allowed
 
 MCP_CMD = ["npx", "-y", "sic-escrow-mcp@0.1.0"]
 
 
 def build_crewai_tools(policy: GuardPolicy | None = None, role: str = "poster",
-                       rpc_url: str = "http://127.0.0.1:18545") -> list[dict[str, Any]]:
+                       rpc_url: str = "http://127.0.0.1:18545",
+                       escrow: str | None = None, usdc: str | None = None,
+                       private_key: str | None = None) -> list[dict[str, Any]]:
     """Return 15 CrewAI tool descriptors, all fail closed by default."""
     pol = policy or GuardPolicy()
     assert_rpc_allowed(rpc_url, mainnet_authorized=pol.mainnet_authorized)
+    escrow_addr = escrow or os.getenv("SIC_ESCROW_ADDRESS")
+    usdc_addr = usdc or os.getenv("SIC_USDC_ADDRESS")
+    key = private_key or os.getenv("SIC_PRIVATE_KEY")
 
     def make(tool: str):
         def run(**kwargs: Any) -> dict[str, Any]:
             try:
                 assert_rpc_allowed(rpc_url, mainnet_authorized=pol.mainnet_authorized)
-                # Descriptor only: no broadcast happened, so release (no leak).
-                return run_guarded(
+                result = run_guarded(
                     role, tool, kwargs,
-                    lambda: {"ok": True, "forward": MCP_CMD, "tool": tool,
-                             "args": kwargs, "not_broadcast": True},
-                    pol)
+                    lambda: call_mcp_tool(
+                        tool, kwargs, rpc_url=rpc_url, escrow=escrow_addr,
+                        usdc=usdc_addr, private_key=key,
+                        allow_writes=pol.allow_writes),
+                    pol, expected=expected_for(tool, kwargs, rpc_url, escrow_addr))
             except (GuardError, ValueError, RuntimeError) as exc:
                 return {"ok": False, "error": str(exc)}
+            if isinstance(result, dict):
+                return {"ok": True, **result}
+            return {"ok": True, "result": result}
         return run
 
     return [{"name": t, "description": f"Guarded SIC tool {t}", "func": make(t)}

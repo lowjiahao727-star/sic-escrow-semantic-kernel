@@ -1,40 +1,49 @@
-"""LangChain thin adapter: 15 SIC tools guarded by sic_guardrails.guard_tool_call.
+"""LangChain thin adapter: 15 SIC tools guarded by sic_guardrails.
 
-Zero extra dependency: returns descriptors consumable by LangChain's
-`StructuredTool.from_function(func=..., name=..., description=...)` (or
-`Tool(...)`), plus a ready-to-use `as_structured_tools()` helper when
-`langchain_core` is installed. Every call checks role matrix + budget ledger
-+ mainnet gate before forwarding to `npx -y sic-escrow-mcp@0.1.0`.
+Every call really connects to `npx -y sic-escrow-mcp@0.1.0` over MCP stdio,
+parses the tool's JSON result and hands the dict to run_guarded, so the budget
+reservation is committed only on a verified 0x1 receipt (released only when
+explicitly not broadcast, otherwise marked uncertain).
 """
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from sic_guardrails import ALL_TOOLS, GuardError, GuardPolicy, run_guarded
+from sic_guardrails.mcp_call import call_mcp_tool, expected_for
 from sic_guardrails.security import assert_rpc_allowed
 
 MCP_CMD = ["npx", "-y", "sic-escrow-mcp@0.1.0"]
 
 
 def build_langchain_tools(policy: GuardPolicy | None = None, role: str = "poster",
-                          rpc_url: str = "http://127.0.0.1:18545") -> list[dict[str, Any]]:
+                          rpc_url: str = "http://127.0.0.1:18545",
+                          escrow: str | None = None, usdc: str | None = None,
+                          private_key: str | None = None) -> list[dict[str, Any]]:
     """Return 15 LangChain-compatible tool descriptors; all fail closed."""
     pol = policy or GuardPolicy()
     assert_rpc_allowed(rpc_url, mainnet_authorized=pol.mainnet_authorized)
+    escrow_addr = escrow or os.getenv("SIC_ESCROW_ADDRESS")
+    usdc_addr = usdc or os.getenv("SIC_USDC_ADDRESS")
+    key = private_key or os.getenv("SIC_PRIVATE_KEY")
 
     def make(tool: str):
         def run(**kwargs: Any) -> dict[str, Any]:
             try:
                 assert_rpc_allowed(rpc_url, mainnet_authorized=pol.mainnet_authorized)
-                # The adapter only produces a forwarding descriptor; nothing
-                # is broadcast here, so the reservation is released (no leak).
-                return run_guarded(
+                result = run_guarded(
                     role, tool, kwargs,
-                    lambda: {"ok": True, "forward": MCP_CMD, "tool": tool,
-                             "args": kwargs, "not_broadcast": True},
-                    pol)
+                    lambda: call_mcp_tool(
+                        tool, kwargs, rpc_url=rpc_url, escrow=escrow_addr,
+                        usdc=usdc_addr, private_key=key,
+                        allow_writes=pol.allow_writes),
+                    pol, expected=expected_for(tool, kwargs, rpc_url, escrow_addr))
             except (GuardError, ValueError, RuntimeError) as exc:
                 return {"ok": False, "error": str(exc)}
+            if isinstance(result, dict):
+                return {"ok": True, **result}
+            return {"ok": True, "result": result}
         return run
 
     return [{"name": t, "description": f"Guarded SIC tool {t}", "func": make(t)}

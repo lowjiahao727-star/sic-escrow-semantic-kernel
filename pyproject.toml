@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sic-escrow-semantic-kernel"
-version = "0.2.0"
+version = "0.2.1"
 description = "Semantic Kernel integration for SIC USDC task escrow via sic-escrow-mcp"
 readme = "README.md"
 license = "MIT"

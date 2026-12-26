@@ -68,9 +68,12 @@ def _adapter(path: str, name: str):
 
 
 # ---------------------------------------------------------------- 1. leak
-def test_adapters_budget_leak_1001_calls(tmp_path):
+def test_adapters_budget_leak_1001_calls(monkeypatch, tmp_path):
     """1001 adapter calls that broadcast nothing must not lock the budget."""
     from sic_guardrails import BudgetLedger, GuardPolicy
+
+    def fake_mcp(*_a, **_k):
+        return {"status": "ok"}  # no tx -> not broadcast -> release
 
     for label, path, builder in (
         ("langchain", "adapters/langchain/langchain_sic_tools.py", "build_langchain_tools"),
@@ -79,6 +82,7 @@ def test_adapters_budget_leak_1001_calls(tmp_path):
         led = BudgetLedger(max_per_tx_base=1_000_000, max_cumulative_base=1_000_000)
         pol = GuardPolicy(allow_writes=True, has_key=True, budget=led)
         mod = _adapter(path, f"{label}_leak")
+        monkeypatch.setattr(mod, "call_mcp_tool", fake_mcp)
         tools = {t["name"]: t for t in getattr(mod, builder)(policy=pol)}
         for i in range(1001):
             r = tools["sic_post_task"]["func"](amountUsdc="1")
@@ -92,6 +96,7 @@ def test_adapters_budget_leak_1001_calls(tmp_path):
     led = BudgetLedger(max_per_tx_base=1_000_000, max_cumulative_base=1_000_000)
     pol = GuardPolicy(allow_writes=True, has_key=True, budget=led)
     mod = _adapter("adapters/elizaos/plugin-sic-escrow-guardrails.py", "eliza_leak")
+    monkeypatch.setattr(mod, "call_mcp_tool", fake_mcp)
     acts = {a["name"]: a for a in mod.build_actions(policy=pol)}
     for i in range(1001):
         assert acts["sic_post_task"]["handler"]({"amountUsdc": "1"})["ok"] is True, i
@@ -239,7 +244,7 @@ def test_verify_settlement_rejects_wrong_event_signature_and_amount():
 
 # ------------------------------------------------------ 6. session reuse
 FAKE_UPSTREAM = r'''
-import asyncio, json, pathlib, sys
+import asyncio, json, os, pathlib, sys
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
 from mcp.types import Tool, TextContent
@@ -247,6 +252,8 @@ from mcp.types import Tool, TextContent
 counter = pathlib.Path(sys.argv[1])
 n = int(counter.read_text()) if counter.exists() else 0
 counter.write_text(str(n + 1))
+if len(sys.argv) > 2:
+    pathlib.Path(sys.argv[2]).write_text(os.environ.get("SIC_MCP_ALLOW_WRITES", ""))
 
 TOOLS = ["sic_config", "sic_quote", "sic_list_tasks", "sic_read_task",
          "sic_preview_resolve", "sic_post_task", "sic_assign_worker", "sic_claim",
@@ -300,6 +307,35 @@ def test_proxy_reuses_upstream_session(tmp_path):
     assert counter.read_text() == "1"
 
 
+def test_proxy_forces_child_allow_writes_from_cli(tmp_path):
+    """--allow-writes on the CLI overrides an inherited SIC_MCP_ALLOW_WRITES=false."""
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    fake = tmp_path / "fake_upstream.py"
+    fake.write_text(FAKE_UPSTREAM)
+    counter = tmp_path / "spawns.txt"
+    envfile = tmp_path / "child_env.txt"
+    env = {**os.environ,
+           "SIC_GUARDRAILS_UPSTREAM_CMD": sys.executable,
+           "SIC_GUARDRAILS_UPSTREAM_ARGS": f"{fake} {counter} {envfile}",
+           "SIC_RPC_URL": "http://127.0.0.1:18545",
+           "SIC_MCP_ALLOW_WRITES": "false",
+           "SIC_PRIVATE_KEY": "0x" + "11" * 32}
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "sic_guardrails_mcp", "--role", "poster", "--allow-writes"], env=env)
+
+    async def go():
+        async with stdio_client(params) as (r, w), ClientSession(r, w) as s:
+            await s.initialize()
+            res = await s.call_tool("sic_config", {})
+            assert res.isError is False
+
+    asyncio.run(go())
+    assert envfile.read_text() == "true"
+
+
 # ----------------------------------- real Anvil: --allow-writes broadcasts
 def _foundry_bin(name: str) -> str | None:
     found = shutil.which(name)
@@ -342,6 +378,139 @@ def _parse_tool_text(text: str) -> dict:
         if m:
             return json.loads(m.group(0))
         raise
+
+
+POSTER_KEY = "0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6"
+WORKER_KEY = "0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a"
+
+
+def _start_anvil():
+    """Start a local Anvil and deploy SIC; returns (proc, rpc, usdc, escrow)."""
+    repo = _sic_repo()
+    anvil = _foundry_bin("anvil")
+    forge = _foundry_bin("forge")
+    port = _free_port()
+    rpc = f"http://127.0.0.1:{port}"
+    proc = subprocess.Popen(
+        [anvil, "--host", "127.0.0.1", "--port", str(port), "--chain-id", "31337", "--silent"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(100):
+        try:
+            if int(_rpc_call(rpc, "eth_chainId", []), 16) in (31337, 1337):
+                break
+        except Exception:
+            time.sleep(0.1)
+    else:
+        proc.terminate()
+        pytest.skip("anvil did not start")
+    deployer = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
+    env = {**os.environ, "PRIVATE_KEY": deployer,
+           "PATH": f"{Path.home()}/.foundry/bin:{os.getenv('PATH', '')}"}
+    subprocess.run(
+        [forge, "script", "script/DeployLocal.s.sol:DeployLocal",
+         "--rpc-url", rpc, "--broadcast", "--non-interactive"],
+        cwd=repo, env=env, capture_output=True, text=True, check=True, timeout=300)
+    data = json.loads((repo / "broadcast/DeployLocal.s.sol/31337/run-latest.json").read_text())
+    creates = [t for t in data.get("transactions", []) if t.get("transactionType") == "CREATE"]
+    usdc = next(t["contractAddress"] for t in creates if t["contractName"] == "MockUSDC")
+    escrow = next(t["contractAddress"] for t in creates if t["contractName"] == "SICEscrow")
+    return proc, rpc, usdc, escrow
+
+
+def test_verify_settlement_requires_event_signature_when_task_given():
+    """Forged topic0 + task_id (no event) must be refused, not default-passed."""
+    forged = _accept_receipt()
+    forged["logs"][0]["topics"][0] = "0x" + "00" * 16 + format(7, "064x")
+    r = g.verify_settlement({TX: forged}, expected={
+        "tx_hash": TX, "escrow": ESCROW, "task_id": 7})
+    assert r.ok is False
+    assert "settlement event signature required" in r.reason
+    # Even a genuine receipt is refused without an explicit event when task_id is given.
+    r2 = g.verify_settlement({TX: _accept_receipt()}, expected={
+        "tx_hash": TX, "escrow": ESCROW, "task_id": 7})
+    assert r2.ok is False and "settlement event signature required" in r2.reason
+    # Without event and without task/amount the default 5-event whitelist applies:
+    # a genuine TaskAccepted passes, an arbitrary topic0 fails.
+    assert g.verify_settlement({TX: _accept_receipt()}, expected={
+        "tx_hash": TX, "escrow": ESCROW}).ok is True
+    bad = _accept_receipt()
+    bad["logs"][0]["topics"][0] = "0x" + "ff" * 32
+    assert g.verify_settlement({TX: bad}, expected={
+        "tx_hash": TX, "escrow": ESCROW}).ok is False
+
+
+def test_guard_tool_call_rejects_amount_and_amountusdc_together():
+    with pytest.raises(ValueError, match="not both"):
+        g.guard_tool_call("poster", "sic_post_task",
+                          {"amount": "1000000", "amountUsdc": "1"},
+                          policy=g.GuardPolicy(allow_writes=True, has_key=True))
+
+
+def test_usdc_to_base_rejects_scientific_notation():
+    from sic_guardrails.tools_helpers import usdc_to_base
+
+    for bad in ("1e3", "1E3", "+1", " 1", "1.1234567", "1,0", "-1"):
+        with pytest.raises(ValueError):
+            usdc_to_base(bad)
+    assert usdc_to_base("1") == 1_000_000
+    assert usdc_to_base("0.5") == 500_000
+    assert usdc_to_base("1.123456") == 1_123_456
+
+
+def test_mainnet_authorized_false_via_env_rpc(monkeypatch):
+    monkeypatch.setenv("SIC_MAINNET", "true")
+    monkeypatch.setenv("SIC_RPC_URL", "https://mainnet.base.org")
+    with pytest.raises(g.GuardError, match="mainnet_authorized=False"):
+        g.guard_tool_call("poster", "sic_post_task", {"amountUsdc": "1"},
+                          policy=g.GuardPolicy(allow_writes=True, has_key=True,
+                                               mainnet_authorized=False))
+    # local env RPC passes with the default (False) policy flag
+    monkeypatch.setenv("SIC_RPC_URL", "http://127.0.0.1:18545")
+    assert g.guard_tool_call("poster", "sic_post_task", {"amountUsdc": "1"},
+                             policy=g.GuardPolicy(allow_writes=True, has_key=True)).allowed
+
+
+@pytest.mark.skipif(
+    _foundry_bin("anvil") is None or _foundry_bin("forge") is None or _sic_repo() is None,
+    reason="local Anvil/forge or the pinned SIC repo is unavailable")
+def test_adapter_real_anvil_flow_commits_budget():
+    """Adapters really execute MCP over stdio; budget spent increases exactly."""
+    from sic_guardrails import BudgetLedger, GuardPolicy
+
+    proc, rpc, usdc, escrow = _start_anvil()
+    try:
+        mod = _adapter("adapters/langchain/langchain_sic_tools.py", "lc_real_flow")
+        led = BudgetLedger(max_per_tx_base=1_000_000, max_cumulative_base=10_000_000)
+        pol = GuardPolicy(allow_writes=True, has_key=True, budget=led, rpc_url=rpc)
+        poster = {t["name"]: t for t in mod.build_langchain_tools(
+            policy=pol, role="poster", rpc_url=rpc, escrow=escrow, usdc=usdc,
+            private_key=POSTER_KEY)}
+        worker = {t["name"]: t for t in mod.build_langchain_tools(
+            policy=pol, role="worker", rpc_url=rpc, escrow=escrow, usdc=usdc,
+            private_key=WORKER_KEY)}
+        p = poster["sic_post_task"]["func"](
+            amountUsdc="1", inSeconds="86400", spec="adapter real flow")
+        assert p["ok"] is True and p.get("tx"), p
+        assert p.get("dryRun") is False
+        assert led.snapshot()["spent_base"] == 1_000_000
+        tid = p["taskId"]
+        c = worker["sic_claim"]["func"](taskId=str(tid))
+        assert c["ok"] is True and c.get("tx"), c
+        sub = worker["sic_submit"]["func"](taskId=str(tid), result="done")
+        assert sub["ok"] is True and sub.get("tx"), sub
+        a = poster["sic_accept"]["func"](taskId=str(tid))
+        assert a["ok"] is True and a.get("tx"), a
+        assert a.get("status") == "Accepted"
+        rt = poster["sic_read_task"]["func"](taskId=str(tid))
+        assert rt["ok"] is True
+        assert rt.get("statusName") == "Accepted" or rt.get("status") == "Accepted"
+        assert led.snapshot()["spent_base"] == 1_000_000  # exact; only post carries amount
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
 
 
 @pytest.mark.skipif(
@@ -403,6 +572,7 @@ def test_proxy_allow_writes_real_anvil_accepted(tmp_path):
                 p = _parse_tool_text((await ps.call_tool(
                     "sic_post_task", {"amountUsdc": "1", "inSeconds": "86400",
                                       "spec": "audit regression test"})).content[0].text)
+                assert p.get("dryRun") is False
                 task_id = p["taskId"]
                 c = _parse_tool_text((await ws.call_tool(
                     "sic_claim", {"taskId": str(task_id)})).content[0].text)

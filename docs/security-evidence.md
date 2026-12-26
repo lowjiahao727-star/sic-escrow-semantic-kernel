@@ -36,3 +36,14 @@ Source review of the framework-agnostic layer found six boundary bugs. Each has 
 End-to-end: `test_proxy_allow_writes_real_anvil_accepted` drives the guarded proxy with `--allow-writes` on local Anvil (post → claim → submit → accept) and asserts the on-chain task status is `Accepted`.
 
 Run them: `python3 -m pytest tests/test_audit_regressions.py -q`
+
+## 0.2.1 residual fixes — 4 more boundary bugs → PoC → fix
+
+| # | Bug (before 0.2.1) | Attack PoC (test) | Fix |
+|---|---|---|---|
+| 7 | Adapters only returned a `not_broadcast` descriptor instead of really calling `sic-escrow-mcp` | `test_adapter_real_anvil_flow_commits_budget` (local Anvil post → claim → submit → accept; `spent_base` == 1 USDC exactly, not never-broadcast) | `sic_guardrails/mcp_call.py`: real MCP stdio call, JSON text parsed to dict, `run_guarded(..., expected=...)` commits on a verified receipt; adapters pass `escrow/usdc/private_key` |
+| 8 | MCP proxy trusted inherited `SIC_MCP_ALLOW_WRITES` and had no budget settlement | `test_proxy_forces_child_allow_writes_from_cli`, `test_proxy_allow_writes_real_anvil_accepted` (real broadcast, `dryRun=false`) | child env forces `SIC_MCP_ALLOW_WRITES` from `--allow-writes`; `call_tool` uses `run_guarded` with optional `SIC_MCP_MAX_TASK_USDC` budget; JSON parsed to dict; `res.isError` → raise → uncertain; isError preserved to the client |
+| 9 | `verify_settlement` allowed arbitrary topic0 when no `event` was passed | `test_verify_settlement_requires_event_signature_when_task_given` | task_id/amount without explicit `event` → `VerificationResult(False, "settlement event signature required")`; no event at all → default 5-event whitelist (`SETTLEMENT_EVENT_SIGNATURES`) |
+| 10 | `guard_tool_call` accepted `amount` + `amountUsdc` together; `usdc_to_base` accepted `1e3`; mainnet gate skipped when policy had no rpc_url | `test_guard_tool_call_rejects_amount_and_amountusdc_together`, `test_usdc_to_base_rejects_scientific_notation`, `test_mainnet_authorized_false_via_env_rpc` | both amounts → `ValueError`; strict `^\d+(\.\d{1,6})?$`; `rpc_url = p.rpc_url or SIC_RPC_URL` env fallback with `mainnet_authorized=False` refusing non-local RPC |
+
+Run them: `python3 -m pytest tests/test_audit_regressions.py -q`

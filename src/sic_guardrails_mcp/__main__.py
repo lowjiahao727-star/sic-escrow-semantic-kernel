@@ -3,9 +3,9 @@
 Usage: python3 -m sic_guardrails_mcp [--role poster|worker|arbiter|observer]
                                      [--allow-writes] [--rpc-url URL]
 Launches official `npx -y sic-escrow-mcp@0.1.0` as a child MCP stdio server,
-mirrors tools/list (15 tools) and filters tools/call through guard_tool_call
-before forwarding. Fail-closed by default (read-only, no key). The upstream
-child session is created once and reused for every call.
+mirrors tools/list (15 tools) and filters tools/call through run_guarded
+(guard -> forward -> commit/release/uncertain). Fail-closed by default
+(read-only, no key). The upstream child session is created once and reused.
 """
 from __future__ import annotations
 
@@ -17,15 +17,21 @@ import os
 from mcp import StdioServerParameters
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
-from mcp.types import TextContent, Tool
+from mcp.types import CallToolResult, TextContent, Tool
 
-from sic_guardrails import ALL_TOOLS, GuardError, GuardPolicy, guard_tool_call
+from sic_guardrails import ALL_TOOLS, BudgetLedger, GuardError, GuardPolicy, run_guarded
 from sic_guardrails.security import assert_rpc_allowed
+from sic_guardrails.tools_helpers import usdc_to_base
 
 from .upstream import UpstreamSession
 
 MCP_CMD = os.getenv("SIC_GUARDRAILS_UPSTREAM_CMD", "npx")
 MCP_ARGS = os.getenv("SIC_GUARDRAILS_UPSTREAM_ARGS", "-y sic-escrow-mcp@0.1.0").split()
+
+
+def _blocked(msg: str, *, is_error: bool = True) -> CallToolResult:
+    return CallToolResult(content=[TextContent(type="text", text=json.dumps(
+        {"blocked_by_guard" if is_error else "error": msg}))], isError=is_error)
 
 
 def main() -> int:
@@ -36,11 +42,20 @@ def main() -> int:
     a = ap.parse_args()
     mainnet_ok = os.getenv("SIC_MAINNET", "").strip().lower() in {"1", "true", "yes"}
     assert_rpc_allowed(a.rpc_url, mainnet_authorized=mainnet_ok)
+    budget = None
+    max_usdc = os.getenv("SIC_MCP_MAX_TASK_USDC")
+    if max_usdc:
+        limit = usdc_to_base(max_usdc)
+        budget = BudgetLedger(max_per_tx_base=limit, max_cumulative_base=limit)
     policy = GuardPolicy(allow_writes=a.allow_writes,
                          has_key=bool(os.getenv("SIC_PRIVATE_KEY")),
                          mainnet_authorized=mainnet_ok,
-                         rpc_url=a.rpc_url)
-    child_env = {**os.environ, "SIC_RPC_URL": a.rpc_url}
+                         rpc_url=a.rpc_url,
+                         budget=budget)
+    child_env = {**os.environ, "SIC_RPC_URL": a.rpc_url,
+                 # The child write switch always mirrors the CLI flag; never
+                 # trust an inherited SIC_MCP_ALLOW_WRITES value.
+                 "SIC_MCP_ALLOW_WRITES": "true" if a.allow_writes else "false"}
     params = StdioServerParameters(command=MCP_CMD, args=MCP_ARGS, env=child_env)
     upstream = UpstreamSession(params)
     server = Server("sic-guardrails-mcp")
@@ -55,13 +70,31 @@ def main() -> int:
     async def call_tool(name: str, arguments: dict):
         try:
             assert_rpc_allowed(a.rpc_url, mainnet_authorized=mainnet_ok)
-            guard_tool_call(a.role, name, arguments, policy=policy)
         except (GuardError, ValueError, RuntimeError) as exc:
-            return [TextContent(type="text", text=json.dumps(
-                {"blocked_by_guard": f"{type(exc).__name__}: {exc}"}))]
-        res = await upstream.request(lambda s: s.call_tool(name, arguments))
-        return [TextContent(type="text", text=c.text) for c in res.content
-                if isinstance(c, TextContent)]
+            return _blocked(f"{type(exc).__name__}: {exc}")
+
+        def forward():
+            async def _call():
+                res = await upstream.request(lambda s: s.call_tool(name, arguments))
+                text = res.content[0].text if getattr(res, "content", None) else ""
+                if getattr(res, "isError", False):
+                    raise RuntimeError(f"MCP isError: {text[:200]}")
+                try:
+                    parsed = json.loads(text)
+                except Exception as exc:
+                    raise RuntimeError(f"MCP non-JSON response: {text[:120]}") from exc
+                if not isinstance(parsed, dict):
+                    raise TypeError("MCP response is not a JSON object")
+                return parsed
+            return _call()
+
+        try:
+            result = await run_guarded(a.role, name, arguments, forward, policy)
+        except (GuardError, ValueError, RuntimeError) as exc:
+            return _blocked(f"{type(exc).__name__}: {exc}")
+        return CallToolResult(
+            content=[TextContent(type="text", text=json.dumps(result))],
+            isError=False)
 
     async def run() -> None:
         try:
