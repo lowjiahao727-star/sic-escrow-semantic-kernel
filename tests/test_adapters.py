@@ -45,7 +45,9 @@ def test_elizaos_spend_cap(tmp_path):
     assert acts["sic_post_task"]["handler"]({"amountUsdc": "1"})["ok"] is True
     r = acts["sic_post_task"]["handler"]({"amountUsdc": "2"})
     assert r["ok"] is False
-    assert acts["sic_post_task"]["handler"]({"amountUsdc": "1"})["ok"] is False
+    # descriptor-only calls release the reservation: no budget leak
+    assert led.snapshot()["reserved_base"] == 0
+    assert acts["sic_post_task"]["handler"]({"amountUsdc": "1"})["ok"] is True
 
 
 def test_claude_cursor_demo_exists():
@@ -79,7 +81,9 @@ def test_langchain_readonly_mainnet_and_spend_cap(tmp_path):
     capped = {t["name"]: t for t in mod.build_langchain_tools(policy=pol)}
     assert capped["sic_post_task"]["func"](amountUsdc="1")["ok"] is True
     assert capped["sic_post_task"]["func"](amountUsdc="2")["ok"] is False
-    assert capped["sic_post_task"]["func"](amountUsdc="1")["ok"] is False
+    # descriptor-only calls release the reservation: no budget leak
+    assert led.snapshot()["reserved_base"] == 0
+    assert capped["sic_post_task"]["func"](amountUsdc="1")["ok"] is True
 
 
 def test_crewai_readonly_mainnet_and_spend_cap(tmp_path):
@@ -98,7 +102,9 @@ def test_crewai_readonly_mainnet_and_spend_cap(tmp_path):
     capped = {t["name"]: t for t in mod.build_crewai_tools(policy=pol)}
     assert capped["sic_post_task"]["func"](amountUsdc="1")["ok"] is True
     assert capped["sic_post_task"]["func"](amountUsdc="2")["ok"] is False
-    assert capped["sic_post_task"]["func"](amountUsdc="1")["ok"] is False
+    # descriptor-only calls release the reservation: no budget leak
+    assert led.snapshot()["reserved_base"] == 0
+    assert capped["sic_post_task"]["func"](amountUsdc="1")["ok"] is True
 
 
 def test_guarded_mcp_launcher_and_openclaw_config():

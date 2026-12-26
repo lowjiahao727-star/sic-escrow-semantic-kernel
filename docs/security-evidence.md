@@ -19,3 +19,20 @@ Latest verified full-matrix green run: see PR #126 for the exact run URL on the 
 ## Evidence integrity
 
 `python3 scripts/verify_evidence_manifest.py` recomputes SHA256 for every tracked evidence file against `verification-report/ultimate-audit/evidence-manifest.json`. Older historical audit reports are archived on the [`evidence-archive`](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/tree/evidence-archive) branch, not in the reviewer-facing tree.
+
+## 0.2.0 audit hardening — 6 boundary bugs → PoC → fix
+
+Source review of the framework-agnostic layer found six boundary bugs. Each has an attack PoC in `tests/test_audit_regressions.py`:
+
+| # | Bug (before 0.2.0) | Attack PoC (test) | Fix |
+|---|---|---|---|
+| 1 | Adapters called `guard_tool_call` (which reserved budget) but never committed/released → 1001 non-executed calls locked the budget | `test_adapters_budget_leak_1001_calls` (langchain / crewai / elizaos) | adapters route through `run_guarded(...)`; descriptor-only result is explicitly `not_broadcast` → reservation released |
+| 2 | No end-to-end lifecycle: an unknown outcome could leak the reservation or be released | `test_run_guarded_unknown_marks_uncertain_never_released`, `test_run_guarded_commits_only_on_verified_receipt` | `run_guarded`: commit only on a 0x1 receipt that passes `verify_settlement`; release only on explicit `NOT_BROADCAST`/dry-run/no-tx; anything else → `mark_uncertain` (never released) |
+| 3 | `mainnet_authorized=False` was accepted but never enforced; `SIC_MAINNET=1` bypassed it | `test_mainnet_authorized_false_rejected` | `assert_rpc_allowed(rpc_url, mainnet_authorized=...)`: an explicit `False` always refuses a non-local RPC; `GuardPolicy.rpc_url` wires it into `guard_tool_call`; adapters pass the policy flag |
+| 4 | `verify_settlement` matched the task id as a substring anywhere in topics → a forged topic0 passed | `test_verify_settlement_rejects_forged_topic` | strict escrow-log match: `topic0 == keccak256(event signature)`, indexed `taskId` (topic1) exact |
+| 5 | `verify_settlement` ignored the event signature and the amount | `test_verify_settlement_rejects_wrong_event_signature_and_amount` | `event`/`events` signature required for event matching; `amount_base` (+ `worker_share_bps` for resolve) checked against event data words |
+| 6 | MCP proxy opened a new `npx -y sic-escrow-mcp` upstream session for every tools/list and tools/call | `test_proxy_reuses_upstream_session` | `sic_guardrails_mcp/upstream.py`: one persistent `ClientSession` in a dedicated task, requests serialized through a queue; spawned once |
+
+End-to-end: `test_proxy_allow_writes_real_anvil_accepted` drives the guarded proxy with `--allow-writes` on local Anvil (post → claim → submit → accept) and asserts the on-chain task status is `Accepted`.
+
+Run them: `python3 -m pytest tests/test_audit_regressions.py -q`

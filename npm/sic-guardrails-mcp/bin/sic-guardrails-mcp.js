@@ -4,7 +4,7 @@
 const { spawn, spawnSync } = require("node:child_process");
 const argv = process.argv.slice(2);
 const py = process.env.SIC_GUARDRAILS_PYTHON || "python3";
-const PKG = "sic-escrow-semantic-kernel==0.1.5";
+const PKG = "sic-escrow-semantic-kernel==0.2.0";
 
 function hasModule() {
   return spawnSync(py, ["-c", "import sic_guardrails_mcp"], { stdio: "ignore" }).status === 0;

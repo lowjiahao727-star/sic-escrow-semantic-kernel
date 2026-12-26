@@ -12,7 +12,7 @@ from sic_guardrails import (
     ALL_TOOLS,
     GuardError,
     GuardPolicy,
-    guard_tool_call,
+    run_guarded,
 )
 from sic_guardrails.security import assert_rpc_allowed
 
@@ -32,16 +32,20 @@ def build_actions(
     """
     pol = policy or GuardPolicy(allow_writes=False, has_key=False,
                                 mainnet_authorized=mainnet_authorized)
-    assert_rpc_allowed(rpc_url)
+    assert_rpc_allowed(rpc_url, mainnet_authorized=pol.mainnet_authorized)
     actions = []
     for tool in sorted(ALL_TOOLS):
         def handler(args: dict[str, Any], _tool: str = tool) -> dict[str, Any]:
             try:
-                assert_rpc_allowed(rpc_url)
-                guard_tool_call(role, _tool, args, policy=pol)
+                assert_rpc_allowed(rpc_url, mainnet_authorized=pol.mainnet_authorized)
+                # Descriptor only: no broadcast happened, so release (no leak).
+                return run_guarded(
+                    role, _tool, args,
+                    lambda: {"ok": True, "forward": MCP_CMD, "tool": _tool,
+                             "args": dict(args), "not_broadcast": True},
+                    pol)
             except (GuardError, ValueError, RuntimeError) as exc:
                 return {"ok": False, "error": str(exc)}
-            return {"ok": True, "forward": MCP_CMD, "tool": _tool, "args": dict(args)}
         actions.append({"name": tool, "description": f"Guarded SIC tool {tool}",
                         "handler": handler})
     return actions

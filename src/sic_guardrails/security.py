@@ -71,10 +71,22 @@ def is_local_rpc(rpc_url: str) -> bool:
     return host == "sepolia.base.org" or host.endswith(".sepolia.base.org")
 
 
-def assert_rpc_allowed(rpc_url: str) -> None:
-    """Refuse a live RPC unless SIC_MAINNET opts in (1/true/yes, like upstream)."""
+def assert_rpc_allowed(rpc_url: str, *, mainnet_authorized: bool | None = None) -> None:
+    """Refuse a live RPC unless BOTH the policy flag and SIC_MAINNET opt in.
+
+    ``mainnet_authorized=False`` is an explicit policy denial and always
+    refuses a non-local RPC, even when the environment opt-in is set. When
+    the flag is omitted (None) the legacy environment-only gate applies.
+    """
+    if is_local_rpc(rpc_url):
+        return
+    if mainnet_authorized is False:
+        raise GuardError(
+            "Live network RPC refused: mainnet_authorized=False "
+            "(set GuardPolicy(mainnet_authorized=True) to authorize)."
+        )
     opted_in = os.getenv("SIC_MAINNET", "").strip().lower() in {"1", "true", "yes"}
-    if not is_local_rpc(rpc_url) and not opted_in:
+    if not opted_in:
         raise GuardError(
             "Live network RPC refused unless SIC_MAINNET is set (1/true/yes). "
             "SIC is unaudited; opt in deliberately."
