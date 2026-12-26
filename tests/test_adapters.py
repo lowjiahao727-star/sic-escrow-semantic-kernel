@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -98,3 +99,18 @@ def test_crewai_readonly_mainnet_and_spend_cap(tmp_path):
     assert capped["sic_post_task"]["func"](amountUsdc="1")["ok"] is True
     assert capped["sic_post_task"]["func"](amountUsdc="2")["ok"] is False
     assert capped["sic_post_task"]["func"](amountUsdc="1")["ok"] is False
+
+
+def test_guarded_mcp_launcher_and_openclaw_config():
+    root = ROOT / "npm/sic-guardrails-mcp"
+    pkg = json.loads((root / "package.json").read_text())
+    assert pkg["name"] == "sic-guardrails-mcp"
+    assert pkg["bin"]["sic-guardrails-mcp"] == "./bin/sic-guardrails-mcp.js"
+    launcher = (root / "bin/sic-guardrails-mcp.js").read_text()
+    assert "sic_guardrails_mcp" in launcher
+    assert len(launcher.splitlines()) < 100
+    oc = json.loads((ROOT / "adapters/openclaw/.mcp.json").read_text())
+    assert set(oc["mcpServers"]) == {"sic-guarded-poster", "sic-guarded-worker"}
+    for s in oc["mcpServers"].values():
+        assert "sic-guardrails-mcp" in s["args"]
+        assert s["env"]["SIC_MCP_ALLOW_WRITES"] == "false"

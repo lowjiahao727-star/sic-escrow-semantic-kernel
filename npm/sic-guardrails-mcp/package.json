@@ -1,0 +1,14 @@
+{
+  "name": "sic-guardrails-mcp",
+  "version": "0.1.4",
+  "description": "One-command guarded MCP stdio launcher for SIC escrow (role matrix, budget ledger, one-time approvals)",
+  "license": "MIT",
+  "bin": { "sic-guardrails-mcp": "./bin/sic-guardrails-mcp.js" },
+  "files": ["bin/sic-guardrails-mcp.js", "README.md"],
+  "engines": { "node": ">=20" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel.git"
+  },
+  "keywords": ["sic", "escrow", "mcp", "guardrails", "semantic-kernel", "claude", "cursor", "elizaos"]
+}

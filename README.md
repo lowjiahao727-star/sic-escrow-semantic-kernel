@@ -4,11 +4,11 @@
 
 - **framework-agnostic `sic_guardrails`** — `guard_tool_call(role, tool, args)` + `verify_settlement(receipts)`
 - **LangChain / CrewAI** — 15 tools each through `guard_tool_call`, with read-only/mainnet/spend-cap negative tests (`adapters/langchain/`, `adapters/crewai/`)
-- **Claude Desktop / Cursor** — dual-server `.mcp.json` + one-command Anvil demo (`adapters/claude-cursor/demo.sh`)
+- **Claude Desktop / Cursor / OpenClaw** — dual-server `.mcp.json` + guarded `npx -y sic-guardrails-mcp` config (`adapters/openclaw/.mcp.json`) + one-command Anvil demo (`adapters/claude-cursor/demo.sh`)
 - **ElizaOS** — 15 Actions through `guard_tool_call`, with negative tests
 - **Semantic Kernel** — 15 SK functions + deterministic and optional real-LLM paths
 
-Install: `pip install sic-escrow-semantic-kernel==0.1.4` (or `pip install sic-guardrails` for the framework-agnostic core alone). PyPI: https://pypi.org/project/sic-escrow-semantic-kernel/0.1.4/ , https://pypi.org/project/sic-guardrails/0.1.0/
+Install: `pip install sic-escrow-semantic-kernel==0.1.4` (Python) or `npx -y sic-guardrails-mcp` (guarded MCP stdio launcher) (or `pip install sic-guardrails` for the framework-agnostic core alone). PyPI: https://pypi.org/project/sic-escrow-semantic-kernel/0.1.4/ , https://pypi.org/project/sic-guardrails/0.1.0/
 
 ## Install
 

@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "sic-guarded-poster": {
+      "command": "npx",
+      "args": ["-y", "sic-guardrails-mcp", "--role", "poster"],
+      "env": {
+        "SIC_MCP_ALLOW_WRITES": "false",
+        "SIC_MAINNET": "true",
+        "SIC_RPC_URL": "https://mainnet.base.org",
+        "SIC_ESCROW_ADDRESS": "REPLACE_ESCROW",
+        "SIC_USDC_ADDRESS": "REPLACE_USDC",
+        "SIC_PRIVATE_KEY": "REPLACE_POSTER_KEY"
+      }
+    },
+    "sic-guarded-worker": {
+      "command": "npx",
+      "args": ["-y", "sic-guardrails-mcp", "--role", "worker"],
+      "env": {
+        "SIC_MCP_ALLOW_WRITES": "false",
+        "SIC_MAINNET": "true",
+        "SIC_RPC_URL": "https://mainnet.base.org",
+        "SIC_ESCROW_ADDRESS": "REPLACE_ESCROW",
+        "SIC_USDC_ADDRESS": "REPLACE_USDC",
+        "SIC_PRIVATE_KEY": "REPLACE_WORKER_KEY"
+      }
+    }
+  }
+}
