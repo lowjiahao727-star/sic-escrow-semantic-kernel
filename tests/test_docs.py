@@ -8,6 +8,8 @@ def test_readme_links_and_commands():
     s = (ROOT / "README.md").read_text(encoding="utf-8")
     for needle in [
         "pip install -e .",
+        "./verify.sh",
+        "docs/acceptance-evidence.md",
         "github.com/siccfo/sic-escrow",
         "siccfo.github.io/sic-escrow",
         "npx -y sic-escrow-mcp",

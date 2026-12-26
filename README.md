@@ -24,19 +24,30 @@ pip install -e ".[dev]"     # from a clone (Python 3.11-3.13)
 - `adapters/elizaos/plugin-sic-escrow-guardrails.py` — 15 Actions calling `guard_tool_call` before forwarding to `npx -y sic-escrow-mcp@0.1.0`.
 - `src/sic_semantic_kernel/` — Semantic Kernel plugin built on the same guardrails.
 
-## Quick start (3 steps)
+## Quick start (one command)
 
-Prerequisites: Python 3.11-3.13, Node 20+, Foundry 1.11.x (`forge` / `anvil` / `cast`).
+Prerequisites: Python 3.11-3.13, Node 20+, and Foundry 1.11.x (`forge` / `anvil` / `cast`).
 
 ```bash
-pip install -e ".[dev]"           # 1. install
-./scripts/quickstart.sh           # 2. first run: one-time dependency prep (clone/pin SIC, forge install, npm install), then ~2 minutes for post -> claim -> submit -> accept
-python examples/sk_agent_demo.py  # 3. same lifecycle through SK Kernel.invoke (~2 minutes once dependencies are ready)
+git clone https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel.git
+cd sic-escrow-semantic-kernel
+pip install -e ".[dev]"
+./verify.sh
 ```
 
-The ~2-minute figure is the lifecycle runtime **after** the one-time dependency
-preparation in step 2 (clone/pin SIC, `forge install`, `npm install`); on a
-fresh machine the first run takes longer.
+`verify.sh` is the canonical clean-clone acceptance path. It automatically
+clones and pins the upstream SIC repository, installs its pinned Foundry
+libraries, starts loopback Anvil, deploys the unmodified `MockUSDC` and
+`SICEscrow` through `script/DeployLocal.s.sol`, runs separate poster/worker MCP
+sessions through the Semantic Kernel tools, asserts exact balances, executes
+negative safety tests, and verifies the evidence manifest. No model API key or
+Base mainnet transaction is required.
+
+The detailed criterion-to-artifact mapping is in
+[`docs/acceptance-evidence.md`](docs/acceptance-evidence.md).
+
+For a shorter lifecycle-only smoke test after dependencies are ready, run
+`./scripts/quickstart.sh` ([script](scripts/quickstart.sh)).
 
 Release: [v0.1.0](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/releases/tag/v0.1.0)
 
