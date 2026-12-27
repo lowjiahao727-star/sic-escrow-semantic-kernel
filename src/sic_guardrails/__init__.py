@@ -41,10 +41,15 @@ from .roles import (
 )
 from .security import GuardError, assert_rpc_allowed, redact
 
+SETTLEMENT_TOOLS = frozenset({
+    "sic_accept", "sic_finalize", "sic_refund", "sic_cancel", "sic_resolve",
+})
+
 __all__ = [
     "ALL_TOOLS",
     "READ_TOOLS",
     "ROLE_ALLOWLIST",
+    "SETTLEMENT_TOOLS",
     "VALID_ROLES",
     "WRITE_TOOLS",
     "ApprovalManager",
@@ -87,6 +92,9 @@ class GuardPolicy:
     approval_token: str | None = None
     approval_signing_key: str | None = None
     on_pre_call: Callable[[str, dict], None] | None = None
+    # Must read the authoritative on-chain task amount; user-supplied amount
+    # fields are never trusted for settlement budget reservations.
+    settlement_amount_resolver: Callable[[str, dict[str, Any]], int] | None = None
     rpc_url: str | None = None
 
 
@@ -98,6 +106,7 @@ class GuardDecision:
     reason: str = ""
     reservation: Any = None
     consumption: Any = None
+    amount_base: int | None = None
 
 
 @dataclass
@@ -154,7 +163,7 @@ def guard_tool_call(
     if rpc_url:
         assert_rpc_allowed(rpc_url, mainnet_authorized=p.mainnet_authorized)
     params = dict(args or {})
-    amount_base = _validated_amount_base(params)
+    amount_base = None if tool in SETTLEMENT_TOOLS else _validated_amount_base(params)
     assert_role_key_binding(
         role, tool, allow_writes=p.allow_writes, has_key=p.has_key,
         mainnet_authorized=p.mainnet_authorized,
@@ -164,7 +173,23 @@ def guard_tool_call(
         p.on_pre_call(tool, params)
     reservation = None
     if p.budget is not None:
-        if amount_base is not None:
+        if tool in SETTLEMENT_TOOLS:
+            if p.settlement_amount_resolver is None:
+                raise BudgetError(
+                    "budgeted settlement requires an authoritative settlement amount resolver"
+                )
+            try:
+                amount_base = p.settlement_amount_resolver(tool, dict(params))
+            except Exception:
+                raise BudgetError(
+                    "could not resolve authoritative settlement amount"
+                ) from None
+            if (isinstance(amount_base, bool) or not isinstance(amount_base, int)
+                    or amount_base <= 0):
+                raise BudgetError("authoritative settlement amount must be a positive integer")
+            reservation = p.budget.reserve(role, tool, amount_base,
+                                           approved=p.approval_required)
+        elif amount_base is not None:
             reservation = p.budget.reserve(role, tool, amount_base, approved=p.approval_required)
         elif tool in WRITE_TOOLS:
             p.budget.record_operation(role, tool)
@@ -181,7 +206,10 @@ def guard_tool_call(
             if reservation is not None:
                 p.budget.release(reservation)
             raise
-    return GuardDecision(allowed=True, tool=tool, role=role, reservation=reservation)
+    return GuardDecision(
+        allowed=True, tool=tool, role=role, reservation=reservation,
+        amount_base=amount_base if tool in SETTLEMENT_TOOLS else None,
+    )
 
 
 def _classify_forward_result(
@@ -265,6 +293,9 @@ def run_guarded(
     decision = guard_tool_call(role, tool, args, policy=p)
     reservation = decision.reservation
     budget = p.budget
+    guarded_expected = dict(expected or {})
+    if decision.amount_base is not None:
+        guarded_expected["amount_base"] = decision.amount_base
     try:
         result = forward_fn()
     except Exception as exc:
@@ -277,9 +308,9 @@ def run_guarded(
             except Exception as exc:
                 _settle_exception(budget, reservation, tool, exc)
                 raise
-            return _settle_result(budget, reservation, tool, awaited, expected)
+            return _settle_result(budget, reservation, tool, awaited, guarded_expected)
         return _await_and_settle()
-    return _settle_result(budget, reservation, tool, result, expected)
+    return _settle_result(budget, reservation, tool, result, guarded_expected)
 
 
 async def run_guarded_async(
@@ -296,6 +327,9 @@ async def run_guarded_async(
     decision = guard_tool_call(role, tool, args, policy=p)
     reservation = decision.reservation
     budget = p.budget
+    guarded_expected = dict(expected or {})
+    if decision.amount_base is not None:
+        guarded_expected["amount_base"] = decision.amount_base
     try:
         result = forward_fn()
         if inspect.isawaitable(result):
@@ -303,7 +337,7 @@ async def run_guarded_async(
     except Exception as exc:
         _settle_exception(budget, reservation, tool, exc)
         raise
-    return _settle_result(budget, reservation, tool, result, expected)
+    return _settle_result(budget, reservation, tool, result, guarded_expected)
 
 
 def _event_kind(signature: str) -> str | None:
@@ -376,8 +410,9 @@ def verify_settlement(
     for r in items:
         if not isinstance(r, dict):
             return VerificationResult(False, "malformed receipt")
-        if r.get("status") not in ("0x1", 1):
-            return VerificationResult(False, f"receipt status is not 0x1 ({r.get('status')!r})")
+        status = r.get("status")
+        if isinstance(status, bool) or status not in ("0x1", 1):
+            return VerificationResult(False, f"receipt status is not 0x1 ({status!r})")
         if want_escrow and str(r.get("to") or "").lower() != str(want_escrow).lower():
             return VerificationResult(False, "settlement tx target is not the configured escrow contract")
         logs = r.get("logs") or []

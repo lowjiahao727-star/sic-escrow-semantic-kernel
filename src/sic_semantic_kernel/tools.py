@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .client import SicMcpClient
+from .injection import check_untrusted
 from .keccak import event_topic
 from .security import redact
 
@@ -225,6 +226,18 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
                 budget.release(reservation)
             raise
 
+    if tool in SPEND_TOOLS | SETTLEMENT_TOOLS | NON_SPEND_WRITE_TOOLS:
+        for field_name in ("spec", "result", "note", "reason"):
+            field_value = kwargs.get(field_name)
+            if isinstance(field_value, str) and check_untrusted(field_value).suspicious:
+                if reservation is not None and budget is not None:
+                    budget.release(reservation)
+                return ToolResult(
+                    tool=tool,
+                    raw="",
+                    error=f"untrusted {field_name} content rejected",
+                )
+
     if tool in NON_SPEND_WRITE_TOOLS and budget is not None:
         budget.record_operation(cfg.role, tool)
 
@@ -289,7 +302,6 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
                           if isinstance(data, dict))
     err_text = (err_fields or ("" if isinstance(data, dict) else raw)).lower()
     refusal_text = any(k in err_text for k in REFUSAL)
-    from .injection import check_untrusted
     injection_hit = bool(check_untrusted(err_fields or ("" if isinstance(data, dict) else raw)).suspicious)
     if mcp_is_error or payload_is_error or is_dry_run or bad_tx or refusal_text or injection_hit:
         if reservation is not None and budget is not None:
@@ -442,7 +454,7 @@ async def _verify_settlement_after_result(
     if not isinstance(receipt, dict):
         return False, "settlement receipt not found"
     status = receipt.get("status")
-    if status not in ("0x1", 1):
+    if isinstance(status, bool) or status not in ("0x1", 1):
         return False, f"settlement receipt status is not 0x1 ({status!r})"
     txh = receipt.get("transactionHash")
     if not isinstance(txh, str) or txh.lower() != tx.lower():

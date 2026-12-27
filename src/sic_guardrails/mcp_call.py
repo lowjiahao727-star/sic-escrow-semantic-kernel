@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import atexit
 import contextlib
+import hashlib
 import json
 import os
 import threading
@@ -113,7 +114,24 @@ class _CachedSession:
 
 _loop: asyncio.AbstractEventLoop | None = None
 _pool_lock = threading.Lock()
-_sessions: dict[tuple[str, str, bool], _CachedSession] = {}
+
+
+def _session_cache_key(env: dict[str, str], role: str) -> tuple[str, str, tuple[tuple[str, str], ...]]:
+    """Bind a pooled session to its complete child environment.
+
+    Private keys are represented by a one-way fingerprint so the cache key
+    never retains secret material in plaintext.  Every other environment value
+    is included because it can change the child MCP client's behavior.
+    """
+    keyed_env: list[tuple[str, str]] = []
+    for name, value in sorted(env.items()):
+        if name == "SIC_PRIVATE_KEY":
+            value = "sha256:" + hashlib.sha256(value.encode()).hexdigest()
+        keyed_env.append((name, value))
+    return MCP_CMD, role, tuple(keyed_env)
+
+
+_sessions: dict[tuple[str, str, tuple[tuple[str, str], ...]], _CachedSession] = {}
 
 
 def _pool_loop() -> asyncio.AbstractEventLoop:
@@ -154,7 +172,7 @@ def call_mcp_tool(tool: str, args: dict[str, Any], *, rpc_url: str,
 
     env = _build_env(rpc_url=rpc_url, escrow=escrow, usdc=usdc,
                      private_key=private_key, allow_writes=allow_writes, role=role)
-    key = (rpc_url, role, bool(allow_writes))
+    key = _session_cache_key(env, role)
     loop = _pool_loop()
     with _pool_lock:
         sess = _sessions.get(key)

@@ -16,16 +16,23 @@ import json
 import os
 import pathlib
 import sys
+from dataclasses import replace
 
 from mcp import StdioServerParameters
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
 from mcp.types import CallToolResult, TextContent, Tool
 
-from sic_guardrails import ALL_TOOLS, GuardError, GuardPolicy, run_guarded_async
+from sic_guardrails import (
+    ALL_TOOLS,
+    SETTLEMENT_TOOLS,
+    GuardError,
+    GuardPolicy,
+    run_guarded_async,
+)
 from sic_guardrails.mcp_call import expected_for
 from sic_guardrails.persistent_budget import PersistentBudgetLedger
-from sic_guardrails.roles import KEY_BEARING_ROLES
+from sic_guardrails.roles import KEY_BEARING_ROLES, assert_role_key_binding
 from sic_guardrails.security import assert_rpc_allowed
 from sic_guardrails.tools_helpers import usdc_to_base
 
@@ -46,6 +53,38 @@ _SIC_PASSTHROUGH = ("SIC_ESCROW_ADDRESS", "SIC_USDC_ADDRESS",
 def _blocked(msg: str) -> CallToolResult:
     return CallToolResult(content=[TextContent(type="text", text=json.dumps(
         {"blocked_by_guard": msg}))], isError=True)
+
+
+async def _authoritative_task_amount(upstream: UpstreamSession, task_id: object) -> int:
+    """Read the task amount from the upstream MCP before reserving settlement budget."""
+    if task_id is None:
+        raise ValueError("taskId required for settlement budget")
+    res = await upstream.request(
+        lambda s: s.call_tool("sic_read_task", {"taskId": str(task_id)})
+    )
+    text = ""
+    for item in getattr(res, "content", None) or []:
+        if isinstance(item, TextContent):
+            text = item.text
+            break
+    if getattr(res, "isError", False):
+        raise RuntimeError(f"MCP read task error: {text[:200]}")
+    try:
+        parsed = json.loads(text)
+    except Exception as exc:
+        raise RuntimeError(f"MCP read task returned non-JSON: {text[:120]}") from exc
+    if not isinstance(parsed, dict):
+        raise TypeError("MCP read task response is not a JSON object")
+    raw_amount = parsed.get("amount")
+    if isinstance(raw_amount, bool) or not isinstance(raw_amount, (str, int)):
+        raise TypeError("invalid settlement task amount type")
+    try:
+        amount = int(raw_amount)
+    except (TypeError, ValueError):
+        raise ValueError("invalid settlement task amount") from None
+    if amount <= 0 or amount > 2**96 - 1:
+        raise ValueError("invalid settlement task amount range")
+    return amount
 
 
 def _child_env(a: argparse.Namespace) -> dict[str, str]:
@@ -112,6 +151,27 @@ def main() -> int:
         except (GuardError, ValueError, RuntimeError) as exc:
             return _blocked(f"{type(exc).__name__}: {exc}")
 
+        call_policy = policy
+        expected = expected_for(name, arguments, a.rpc_url, escrow)
+        if name in SETTLEMENT_TOOLS and policy.budget is not None:
+            try:
+                # Authenticate before the pre-read so the resolver cannot turn
+                # a denied write into an extra upstream operation.
+                assert_role_key_binding(
+                    a.role, name, allow_writes=policy.allow_writes,
+                    has_key=policy.has_key, mainnet_authorized=mainnet_ok,
+                )
+                settlement_amount = await _authoritative_task_amount(
+                    upstream, arguments.get("taskId"),
+                )
+            except (GuardError, ValueError, RuntimeError, TypeError) as exc:
+                return _blocked(f"{type(exc).__name__}: {exc}")
+            call_policy = replace(
+                policy,
+                settlement_amount_resolver=lambda _tool, _args: settlement_amount,
+            )
+            expected["amount_base"] = settlement_amount
+
         def forward():
             async def _call():
                 res = await upstream.request(lambda s: s.call_tool(name, arguments))
@@ -133,8 +193,8 @@ def main() -> int:
 
         try:
             result = await run_guarded_async(
-                a.role, name, arguments, forward, policy,
-                expected=expected_for(name, arguments, a.rpc_url, escrow))
+                a.role, name, arguments, forward, call_policy,
+                expected=expected)
         except (GuardError, ValueError, RuntimeError, TypeError) as exc:
             return _blocked(f"{type(exc).__name__}: {exc}")
         return CallToolResult(

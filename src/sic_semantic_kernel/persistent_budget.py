@@ -35,6 +35,7 @@ import hashlib
 import hmac
 import json
 import os
+import tempfile
 import time
 import uuid
 from collections.abc import Iterator
@@ -164,27 +165,9 @@ class PersistentBudgetLedger(BudgetLedger):
         return d
 
     def _write_head(self, head: str, count: int) -> None:
-        tmp = Path(str(self._head_path) + ".tmp")
         data = (json.dumps({"h": head, "n": count, "kid": self._key_id()},
                            sort_keys=True) + "\n").encode()
-        fd = os.open(str(tmp), os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
-        try:
-            written = os.write(fd, data)
-            os.fsync(fd)
-        finally:
-            os.close(fd)
-        if written != len(data):
-            raise OSError("incomplete budget journal head write")
-        os.replace(tmp, self._head_path)
-        if os.name != "nt":
-            try:
-                dfd = os.open(str(self._head_path.parent), os.O_RDONLY)
-                try:
-                    os.fsync(dfd)
-                finally:
-                    os.close(dfd)
-            except OSError:
-                pass
+        self._atomic_write(self._head_path, data)
 
     def _verify_lines(self, lines: list[bytes]) -> tuple[list[dict], str]:
         events: list[dict] = []
@@ -233,17 +216,8 @@ class PersistentBudgetLedger(BudgetLedger):
             ev["h"] = self._chain_hash(head, ev)
             head = ev["h"]
             out.append(json.dumps(ev, sort_keys=True, default=str))
-        tmp = Path(str(self.journal) + ".tmp")
         data = ("\n".join(out) + "\n").encode("utf-8")
-        fd = os.open(str(tmp), os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
-        try:
-            written = os.write(fd, data)
-            os.fsync(fd)
-        finally:
-            os.close(fd)
-        if written != len(data):
-            raise OSError("incomplete budget journal migration")
-        os.replace(tmp, self.journal)
+        self._atomic_write(self.journal, data)
         self._head = head
         self._count = len(events)
         self._write_head(head, len(events))
@@ -372,17 +346,27 @@ class PersistentBudgetLedger(BudgetLedger):
 
     @staticmethod
     def _atomic_write(path: Path, data: bytes) -> None:
-        """Write data via tmp + fsync + replace (+ dir fsync); reject short writes."""
-        tmp = Path(str(path) + ".tmp")
-        fd = os.open(str(tmp), os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+        """Write data through an exclusive random temp file and replace atomically."""
+        legacy_tmp = Path(str(path) + ".tmp")
+        if os.path.lexists(str(legacy_tmp)):
+            raise BudgetError("budget temporary path already exists (fail closed)")
+
+        fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
+        tmp = Path(tmp_name)
         try:
             written = os.write(fd, data)
             os.fsync(fd)
-        finally:
+            if written != len(data):
+                raise OSError(f"incomplete write to {path.name}")
             os.close(fd)
-        if written != len(data):
-            raise OSError(f"incomplete write to {path.name}")
-        os.replace(tmp, path)
+            fd = -1
+            os.replace(tmp, path)
+        finally:
+            if fd >= 0:
+                os.close(fd)
+            if os.path.lexists(str(tmp)):
+                os.unlink(tmp)
+
         if os.name != "nt":
             try:
                 dfd = os.open(str(path.parent), os.O_RDONLY)

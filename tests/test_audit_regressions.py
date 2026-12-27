@@ -512,7 +512,7 @@ def test_adapter_real_anvil_flow_commits_budget():
         rt = poster["sic_read_task"]["func"](taskId=str(tid))
         assert rt["ok"] is True
         assert rt.get("statusName") == "Accepted" or rt.get("status") == "Accepted"
-        assert led.snapshot()["spent_base"] == 1_000_000  # exact; only post carries amount
+        assert led.snapshot()["spent_base"] == 2_000_000  # post + authoritative settlement amount
     finally:
         proc.terminate()
         try:
