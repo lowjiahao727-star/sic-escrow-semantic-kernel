@@ -20,7 +20,7 @@ pip install -e ".[dev]"
 | Requirement | Proof | Reviewer action |
 |---|---|---|
 | Public MIT integration using `sic-escrow-mcp` or its SDK | [MIT package metadata](../pyproject.toml), [README integration list](../README.md), and `npx -y sic-escrow-mcp@0.1.0` | Inspect the package and run the command above. |
-| Runnable local Anvil flow: post → claim/assignment → submit → accept/payment | [`./verify.sh`](../verify.sh), [`scripts/showcase.sh`](../scripts/showcase.sh), [acceptance evidence](acceptance-evidence.md), and [CI run 52087167475](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52087167475) | Run `./verify.sh`; expected final marker is `CANONICAL_VERIFY_PASS`. |
+| Runnable local Anvil flow: post → claim/assignment → submit → accept/payment | [`./verify.sh`](../verify.sh), [`scripts/showcase.sh`](../scripts/showcase.sh), [acceptance evidence](acceptance-evidence.md), and [green CI run 52095671054](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52095671054) | Run `./verify.sh`; expected final marker is `CANONICAL_VERIFY_PASS`. |
 | Install/run documentation links SIC, task board, and MCP package | [README quick start](../README.md#quick-start-one-command) | Check the README links, then run the one-command path. |
 | **Safe by default**: read-only/dry-run, explicit writes, mainnet guard, no key printing | [README safety defaults](../README.md#safety-defaults), [security evidence](security-evidence.md), and the 15-scenario showcase | Inspect the negative cases; no Base mainnet transaction is required. |
 | Upstream integration PR | [PR #126](https://github.com/siccfo/sic-escrow/pull/126) | Review the short README integration PR. |
@@ -33,13 +33,17 @@ pip install -e ".[dev]"
 - Canonical verifier: [`./verify.sh`](../verify.sh)
 - Detailed mapping: [`docs/acceptance-evidence.md`](acceptance-evidence.md)
 - Release: [v0.2.2](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/releases/tag/v0.2.2) (runtime baseline `f662145`)
-- Evidence source commit: `718678c96e4ad5102e9a843ffa9a87a98a6b6254`
-- Remote CI: [run 52093883933](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52093883933) (all configured jobs green)
+- Evidence source commit: `96625d79ba89cc2cf749b8e91ad283aa8b6727bc`
+- Remote CI: [run 52095671054](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52095671054) (all configured jobs green after rerun)
 - SIC: [siccfo/sic-escrow](https://github.com/siccfo/sic-escrow)
 - Live task board: [siccfo.github.io/sic-escrow](https://siccfo.github.io/sic-escrow/)
 - Bounty specification: [issue #111](https://github.com/siccfo/sic-escrow/issues/111)
 
-The observed verification evidence is **470 passing tests** plus `CANONICAL_VERIFY_PASS`. CI run `52087167475` passed on the packet commit shown above; the v0.2.2 release assets are the unchanged runtime baseline. This packet update is documentation-only and does not change runtime or contract behavior.
+The observed verification evidence is **470 passing tests** plus `CANONICAL_VERIFY_PASS`. CI run `52095671054` passed on evidence source commit `96625d7`; the v0.2.2 release assets are the unchanged runtime baseline. This packet update is documentation-only and does not change runtime or contract behavior.
+
+## Independent clean-clone proof
+
+The exact clean-clone transcript, observed markers, settlement deltas, C10 treatment, run history, and transcript fingerprint are recorded in [`clean-clone-proof-2026-12-27.md`](clean-clone-proof-2026-12-27.md). The local run deliberately reports `9/10 PASS` because C10 requires remote CI; the linked green CI run supplies that separate attestation. A preliminary wrapper failure and the CI artifact-upload timeout are retained in the record rather than hidden.
 
 ## One-minute maintainer check
 

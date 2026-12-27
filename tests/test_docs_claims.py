@@ -78,8 +78,8 @@ def test_maintainer_review_packet_is_discoverable_and_complete():
         "https://github.com/siccfo/sic-escrow/issues/111",
         "https://github.com/siccfo/sic-escrow/pull/126",
         "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/releases/tag/v0.2.2",
-        "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52093883933",
-        "718678c96e4ad5102e9a843ffa9a87a98a6b6254",
+        "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52095671054",
+        "96625d79ba89cc2cf749b8e91ad283aa8b6727bc",
         "./verify.sh",
         "npx -y sic-escrow-mcp@0.1.0",
         "pip install sic-escrow-semantic-kernel==0.2.2",
@@ -94,6 +94,7 @@ def test_maintainer_review_packet_is_discoverable_and_complete():
         "../scripts/showcase.sh",
         "acceptance-evidence.md",
         "security-evidence.md",
+        "clean-clone-proof-2026-12-27.md",
     ):
         assert (packet.parent / relative).resolve().exists(), relative
     assert "## Quick start (one command)" in README
