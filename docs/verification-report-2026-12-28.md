@@ -85,6 +85,8 @@
 
 **未执行原因**：无测试网钱包私钥，且公共水龙头（Circle / QuickNode / Google Cloud / Chainlink）均要求 reCAPTCHA 或钱包连接/主网 ETH 余额，无法在无人工交互下自动领取测试 ETH 和测试 USDC。因此 **Base Sepolia 上的 Post → Claim → Submit → Accept 未执行，不报 PASS**。
 
+已提供可执行脚本 `examples/base_sepolia_roundtrip.py`：硬拒绝 8453 主网和非 84532 链，内置 test USDC 地址，通过真实 SK MCP 工具执行 Post → Claim → Submit → Accept 并核对 receipt 与最终任务状态，输出 `verification-report/base-sepolia-roundtrip.json`。领到测试币后按脚本头部环境变量填写即可运行。
+
 ## Base 主网真实资金往返：未执行
 
 **明确声明：Base 主网（8453）真实 USDC 往返尚未执行。** 本机没有可签名私钥，也没有真实 USDC/ETH；仓库默认拒绝主网写入（`SIC_MAINNET` 未设置、`SIC_MCP_ALLOW_WRITES=false`）。主网合约虽然在线（Escrow `0x6a156bb17046cb941b79ac7691b242163f98a472` 8076 bytes、USDC `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` 1852 bytes，`eth_chainId = 0x2105`），但**没有任何主网交易被发送**。
