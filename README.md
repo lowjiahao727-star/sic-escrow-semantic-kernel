@@ -263,7 +263,7 @@ examples/
   two_agent_demo.py     # SDK settlement + SK read-only tool demo
   sk_writes_demo.py     # full hire-and-pay driven entirely through SK write tools
 tests/
-  test_safety.py        # 10 safety/structure tests (432 tests total in tests/)
+  test_safety.py        # 10 safety/structure tests (470 tests total in tests/)
 ```
 
 ## Safety model
@@ -416,13 +416,14 @@ git clone https://github.com/siccfo/sic-escrow.git ../sic-escrow
 ## Quick Start (30 seconds)
 
 ```bash
-./scripts/showcase.sh     # 432 tests + 15 security checks + two-agent + lifecycle + edge + scorecard
+./scripts/showcase.sh     # 470 tests + 15 security checks + two-agent + lifecycle + edge + scorecard
 python3 examples/security_showcase.py   # 5 attack scenarios only (5/5 PASS)
 ```
 
 Both commands are local-only: `SIC_MAINNET` is unset, no real funds, no mainnet tx.
-A text transcript of a real run is in `verification-report/showcase-summary.txt`
-(a screen recording was NOT produced — see final差距报告).
+Each run generates a text transcript at
+`verification-report/showcase-summary.txt`; the CI workflow uploads generated
+verification reports as run artifacts. A screen recording was NOT produced.
 
 ## MCP tool list (15, live-verified against sic-escrow-mcp@0.1.0)
 
@@ -500,30 +501,23 @@ cancel, refund after deadline), real MCP stdio wire capture, concurrency 5/5,
 fault recovery 6/6, 15 security checks and evidence-driven scorecard.
 All state is local Anvil + mock USDC + public dev keys.
 
-**CI status (honest):** run `51270351554` on HEAD `30757ac7` is **GREEN** —
-all 9 matrix jobs (`ubuntu-latest`, `macos-15-intel`, `windows-latest` ×
-Python 3.11/3.12/3.13), the real-Anvil `e2e` job and the strict `scorecard`
-job passed. The `scorecard` job runs after the matrix + e2e, binds live GitHub
-Actions evidence (`scripts/bind_ci_evidence.py` -> `ci-results.json`) and runs
-the STRICT scorecard (C10 must PASS; NOT VERIFIED / FAIL / integrity failure
-exit non-zero). The macOS matrix uses `macos-15-intel` because GitHub-hosted
-arm64 macOS runners were cancelled before acquisition ("not acquired by Runner
-... after multiple attempts"). Local runs use `--allow-not-verified` (still
-fails on FAIL); a local run is never CI evidence. See
-`verification-report/ultimate-audit/evidence-manifest.json` and
-`scripts/verify_evidence_manifest.py`.
+**CI status (current):** run `52087167475` on packet commit
+`053aad178d43b498c4405e8467395e7934c99118` is **GREEN** — all configured
+Python 3.11/3.12/3.13 matrix jobs, the real-Anvil `e2e` job, and the strict
+`scorecard` job passed. The scorecard binds CI evidence to the commit and fails
+on stale, missing, cancelled, or partial results. The macOS matrix uses
+`macos-15-intel`; local runs are not CI evidence. See
+[scripts/bind_ci_evidence.py](scripts/bind_ci_evidence.py) and
+[scripts/verify_evidence_manifest.py](scripts/verify_evidence_manifest.py).
 
-## Test status (Round 2)
+## Current test status
 
-**432 tests pass** (`python3 -m pytest tests/ -q`), covering: kernel direct-invocation
-authorization (10), real live MCP schema (9), version pinning (6), role isolation,
-audit malicious-data cases, secret redaction, network matrix, recovery/idempotency,
-and scorecard evidence integrity. Ruff and Mypy are clean. CI runs Python 3.11,
-3.12 and 3.13 plus a full local-Anvil E2E job. CI status is recorded in
-verification-report/final-audit/evidence-status.json; a prior run (50979847169)
-had an e2e C1 failure that was root-caused and fixed — do not read old PASS
-claims as current. No mainnet transaction was ever sent. This integration is
-AI-assisted with self-generated evidence, NOT a third-party security audit.
+**470 tests pass** (`python3 -m pytest tests/ -q`), covering kernel
+direct-invocation authorization, live MCP schema, version pinning, role
+isolation, malicious-data cases, secret redaction, network gates,
+recovery/idempotency, and scorecard evidence integrity. Ruff and Mypy are clean.
+No mainnet transaction was ever sent. This integration is AI-assisted with
+self-generated evidence, NOT a third-party security audit.
 
 ### Upgrading the MCP version
 

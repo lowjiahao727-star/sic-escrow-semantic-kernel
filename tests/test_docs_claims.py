@@ -78,7 +78,8 @@ def test_maintainer_review_packet_is_discoverable_and_complete():
         "https://github.com/siccfo/sic-escrow/issues/111",
         "https://github.com/siccfo/sic-escrow/pull/126",
         "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/releases/tag/v0.2.2",
-        "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52080939830",
+        "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52087167475",
+        "053aad178d43b498c4405e8467395e7934c99118",
         "./verify.sh",
         "npx -y sic-escrow-mcp@0.1.0",
         "pip install sic-escrow-semantic-kernel==0.2.2",
@@ -86,6 +87,17 @@ def test_maintainer_review_packet_is_discoverable_and_complete():
         "Safe by default",
     ):
         assert required in packet_text
+    for relative in (
+        "../pyproject.toml",
+        "../README.md",
+        "../verify.sh",
+        "../scripts/showcase.sh",
+        "acceptance-evidence.md",
+        "security-evidence.md",
+    ):
+        assert (packet.parent / relative).resolve().exists(), relative
+    assert "## Quick start (one command)" in README
+    assert "## Safety defaults" in README
 
 
 def test_readme_mentions_real_kernel_agent_loop():

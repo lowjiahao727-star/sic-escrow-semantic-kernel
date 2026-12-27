@@ -13,12 +13,14 @@ pip install -e ".[dev]"
 
 `./verify.sh` is the canonical clean-clone path. It pins the upstream SIC repository, deploys the unmodified local contracts to Anvil, runs separate poster/worker Semantic Kernel MCP sessions, checks the full lifecycle and safety cases, and verifies the evidence manifest.
 
+**Selection focus:** Semantic Kernel is the primary integration for issue #111. The Claude/Cursor/OpenClaw, ElizaOS, LangChain, and CrewAI adapters are supporting evidence, not prerequisites for accepting the Semantic Kernel deliverable.
+
 ## Acceptance matrix
 
 | Requirement | Proof | Reviewer action |
 |---|---|---|
 | Public MIT integration using `sic-escrow-mcp` or its SDK | [MIT package metadata](../pyproject.toml), [README integration list](../README.md), and `npx -y sic-escrow-mcp@0.1.0` | Inspect the package and run the command above. |
-| Runnable local Anvil flow: post → claim/assignment → submit → accept/payment | [`./verify.sh`](../verify.sh), [`scripts/showcase.sh`](../scripts/showcase.sh), and [acceptance evidence](acceptance-evidence.md) | Run `./verify.sh`; expected final marker is `CANONICAL_VERIFY_PASS`. |
+| Runnable local Anvil flow: post → claim/assignment → submit → accept/payment | [`./verify.sh`](../verify.sh), [`scripts/showcase.sh`](../scripts/showcase.sh), [acceptance evidence](acceptance-evidence.md), and [CI run 52087167475](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52087167475) | Run `./verify.sh`; expected final marker is `CANONICAL_VERIFY_PASS`. |
 | Install/run documentation links SIC, task board, and MCP package | [README quick start](../README.md#quick-start-one-command) | Check the README links, then run the one-command path. |
 | **Safe by default**: read-only/dry-run, explicit writes, mainnet guard, no key printing | [README safety defaults](../README.md#safety-defaults), [security evidence](security-evidence.md), and the 15-scenario showcase | Inspect the negative cases; no Base mainnet transaction is required. |
 | Upstream integration PR | [PR #126](https://github.com/siccfo/sic-escrow/pull/126) | Review the short README integration PR. |
@@ -30,21 +32,31 @@ pip install -e ".[dev]"
 - Guarded launcher: `npx -y sic-guardrails-mcp`
 - Canonical verifier: [`./verify.sh`](../verify.sh)
 - Detailed mapping: [`docs/acceptance-evidence.md`](acceptance-evidence.md)
-- Release: [v0.2.2](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/releases/tag/v0.2.2)
-- Remote CI: [run 52080939830](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52080939830)
+- Release: [v0.2.2](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/releases/tag/v0.2.2) (runtime baseline `f662145`)
+- Current packet commit: `053aad178d43b498c4405e8467395e7934c99118`
+- Remote CI: [run 52087167475](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52087167475) (all configured jobs green)
 - SIC: [siccfo/sic-escrow](https://github.com/siccfo/sic-escrow)
 - Live task board: [siccfo.github.io/sic-escrow](https://siccfo.github.io/sic-escrow/)
 - Bounty specification: [issue #111](https://github.com/siccfo/sic-escrow/issues/111)
 
-The observed verification evidence is 469 passing tests plus `CANONICAL_VERIFY_PASS`. The remote CI run above passed on the release baseline commit. The packet adds documentation and does not change runtime or contract behavior.
+The observed verification evidence is **470 passing tests** plus `CANONICAL_VERIFY_PASS`. CI run `52087167475` passed on the packet commit shown above; the v0.2.2 release assets are the unchanged runtime baseline. This packet update is documentation-only and does not change runtime or contract behavior.
+
+## One-minute maintainer check
+
+1. Clone and install with the command at the top of this page.
+2. Run `./verify.sh` on a machine with Python 3.11–3.13, Node 20+, and Foundry 1.11.x.
+3. Confirm the output contains `SK_AGENT: PASS`, `SK_EDGE: PASS`, and the final `CANONICAL_VERIFY_PASS` marker.
+4. Inspect `verification-report/balance-reconciliation.json` and `verification-report/security-results.json` if a deeper review is needed.
+
+No wallet funding, model API key, or Base transaction is needed for this check.
 
 ## Why this is low-risk to select
 
 - Semantic Kernel is native: 15 tools are registered and exercised through `kernel.invoke`, not only described as adapters.
-- The same guarded path covers Claude/Cursor/OpenClaw, ElizaOS, LangChain, and CrewAI examples.
+- Guardrail coverage is explicit across the adapters: Claude/Cursor use the fail-closed MCP configuration plus optional pre-dispatch checks; OpenClaw uses `sic-guardrails-mcp`; ElizaOS, LangChain, and CrewAI route calls through `guard_tool_call`.
 - The verifier checks both positive money movement and negative authorization/recovery cases.
 - The README, release, CI, and upstream PR are public and directly linked, so the result does not depend on private access or a verbal claim.
 
 ## Known limits
 
-This evidence uses the required local Anvil flow and does not claim a Base mainnet round trip, wallet funding, or an independent security audit. SIC itself is described by the upstream issue as AI-reviewed and unaudited; this repository does not change that disclosure.
+This evidence uses the required local Anvil flow and does not claim a Base mainnet round trip, wallet funding, or an independent security audit. SIC itself is described by the upstream issue as AI-reviewed and unaudited; this repository does not change that disclosure. The v0.2.2 tag and its wheel/sdist assets target runtime baseline `f662145`; this packet and the README discoverability link landed later in `053aad1`, so use the `master` source for the packet and the release page for package assets.
