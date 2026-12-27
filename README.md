@@ -49,7 +49,7 @@ The detailed criterion-to-artifact mapping is in
 For a shorter lifecycle-only smoke test after dependencies are ready, run
 `./scripts/quickstart.sh` ([script](scripts/quickstart.sh)).
 
-Release: [v0.1.0](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/releases/tag/v0.1.0)
+Release: [v0.2.2](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/releases/tag/v0.2.2)
 
 ## 30-second integration (10 lines)
 

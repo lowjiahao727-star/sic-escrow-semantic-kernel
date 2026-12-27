@@ -5,6 +5,7 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -15,7 +16,8 @@ def test_readme_quickstart_command_exists():
     assert "./scripts/showcase.sh" in README
     assert "./scripts/quickstart.sh" in README
     assert (ROOT / "scripts" / "quickstart.sh").exists()
-    assert "v0.1.0" in README
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert f"v{project['project']['version']}" in README
     assert "SIC production guardrails" in README
     assert (ROOT / "scripts" / "showcase.sh").exists()
     assert (ROOT / "pyproject.toml").read_text(encoding="utf-8").count('dev = [') == 1
