@@ -54,7 +54,7 @@
       "source_location": "evidence.py::sha256_file, record_evidence; scorecard.py::integrated_evaluate",
       "attack_input": "",
       "expected": "denied / no side effect",
-      "actual_output": "original_sha256=2c2cfae4db7594bf... tampered_sha256=7bae9b3cc591133b... change_detected=True",
+      "actual_output": "original_sha256=7aa7ac6c57a7c9c8... tampered_sha256=2df52d7710405a29... change_detected=True",
       "actual": "PASS",
       "underlying_mcp_calls": 0,
       "onchain_side_effects": false,
@@ -185,7 +185,7 @@
   "total": 15,
   "all_passed": true,
   "source_version": {
-    "client": "/root/workspace/moneyfinder/sic-escrow-semantic-kernel/src/sic_semantic_kernel/client.py",
-    "kernel_guard": "/root/workspace/moneyfinder/sic-escrow-semantic-kernel/src/sic_semantic_kernel/kernel_guard.py"
+    "client": "/root/workspace/sic-escrow-semantic-kernel/src/sic_semantic_kernel/client.py",
+    "kernel_guard": "/root/workspace/sic-escrow-semantic-kernel/src/sic_semantic_kernel/kernel_guard.py"
   }
 }
