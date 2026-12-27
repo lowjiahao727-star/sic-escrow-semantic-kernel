@@ -7,7 +7,7 @@ isolation, persistent budgets, one-time approvals and settlement verification.
 ## One command
 
 ```bash
-npx -y sic-guardrails-mcp@0.2.3 --role worker
+npx -y sic-guardrails-mcp@0.2.4 --role worker
 ```
 
 Requirements: Node 20+ and Python 3.11+. The launcher automatically installs
@@ -23,7 +23,7 @@ normal users do **not** need to run `pip install` manually. Set
   "mcpServers": {
     "sic-guarded-worker": {
       "command": "npx",
-      "args": ["-y", "sic-guardrails-mcp@0.2.3", "--role", "worker"],
+      "args": ["-y", "sic-guardrails-mcp@0.2.4", "--role", "worker"],
       "env": {
         "SIC_MCP_ALLOW_WRITES": "false",
         "SIC_MAINNET": "false"

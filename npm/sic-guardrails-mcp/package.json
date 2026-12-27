@@ -1,6 +1,6 @@
 {
   "name": "sic-guardrails-mcp",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "MCP-native guarded stdio launcher for SIC escrow with role, budget, approval and settlement controls",
   "license": "MIT",
   "bin": {
@@ -43,8 +43,5 @@
     "claude",
     "cursor",
     "elizaos"
-  ],
-  "dependencies": {
-    "sic-guardrails-mcp": "file:sic-guardrails-mcp-0.2.3.tgz"
-  }
+  ]
 }

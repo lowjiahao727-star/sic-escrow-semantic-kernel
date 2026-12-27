@@ -131,10 +131,11 @@ def test_npm_release_surface_is_one_command_and_mcp_native():
     pkg = json.loads((root / "package.json").read_text())
     readme = (root / "README.md").read_text()
 
-    assert pkg["version"] == "0.2.3"
+    assert pkg["version"] == "0.2.4"
+    assert "sic-guardrails-mcp" not in pkg.get("dependencies", {})
     assert "verify" in pkg["scripts"]
     assert "examples/compatibility.md" in pkg["files"]
     assert "LICENSE" in pkg["files"]
-    assert "npx -y sic-guardrails-mcp@0.2.3" in readme
+    assert "npx -y sic-guardrails-mcp@0.2.4" in readme
     assert "SIC_GUARDRAILS_AUTO_INSTALL=0" in readme
     assert "MCP-native" in readme
