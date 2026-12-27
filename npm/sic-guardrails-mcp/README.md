@@ -1,40 +1,61 @@
 # sic-guardrails-mcp
 
-One-command guarded MCP stdio launcher for [SIC](https://github.com/siccfo/sic-escrow) escrow.
-Wraps the official `npx -y sic-escrow-mcp@0.1.0` with [sic_guardrails](https://pypi.org/project/sic-guardrails/0.2.2/):
-role matrix, persistent budget ledger, one-time approval tokens, and receipt verification.
+**MCP-native, one-command guardrails for SIC escrow.** It wraps the official
+[`sic-escrow-mcp`](https://github.com/siccfo/sic-escrow) server with role
+isolation, persistent budgets, one-time approvals and settlement verification.
 
-## Install
+## One command
 
 ```bash
-npx -y sic-guardrails-mcp --role worker
+npx -y sic-guardrails-mcp@0.2.3 --role worker
 ```
 
-Requires Python 3.11+ with `pip install sic-escrow-semantic-kernel==0.2.2` (provides
-`sic_guardrails_mcp` and all 5 framework adapters; registry npmjs.org).
+Requirements: Node 20+ and Python 3.11+. The launcher automatically installs
+the pinned Python backend (`sic-escrow-semantic-kernel==0.2.2`) on first use;
+normal users do **not** need to run `pip install` manually. Set
+`SIC_GUARDRAILS_AUTO_INSTALL=0` to make missing dependencies fail closed, or set
+`SIC_GUARDRAILS_PYTHON` to select a Python executable.
 
-## MCP client config (Claude Desktop / Cursor / OpenClaw)
+## MCP client configuration
 
 ```json
 {
   "mcpServers": {
-    "sic-guarded-poster": {
-      "command": "npx",
-      "args": ["-y", "sic-guardrails-mcp", "--role", "poster"],
-      "env": { "SIC_MCP_ALLOW_WRITES": "false", "SIC_MAINNET": "true" }
-    },
     "sic-guarded-worker": {
       "command": "npx",
-      "args": ["-y", "sic-guardrails-mcp", "--role", "worker"],
-      "env": { "SIC_MCP_ALLOW_WRITES": "false", "SIC_MAINNET": "true" }
+      "args": ["-y", "sic-guardrails-mcp@0.2.3", "--role", "worker"],
+      "env": {
+        "SIC_MCP_ALLOW_WRITES": "false",
+        "SIC_MAINNET": "false"
+      }
     }
   }
 }
 ```
 
-Default is read-only (`--allow-writes` and `SIC_PRIVATE_KEY` required for writes).
-Every tool call passes `sic_guardrails.guard_tool_call(role, tool, args)` before
-forwarding to the official MCP server.
+Read-only is the default. Writes require the explicit `--allow-writes` flag,
+`SIC_MCP_ALLOW_WRITES=true`, and a signer key. Every call passes the role,
+tool, and arguments through `guard_tool_call` before it reaches the official
+MCP server.
 
-Also importable from Python: `pip install sic-escrow-semantic-kernel==0.2.2` →
-`from sic_guardrails import guard_tool_call, verify_settlement`.
+## Why it is reusable
+
+The package speaks standard MCP over stdio, so the same guarded process can be
+mounted by Claude Desktop, Cursor, OpenClaw, Semantic Kernel, ElizaOS,
+LangChain, CrewAI, or any other MCP client. See
+[`examples/compatibility.md`](examples/compatibility.md) for the compatibility
+matrix. Framework-specific wrappers do not duplicate the policy path.
+
+## Package verification
+
+```bash
+npm run verify
+npm pack --dry-run
+```
+
+The first command checks the published package surface; the second shows the
+exact files that will be shipped to npm.
+
+MIT licensed. See [SIC](https://github.com/siccfo/sic-escrow), the
+[live task board](https://siccfo.github.io/sic-escrow/), and the
+[Semantic Kernel integration](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel).

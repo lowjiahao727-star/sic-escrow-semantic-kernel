@@ -124,3 +124,17 @@ def test_guarded_mcp_launcher_and_openclaw_config():
     for s in oc["mcpServers"].values():
         assert "sic-guardrails-mcp" in s["args"]
         assert s["env"]["SIC_MCP_ALLOW_WRITES"] == "false"
+
+
+def test_npm_release_surface_is_one_command_and_mcp_native():
+    root = ROOT / "npm/sic-guardrails-mcp"
+    pkg = json.loads((root / "package.json").read_text())
+    readme = (root / "README.md").read_text()
+
+    assert pkg["version"] == "0.2.3"
+    assert "verify" in pkg["scripts"]
+    assert "examples/compatibility.md" in pkg["files"]
+    assert "LICENSE" in pkg["files"]
+    assert "npx -y sic-guardrails-mcp@0.2.3" in readme
+    assert "SIC_GUARDRAILS_AUTO_INSTALL=0" in readme
+    assert "MCP-native" in readme

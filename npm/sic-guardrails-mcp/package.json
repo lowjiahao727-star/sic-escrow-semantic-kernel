@@ -1,14 +1,50 @@
 {
   "name": "sic-guardrails-mcp",
-  "version": "0.2.2",
-  "description": "One-command guarded MCP stdio launcher for SIC escrow (role matrix, budget ledger, one-time approvals)",
+  "version": "0.2.3",
+  "description": "MCP-native guarded stdio launcher for SIC escrow with role, budget, approval and settlement controls",
   "license": "MIT",
-  "bin": { "sic-guardrails-mcp": "./bin/sic-guardrails-mcp.js" },
-  "files": ["bin/sic-guardrails-mcp.js", "README.md"],
-  "engines": { "node": ">=20" },
+  "bin": {
+    "sic-guardrails-mcp": "./bin/sic-guardrails-mcp.js"
+  },
+  "files": [
+    "bin/sic-guardrails-mcp.js",
+    "examples/compatibility.md",
+    "scripts/verify-package.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "verify": "node scripts/verify-package.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel.git"
+    "url": "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel.git",
+    "directory": "npm/sic-guardrails-mcp"
   },
-  "keywords": ["sic", "escrow", "mcp", "guardrails", "semantic-kernel", "claude", "cursor", "elizaos"]
+  "homepage": "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel#readme",
+  "bugs": {
+    "url": "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "sic",
+    "escrow",
+    "mcp",
+    "mcp-server",
+    "guardrails",
+    "semantic-kernel",
+    "langchain",
+    "mastra",
+    "claude",
+    "cursor",
+    "elizaos"
+  ],
+  "dependencies": {
+    "sic-guardrails-mcp": "file:sic-guardrails-mcp-0.2.3.tgz"
+  }
 }

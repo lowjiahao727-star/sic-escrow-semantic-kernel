@@ -7,8 +7,9 @@
 - **Claude Desktop / Cursor / OpenClaw** — dual-server `.mcp.json` + guarded `npx -y sic-guardrails-mcp` config (`adapters/openclaw/.mcp.json`) + one-command Anvil demo (`adapters/claude-cursor/demo.sh`)
 - **ElizaOS** — 15 Actions through `guard_tool_call`, with negative tests
 - **Semantic Kernel** — 15 SK functions + deterministic and optional real-LLM paths
+- **MCP-native npm delivery** — `npx -y sic-guardrails-mcp@0.2.3` is the single guarded entry point; one policy path is reusable across MCP hosts instead of reimplemented per framework (`npm/sic-guardrails-mcp/examples/compatibility.md`)
 
-Install: `pip install sic-escrow-semantic-kernel==0.2.2` (Python) or `npx -y sic-guardrails-mcp` (guarded MCP stdio launcher, npm: https://www.npmjs.com/package/sic-guardrails-mcp) (or `pip install sic-guardrails` for the framework-agnostic core alone). PyPI: https://pypi.org/project/sic-escrow-semantic-kernel/0.2.2/ , https://pypi.org/project/sic-guardrails/0.2.2/
+Install: `pip install sic-escrow-semantic-kernel==0.2.2` (Python) or the one-command MCP launcher `npx -y sic-guardrails-mcp@0.2.3` (npm: https://www.npmjs.com/package/sic-guardrails-mcp; it bootstraps the pinned Python backend automatically). The same MCP-native process is reusable from Claude/Cursor/OpenClaw and the thin ElizaOS/LangChain/CrewAI adapters. PyPI: https://pypi.org/project/sic-escrow-semantic-kernel/0.2.2/ , https://pypi.org/project/sic-guardrails/0.2.2/
 
 ## Install
 
