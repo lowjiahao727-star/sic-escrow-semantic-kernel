@@ -51,7 +51,7 @@ ever sent, and only public Anvil dev keys are used.
 
 ## CI status (current)
 
-- [Run `52087167475`](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52087167475) on packet commit `053aad1`: **success** — all configured matrix jobs (`ubuntu-latest`, `macos-15-intel`, `windows-latest` x Python 3.11/3.12/3.13), the real-Anvil `e2e` job, and the strict `scorecard` job passed.
+- [Run `52093883933`](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52093883933) on evidence source commit `718678c`: **success** — all configured matrix jobs (`ubuntu-latest`, `macos-15-intel`, `windows-latest` x Python 3.11/3.12/3.13), the real-Anvil `e2e` job, and the strict `scorecard` job passed.
 - The strict `scorecard` job (`needs: [test, e2e]`) reads the live Actions API
   via `scripts/bind_ci_evidence.py`, writes `verification-report/ci-results.json`,
   and runs the strict scorecard. Cancelled, queued, skipped, stale, or partial

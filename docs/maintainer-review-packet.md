@@ -33,8 +33,8 @@ pip install -e ".[dev]"
 - Canonical verifier: [`./verify.sh`](../verify.sh)
 - Detailed mapping: [`docs/acceptance-evidence.md`](acceptance-evidence.md)
 - Release: [v0.2.2](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/releases/tag/v0.2.2) (runtime baseline `f662145`)
-- Current packet commit: `053aad178d43b498c4405e8467395e7934c99118`
-- Remote CI: [run 52087167475](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52087167475) (all configured jobs green)
+- Evidence source commit: `718678c96e4ad5102e9a843ffa9a87a98a6b6254`
+- Remote CI: [run 52093883933](https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52093883933) (all configured jobs green)
 - SIC: [siccfo/sic-escrow](https://github.com/siccfo/sic-escrow)
 - Live task board: [siccfo.github.io/sic-escrow](https://siccfo.github.io/sic-escrow/)
 - Bounty specification: [issue #111](https://github.com/siccfo/sic-escrow/issues/111)

@@ -501,8 +501,8 @@ cancel, refund after deadline), real MCP stdio wire capture, concurrency 5/5,
 fault recovery 6/6, 15 security checks and evidence-driven scorecard.
 All state is local Anvil + mock USDC + public dev keys.
 
-**CI status (current):** run `52087167475` on packet commit
-`053aad178d43b498c4405e8467395e7934c99118` is **GREEN** — all configured
+**CI status (current):** run `52093883933` on evidence source commit
+`718678c96e4ad5102e9a843ffa9a87a98a6b6254` is **GREEN** — all configured
 Python 3.11/3.12/3.13 matrix jobs, the real-Anvil `e2e` job, and the strict
 `scorecard` job passed. The scorecard binds CI evidence to the commit and fails
 on stale, missing, cancelled, or partial results. The macOS matrix uses
