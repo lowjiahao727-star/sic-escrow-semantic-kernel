@@ -46,6 +46,8 @@ Base mainnet transaction is required.
 The detailed criterion-to-artifact mapping is in
 [`docs/acceptance-evidence.md`](docs/acceptance-evidence.md).
 
+Maintainer review packet: [docs/maintainer-review-packet.md](docs/maintainer-review-packet.md)
+
 For a shorter lifecycle-only smoke test after dependencies are ready, run
 `./scripts/quickstart.sh` ([script](scripts/quickstart.sh)).
 

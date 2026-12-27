@@ -69,6 +69,25 @@ def test_readme_links_present():
         assert url in README, url
 
 
+def test_maintainer_review_packet_is_discoverable_and_complete():
+    packet = ROOT / "docs" / "maintainer-review-packet.md"
+    assert packet.exists()
+    assert "docs/maintainer-review-packet.md" in README
+    packet_text = packet.read_text(encoding="utf-8")
+    for required in (
+        "https://github.com/siccfo/sic-escrow/issues/111",
+        "https://github.com/siccfo/sic-escrow/pull/126",
+        "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/releases/tag/v0.2.2",
+        "https://github.com/lowjiahao727-star/sic-escrow-semantic-kernel/actions/runs/52080939830",
+        "./verify.sh",
+        "npx -y sic-escrow-mcp@0.1.0",
+        "pip install sic-escrow-semantic-kernel==0.2.2",
+        "Public MIT repository",
+        "Safe by default",
+    ):
+        assert required in packet_text
+
+
 def test_readme_mentions_real_kernel_agent_loop():
     assert "sk_agent_demo.py" in README
     assert "kernel.invoke" in README or "Kernel" in README
