@@ -42,6 +42,8 @@ def make(ttl=60, journal=None):
         approval_token="APPROVAL_SECRET_123", approval_manager=mgr,
         rpc_url=c.rpc_url, secrets=(KEY,))
     c._chain_prober = lambda _u: 31337
+    from sic_semantic_kernel.pre_settlement import offline_task_reader
+    c._task_reader = offline_task_reader()
     return c
 
 
