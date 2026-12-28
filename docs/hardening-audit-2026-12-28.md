@@ -41,7 +41,7 @@
 | 22 | README | 部分实现 | 已含用途/安装/Demo/安全默认/测试/未执行 Mainnet 声明；需补本轮新模块 |
 | 23 | Maintainer Review Packet | 部分实现 | `docs/maintainer-review-packet.md` 需更新本轮证据 |
 | 24 | 评审体验 | 部分实现 | PR 描述简洁；大型 showcase 已独立文档 |
-| 25 | Git 与发布安全 | 需要验证 | 提交后跑 `test_secret_scan.py` / `test_gitignore_secrets.py` / 全新 clone 验证 |
+| 25 | Git 与发布安全 | 已实现 | 13 项秘密扫描通过；SHA256 证据清单 `ok: true`（14 份证据）；全新 clone `cb7dbb5`：`482 passed, 3 skipped`（3 项因全新 clone 无本地 `../sic-escrow` 而按既有 skipif 跳过，非失败）；工作区 `git status` 干净 |
 | 26 | 竞争力与差异化 | 已实现 | 定位 `Unified AI Agent Safety Core + Verified Evidence + Pre-Settlement Verification + Tamper-Evident Audit + Multi-Framework Integration` |
 
 ## 新增测试
@@ -56,3 +56,11 @@
 ## 明确未执行
 
 - Base 主网真实资金往返 **NOT RUN**；任何主网私钥/资金均未使用。
+
+## 发布审查快照（commit `cb7dbb53e27008fd0290ed4b77cc75700deb3554`）
+
+- 本地工作区：`485 passed, 10 warnings`；ruff/mypy clean；证据清单 `ok: true`（14 份）；秘密扫描 13/13。
+- 全新 clone（`/tmp/clean-clone-check`，`pip install -e ".[dev]"`）：`482 passed, 3 skipped`（3 项为 `test_audit_regressions.py` 中依赖本地 `../sic-escrow` Anvil fixture 的既有 skipif 条件，非回归失败）。
+- 本地 Anvil Post→Claim→Submit→Accept：`SK_WRITES_PASS`（真实 tx hashes）。
+- Ethereum Sepolia 测试网往返：4 笔确认 receipt，零真实价值。
+- Base 主网真实资金往返：NOT RUN。
