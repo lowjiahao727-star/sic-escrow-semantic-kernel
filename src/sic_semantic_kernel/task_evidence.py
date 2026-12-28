@@ -165,3 +165,73 @@ def save_manifest(root: str | Path, manifest: TaskEvidenceManifest,
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(manifest.to_dict(), indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return dest
+
+
+def verify_for_settlement(
+    cfg: Any, task_id: int, onchain_task: Any, *,
+    manifest_path: str | Path | None = None,
+    root: str | Path | None = None,
+) -> dict[str, Any]:
+    """Mandatory P0 gate: verify a task-bound evidence manifest before settlement.
+
+    Reads the manifest from SIC_TASK_EVIDENCE_MANIFEST (or the default path),
+    verifies digest + every file, and binds chain_id, escrow_address, task_id,
+    poster, worker, spec_hash and result_hash against the authoritative on-chain
+    task read. Any mismatch raises EvidenceError and blocks broadcast.
+    """
+    import os
+
+    path = Path(manifest_path or os.getenv("SIC_TASK_EVIDENCE_MANIFEST")
+                or (Path(root) if root else Path.cwd()) / "verification-report/task-evidence-manifest.json")
+    if not path.is_file():
+        raise EvidenceError(f"task evidence manifest missing: {path}")
+    try:
+        m = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise EvidenceError(f"task evidence manifest unreadable: {type(exc).__name__}") from None
+    expected = {
+        "chain_id": int(cfg.chain_id),
+        "escrow_address": str(getattr(cfg, "escrow", "") or "").lower(),
+        "task_id": int(task_id),
+        "poster": str(getattr(onchain_task, "poster", "") or "").lower(),
+        "worker": str(getattr(onchain_task, "worker", "") or "").lower(),
+        "spec_hash": str(getattr(onchain_task, "spec_hash", "") or "").lower(),
+        "result_hash": str(getattr(onchain_task, "result_hash", "") or "").lower(),
+    }
+    report = verify_manifest(path.parent, m, expected=expected)
+    if not report["ok"]:
+        raise EvidenceError("task evidence verification failed: " + "; ".join(report["issues"]))
+    report["manifest_path"] = str(path)
+    return report
+
+
+def _cli() -> None:
+    """Independent verifier: python3 -m sic_semantic_kernel.task_evidence <manifest> [key=value ...]"""
+    import argparse
+    import sys
+
+    ap = argparse.ArgumentParser(description="Verify sic-evidence-manifest/v1")
+    ap.add_argument("manifest")
+    ap.add_argument("bindings", nargs="*", help="expected bindings key=value")
+    args = ap.parse_args()
+    p = Path(args.manifest)
+    expected = {}
+    for item in args.bindings:
+        if "=" not in item:
+            print(json.dumps({"ok": False, "issues": [f"invalid binding: {item}"]}))
+            sys.exit(1)
+        k, v = item.split("=", 1)
+        expected[k] = int(v) if v.isdigit() else v
+    try:
+        m = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(json.dumps({"ok": False, "issues": [f"manifest unreadable: {type(exc).__name__}"]}))
+        sys.exit(1)
+    rep = verify_manifest(p.parent, m, expected=expected or None)
+    rep["manifest_path"] = str(p)
+    print(json.dumps(rep, indent=2))
+    sys.exit(0 if rep["ok"] else 1)
+
+
+if __name__ == "__main__":
+    _cli()

@@ -104,3 +104,56 @@ def test_hash_chained_audit_detects_tamper_delete_reorder_and_secret(tmp_path):
     assert log.verify()["ok"] is False
     p.write_text("\n".join(lines) + "\n")
     assert log.verify()["ok"] is True
+
+
+def test_verify_for_settlement_enforces_manifest_binding(tmp_path):
+    from sic_semantic_kernel.task_evidence import verify_for_settlement
+    (tmp_path / "proof.txt").write_text("result-proof")
+    m = build_manifest(tmp_path, chain_id=31337, escrow_address=ESCROW, task_id=1,
+                       spec_hash="0x" + "11" * 32, result_hash="0x" + "22" * 32,
+                       poster=POSTER, worker=WORKER, files=["proof.txt"])
+    mp = tmp_path / "manifest.json"
+    mp.write_text(json.dumps(m.to_dict(), indent=2))
+
+    class T:
+        poster = POSTER
+        worker = WORKER
+        spec_hash = "0x" + "11" * 32
+        result_hash = "0x" + "22" * 32
+
+    rep = verify_for_settlement(FakeCfg(), 1, T(), manifest_path=mp)
+    assert rep["ok"] is True
+    with pytest.raises(EvidenceError, match="binding mismatch"):
+        verify_for_settlement(FakeCfg(), 2, T(), manifest_path=mp)
+    (tmp_path / "proof.txt").write_text("TAMPERED")
+    with pytest.raises(EvidenceError, match="sha256 mismatch"):
+        verify_for_settlement(FakeCfg(), 1, T(), manifest_path=mp)
+
+
+def test_evidence_and_audit_cli_are_independent(tmp_path):
+    import subprocess
+
+    from sic_semantic_kernel.hash_audit import HashChainedAuditLog
+
+    (tmp_path / "proof.txt").write_text("ok")
+    m = build_manifest(tmp_path, chain_id=84532, escrow_address=ESCROW, task_id=3,
+                       spec_hash="0x" + "11" * 32, poster=POSTER, worker=WORKER, files=["proof.txt"])
+    mp = tmp_path / "m.json"
+    mp.write_text(json.dumps(m.to_dict()))
+    r = subprocess.run([sys.executable, "-m", "sic_semantic_kernel.task_evidence", str(mp), "task_id=3"],
+                       capture_output=True, text=True, check=False)
+    assert r.returncode == 0 and json.loads(r.stdout)["ok"] is True
+    r2 = subprocess.run([sys.executable, "-m", "sic_semantic_kernel.task_evidence", str(mp), "task_id=4"],
+                        capture_output=True, text=True, check=False)
+    assert r2.returncode == 1 and json.loads(r2.stdout)["ok"] is False
+
+    lp = tmp_path / "audit.jsonl"
+    log = HashChainedAuditLog(lp)
+    log.append({"tool": "sic_post_task"})
+    r3 = subprocess.run([sys.executable, "-m", "sic_semantic_kernel.hash_audit", str(lp)],
+                        capture_output=True, text=True, check=False)
+    assert r3.returncode == 0 and json.loads(r3.stdout)["ok"] is True
+    lp.write_text(lp.read_text().replace("sic_post_task", "sic_accept"))
+    r4 = subprocess.run([sys.executable, "-m", "sic_semantic_kernel.hash_audit", str(lp)],
+                        capture_output=True, text=True, check=False)
+    assert r4.returncode == 1 and json.loads(r4.stdout)["ok"] is False

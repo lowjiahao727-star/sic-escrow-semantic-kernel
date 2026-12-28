@@ -102,3 +102,25 @@ class HashChainedAuditLog:
 
 class AuditIntegrityError(RuntimeError):
     pass
+
+
+def _audit_cli() -> None:
+    """Independent verifier: python3 -m sic_semantic_kernel.hash_audit <log> [--export <dest>]"""
+    import argparse
+    import sys
+
+    ap = argparse.ArgumentParser(description="Verify hash-chained audit log")
+    ap.add_argument("log")
+    ap.add_argument("--export", default=None)
+    args = ap.parse_args()
+    audit = HashChainedAuditLog(args.log)
+    rep = audit.verify()
+    rep.pop("entries", None)
+    if args.export and rep["ok"]:
+        rep["exported_to"] = str(audit.export(args.export))
+    print(json.dumps(rep, indent=2))
+    sys.exit(0 if rep["ok"] else 1)
+
+
+if __name__ == "__main__":
+    _audit_cli()

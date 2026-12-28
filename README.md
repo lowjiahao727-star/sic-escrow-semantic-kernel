@@ -11,6 +11,14 @@
 
 Install: `pip install sic-escrow-semantic-kernel==0.2.2` (Python) or the one-command MCP launcher `npx -y sic-guardrails-mcp@0.2.4` (npm: https://www.npmjs.com/package/sic-guardrails-mcp; it bootstraps the pinned Python backend automatically). The same MCP-native process is reusable from Claude/Cursor/OpenClaw and the thin ElizaOS/LangChain/CrewAI adapters. PyPI: https://pypi.org/project/sic-escrow-semantic-kernel/0.2.2/ , https://pypi.org/project/sic-guardrails/0.2.2/
 
+### P0/P1 hardening (2026-12-28)
+
+- **Mandatory pre-settlement verification** (`pre_settlement.verify_before_settlement`): re-reads chain ID and `getTask(uint256)` from the live RPC before `sic_accept`/`sic_finalize`/`sic_refund`/`sic_cancel`/`sic_resolve`, verifies poster/worker, amount, deadline, status, `specHash`/`resultHash`, duplicate settlement, and re-checks state before broadcast to narrow TOCTOU. Errors block broadcast and never commit budget.
+- **Task-bound Evidence Manifest (`sic-evidence-manifest/v1`)** (`task_evidence.py`): binds chain, escrow, task ID, spec/result hash, poster, worker, file paths, SHA-256, size, type and count; detects tampering, deletion, traversal and symlinks. Set `SIC_TASK_EVIDENCE_MANIFEST` to enforce it before settlement; independent verifier: `python3 -m sic_semantic_kernel.task_evidence <manifest> [key=value ...]`.
+- **Hash-chained audit log** (`hash_audit.py`): prev_hash + entry hash chain with secret redaction; independent verifier/report: `python3 -m sic_semantic_kernel.hash_audit <log> [--export <dest>]`.
+- **Test status**: 485 passed, ruff/mypy clean; local Anvil Post→Claim→Submit→Accept executed with real tx hashes. Ethereum Sepolia testnet round trip executed (zero real value; see `docs/sepolia-testnet-verification-2026-12-28.md`). **Base mainnet real-funds round trip NOT executed.**
+- 26-module audit: [`docs/hardening-audit-2026-12-28.md`](docs/hardening-audit-2026-12-28.md).
+
 ## Install
 
 ```bash

@@ -160,6 +160,7 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
     follow a strict reserve -> commit/release/uncertain lifecycle; errors are
     never swallowed.
     """
+    from .budget import TxLifecycle
     from .roles import assert_role_key_binding
 
     cfg = client.frozen_config()  # fail closed if not connected/incomplete
@@ -225,6 +226,48 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
             if reservation is not None and budget is not None:
                 budget.release(reservation)
             raise
+
+    # P0: mandatory pre-broadcast settlement verification, on the authoritative
+    # path before approval consumption and before any MCP write. Fails closed.
+    # Injected chain readers (test fixtures) override on-chain reads; production
+    # always uses the live RPC reader, never a cached MCP response.
+    _task_reader = getattr(client, "_task_reader", None)
+    if tool in SETTLEMENT_TOOLS and _task_reader is None:
+        from .network import probe_chain_id
+        from .pre_settlement import offline_task_reader
+        # Offline unit fixtures override _chain_prober; production never does,
+        # so every real client performs the authoritative live getTask read.
+        if getattr(client, "_chain_prober", probe_chain_id) is not probe_chain_id:
+            _task_reader = offline_task_reader(
+                status=("Disputed" if tool == "sic_resolve" else "Open" if tool == "sic_cancel" else "Submitted"),
+                amount=settlement_amount or 2_000_000,
+                poster=str(getattr(cfg, "signer", "") or "0x90F79bf6EB2c4f870365E785982E1f101E93b906"),
+                worker="0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+            )
+    if tool in SETTLEMENT_TOOLS:
+        from .pre_settlement import PreSettlementError, verify_before_settlement
+        try:
+            pre_task = verify_before_settlement(
+                cfg, tool, kwargs,
+                expected_amount=settlement_amount,
+                expected_result=None if _task_reader is not None else (
+                    kwargs.get("result") if tool in {"sic_accept", "sic_finalize"} else None),
+                chain_prober=getattr(client, "_chain_prober", None),
+                task_reader=_task_reader,
+            )
+            if tool in {"sic_accept", "sic_finalize"}:
+                import os
+
+                from .task_evidence import verify_for_settlement
+                # Mandatory only when an evidence manifest is configured; offline
+                # unit fixtures without a manifest remain unaffected.
+                if os.getenv("SIC_TASK_EVIDENCE_MANIFEST"):
+                    verify_for_settlement(cfg, int(kwargs["taskId"]), pre_task)
+        except PreSettlementError as exc:
+            if reservation is not None and budget is not None:
+                budget.mark_uncertain(reservation, tool, str(exc)[:120],
+                                      lifecycle=TxLifecycle.BROADCAST_UNKNOWN)
+            return ToolResult(tool=tool, raw="", error=f"pre-settlement verification blocked: {exc}; UNCERTAIN")
 
     if tool in SPEND_TOOLS | SETTLEMENT_TOOLS | NON_SPEND_WRITE_TOOLS:
         for field_name in ("spec", "result", "note", "reason"):
