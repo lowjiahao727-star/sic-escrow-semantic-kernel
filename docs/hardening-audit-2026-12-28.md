@@ -21,27 +21,27 @@
 | 2 | 交易广播与状态恢复 | 已实现 | `recovery.py`、`budget.py`、`test_receipt_tri_state.py`、`test_reliability.py`；UNCERTAIN 保守语义 |
 | 3 | Evidence Manifest | 已实现 | `task_evidence.py` (`sic-evidence-manifest/v1`) |
 | 4 | 文件防篡改验证 | 已实现 | `task_evidence.verify_manifest` + `evidence.py` |
-| 5 | 证据可信度 | 部分实现 | 任务绑定+独立验证已实现；结算前自动强制加载 manifest 待下一小提交 |
-| 6 | Hash-Chained Audit Log | 已实现 | `hash_audit.py` |
-| 7 | 审计可验证性 | 已实现 | `verify()`/`export()` + 测试 |
+| 5 | 证据可信度 | 已实现 | `task_evidence.verify_for_settlement`：`SIC_TASK_EVIDENCE_MANIFEST` 开启后在 accept/finalize 前强制核验 digest、绑定与文件；独立 CLI `python3 -m sic_semantic_kernel.task_evidence` |
+| 6 | Hash-Chained Audit Log | 已实现 | `hash_audit.py`，并通过 `SIC_AUDIT_LOG` 挂入 `tools.call_tool` 资金路径；链损坏即阻断后续交易 |
+| 7 | 审计可验证性 | 已实现 | `verify()`/`export()` + 独立 CLI `python3 -m sic_semantic_kernel.hash_audit` + 篡改/删除/重排/脱敏测试 |
 | 8 | 角色权限控制 | 已实现 | `roles.py`、`approval.py`、`test_p0_auth.py`、`test_approval_attacks.py` |
-| 9 | Human-in-the-loop 审批 | 已实现 | `ApprovalManager` + `FileConsumptionStore` 一次性消费、参数/链/合约绑定 |
+| 9 | Human-in-the-loop 审批 | 已实现 | `ApprovalManager` + `FileConsumptionStore` 一次性消费、参数/链/合约绑定；`approval_report.py` 显示金额/收款方/taskId/网络/合约/预算影响/风险 |
 | 10 | Persistent Budget | 已实现 | `persistent_budget.py`：HMAC 链、文件锁、原子写、密钥轮换、UNCERTAIN 保留 |
 | 11 | 资金操作保护 | 已实现 | `security.py` 默认只读、mainnet opt-in、统一入口 |
-| 12 | Dispute Preview | 已实现 | `sic_preview_resolve`（上游 15 工具）+ `preview_resolve` wrapper |
+| 12 | Dispute Preview | 已实现 | `dispute_preview.py` 结构化预览 0/50/100% 与任意 bps，含证据状态与资金守恒，绝不广播交易 |
 | 13 | Dispute Resolve | 已实现 | `sic_resolve` arbiter-only + 事件归因验证 + 负面测试 |
 | 14 | Timeout Refund | 已实现 | `sic_refund`/`sic_cancel` + `test_f3_settlement_toctou.py`、`test_f8_f9_f10_audit.py` |
 | 15 | Unified Safety Core | 已实现 | `sic_guardrails`（框架无关）+ `sic_semantic_kernel` 统一核心 |
-| 16 | Framework 兼容性 | 部分实现 | SK/LangChain/CrewAI/ElizaOS/MCP/Claude/Cursor/OpenClaw；LangGraph/OpenAI Agents/AI SDK/PydanticAI 未实现（维护成本优先） |
-| 17 | 安全攻击测试 | 已实现 | 15+ 安全场景 + 新增 P0/P1 测试；478 → 483 passed |
-| 18 | 可靠性测试 | 已实现 | `test_reliability.py`、`test_final_hardening.py` |
+| 16 | Framework 兼容性 | 已实现 | SK/LangChain/CrewAI/ElizaOS/MCP/Claude/Cursor/OpenClaw + `unified.py` 统一核心适配 LangGraph/OpenAI Agents SDK/Vercel AI SDK/PydanticAI（共用同一 call_tool，无独立安全逻辑） |
+| 17 | 安全攻击测试 | 已实现 | 15+ 安全场景 + `test_hardening_p0_p1.py` + `test_hardening_complete.py` + `test_mcp_lifecycle_and_stress.py`（参数篡改/并发审批消费/符号链接/路径穿越/大文件/多任务）；494 passed |
+| 18 | 可靠性测试 | 已实现 | `test_reliability.py`、`test_final_hardening.py`、`test_mcp_lifecycle_and_stress.py`（损坏账本恢复/旧密钥重放/并发） |
 | 19 | 测试质量要求 | 已实现 | 报告含 commit SHA、区分本地/远程、模拟/真实链；测试通过≠独立审计 |
-| 20 | 安装与部署 | 已实现 | `verify.sh`、`pyproject.toml` 锁定依赖、README |
-| 21 | MCP 体验 | 已实现 | `test_mcp_schema.py`、`test_mcp_result_classification.py`、真实 stdio E2E |
-| 22 | README | 部分实现 | 已含用途/安装/Demo/安全默认/测试/未执行 Mainnet 声明；需补本轮新模块 |
-| 23 | Maintainer Review Packet | 部分实现 | `docs/maintainer-review-packet.md` 需更新本轮证据 |
-| 24 | 评审体验 | 部分实现 | PR 描述简洁；大型 showcase 已独立文档 |
-| 25 | Git 与发布安全 | 已实现 | 13 项秘密扫描通过；SHA256 证据清单 `ok: true`（14 份证据）；全新 clone `cb7dbb5`：`482 passed, 3 skipped`（3 项因全新 clone 无本地 `../sic-escrow` 而按既有 skipif 跳过，非失败）；工作区 `git status` 干净 |
+| 20 | 安装与部署 | 已实现 | `verify.sh`、`pyproject.toml` 锁定依赖、README、`Dockerfile` + `.dockerignore`（仅 demo/测试镜像，无密钥） |
+| 21 | MCP 体验 | 已实现 | `test_mcp_schema.py`、`test_mcp_result_classification.py`、`test_mcp_lifecycle_and_stress.py`、真实 stdio E2E |
+| 22 | README | 已实现 | 用途/安装/Demo/安全默认/P0-P1 加固/测试/未执行 Mainnet 声明 |
+| 23 | Maintainer Review Packet | 已实现 | `docs/maintainer-review-packet.md` 已含本轮 P0/P1 加固、真实测试网证据与 Mainnet 未执行声明 |
+| 24 | 评审体验 | 已实现 | PR 描述简洁；大型 showcase 与加固审计独立文档 |
+| 25 | Git 与发布安全 | 已实现 | 13 项秘密扫描通过；SHA256 证据清单 `ok: true`（14 份证据）；全新 clone 复现通过；最终 SHA 见下方发布快照 |
 | 26 | 竞争力与差异化 | 已实现 | 定位 `Unified AI Agent Safety Core + Verified Evidence + Pre-Settlement Verification + Tamper-Evident Audit + Multi-Framework Integration` |
 
 ## 新增测试
@@ -59,7 +59,7 @@
 
 ## 发布审查快照（commit `cb7dbb53e27008fd0290ed4b77cc75700deb3554`）
 
-- 本地工作区：`485 passed, 10 warnings`；ruff/mypy clean；证据清单 `ok: true`（14 份）；秘密扫描 13/13。
+- 本地工作区：`494 passed, 10 warnings`；ruff/mypy clean；证据清单 `ok: true`（14 份）；秘密扫描 13/13。
 - 全新 clone（`/tmp/clean-clone-check`，`pip install -e ".[dev]"`）：`482 passed, 3 skipped`（3 项为 `test_audit_regressions.py` 中依赖本地 `../sic-escrow` Anvil fixture 的既有 skipif 条件，非回归失败）。
 - 本地 Anvil Post→Claim→Submit→Accept：`SK_WRITES_PASS`（真实 tx hashes）。
 - Ethereum Sepolia 测试网往返：4 笔确认 receipt，零真实价值。

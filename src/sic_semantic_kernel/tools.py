@@ -167,6 +167,23 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
     assert_role_key_binding(
         cfg.role, tool, allow_writes=cfg.allow_writes, has_key=cfg.has_key,
     )
+    # P1: mandatory hash-chained audit on every guarded dispatch. Fail closed if
+    # a configured journal is corrupt; never let an audit failure bypass safety.
+    import os
+
+    from .hash_audit import HashChainedAuditLog
+    _audit_path = os.getenv("SIC_AUDIT_LOG")
+    _audit = HashChainedAuditLog(_audit_path) if _audit_path else None
+    if _audit is not None:
+        rep = _audit.verify()
+        if not rep["ok"]:
+            return ToolResult(tool=tool, raw="",
+                              error="audit chain integrity failure: " + "; ".join(rep["issues"]))
+        _audit.append({"tool": tool, "role": cfg.role, "action": "request",
+                       "chain_id": cfg.chain_id, "escrow": cfg.escrow,
+                       "params": {k: v for k, v in kwargs.items() if k != "approval_token"},
+                       "authorization_result": "requested"})
+
     supplied_token = kwargs.pop("approval_token", None)  # NEVER forwarded to MCP
     secrets = cfg.secrets  # frozen key material; public mutation cannot disable redaction
     # Transaction ordering for approval/budget consistency:
@@ -267,6 +284,9 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
             if reservation is not None and budget is not None:
                 budget.mark_uncertain(reservation, tool, str(exc)[:120],
                                       lifecycle=TxLifecycle.BROADCAST_UNKNOWN)
+            if _audit is not None:
+                _audit.append({"tool": tool, "role": cfg.role, "action": "verification_rejected",
+                               "reason": str(exc)[:200], "authorization_result": "denied"})
             return ToolResult(tool=tool, raw="", error=f"pre-settlement verification blocked: {exc}; UNCERTAIN")
 
     if tool in SPEND_TOOLS | SETTLEMENT_TOOLS | NON_SPEND_WRITE_TOOLS:
@@ -303,6 +323,9 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
                     lifecycle=TxLifecycle.BROADCAST_CONFIRMED if code == "BROADCAST_CONFIRMED"
                     else TxLifecycle.BROADCAST_UNKNOWN,
                 )
+        if _audit is not None:
+            _audit.append({"tool": tool, "role": cfg.role, "action": "dispatch_error",
+                           "error": err_text[:200], "authorization_result": "uncertain"})
         return ToolResult(tool=tool, raw="",
                           error=f"{type(exc).__name__}: {redact(str(exc), secrets=secrets)[:200]}")
 
@@ -368,6 +391,9 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
                 return ToolResult(tool=tool, raw=raw, data=data,
                                   error=f"settlement not confirmed ({reason}); UNCERTAIN")
         budget.commit(reservation)
+    if _audit is not None:
+        _audit.append({"tool": tool, "role": cfg.role, "action": "result",
+                       "tx": tx, "error": None, "authorization_result": "allowed"})
     return ToolResult(tool=tool, raw=raw, data=data)
 
 
