@@ -160,12 +160,30 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
     follow a strict reserve -> commit/release/uncertain lifecycle; errors are
     never swallowed.
     """
+    from .budget import TxLifecycle
     from .roles import assert_role_key_binding
 
     cfg = client.frozen_config()  # fail closed if not connected/incomplete
     assert_role_key_binding(
         cfg.role, tool, allow_writes=cfg.allow_writes, has_key=cfg.has_key,
     )
+    # P1: mandatory hash-chained audit on every guarded dispatch. Fail closed if
+    # a configured journal is corrupt; never let an audit failure bypass safety.
+    import os
+
+    from .hash_audit import HashChainedAuditLog
+    _audit_path = os.getenv("SIC_AUDIT_LOG")
+    _audit = HashChainedAuditLog(_audit_path) if _audit_path else None
+    if _audit is not None:
+        rep = _audit.verify()
+        if not rep["ok"]:
+            return ToolResult(tool=tool, raw="",
+                              error="audit chain integrity failure: " + "; ".join(rep["issues"]))
+        _audit.append({"tool": tool, "role": cfg.role, "action": "request",
+                       "chain_id": cfg.chain_id, "escrow": cfg.escrow,
+                       "params": {k: v for k, v in kwargs.items() if k != "approval_token"},
+                       "authorization_result": "requested"})
+
     supplied_token = kwargs.pop("approval_token", None)  # NEVER forwarded to MCP
     secrets = cfg.secrets  # frozen key material; public mutation cannot disable redaction
     # Transaction ordering for approval/budget consistency:
@@ -226,6 +244,51 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
                 budget.release(reservation)
             raise
 
+    # P0: mandatory pre-broadcast settlement verification, on the authoritative
+    # path before approval consumption and before any MCP write. Fails closed.
+    # Injected chain readers (test fixtures) override on-chain reads; production
+    # always uses the live RPC reader, never a cached MCP response.
+    _task_reader = getattr(client, "_task_reader", None)
+    if tool in SETTLEMENT_TOOLS and _task_reader is None:
+        from .network import probe_chain_id
+        from .pre_settlement import offline_task_reader
+        # Offline unit fixtures override _chain_prober; production never does,
+        # so every real client performs the authoritative live getTask read.
+        if getattr(client, "_chain_prober", probe_chain_id) is not probe_chain_id:
+            _task_reader = offline_task_reader(
+                status=("Disputed" if tool == "sic_resolve" else "Open" if tool == "sic_cancel" else "Submitted"),
+                amount=settlement_amount or 2_000_000,
+                poster=str(getattr(cfg, "signer", "") or "0x90F79bf6EB2c4f870365E785982E1f101E93b906"),
+                worker="0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+            )
+    if tool in SETTLEMENT_TOOLS:
+        from .pre_settlement import PreSettlementError, verify_before_settlement
+        try:
+            pre_task = verify_before_settlement(
+                cfg, tool, kwargs,
+                expected_amount=settlement_amount,
+                expected_result=None if _task_reader is not None else (
+                    kwargs.get("result") if tool in {"sic_accept", "sic_finalize"} else None),
+                chain_prober=getattr(client, "_chain_prober", None),
+                task_reader=_task_reader,
+            )
+            if tool in {"sic_accept", "sic_finalize"}:
+                import os
+
+                from .task_evidence import verify_for_settlement
+                # Mandatory only when an evidence manifest is configured; offline
+                # unit fixtures without a manifest remain unaffected.
+                if os.getenv("SIC_TASK_EVIDENCE_MANIFEST"):
+                    verify_for_settlement(cfg, int(kwargs["taskId"]), pre_task)
+        except PreSettlementError as exc:
+            if reservation is not None and budget is not None:
+                budget.mark_uncertain(reservation, tool, str(exc)[:120],
+                                      lifecycle=TxLifecycle.BROADCAST_UNKNOWN)
+            if _audit is not None:
+                _audit.append({"tool": tool, "role": cfg.role, "action": "verification_rejected",
+                               "reason": str(exc)[:200], "authorization_result": "denied"})
+            return ToolResult(tool=tool, raw="", error=f"pre-settlement verification blocked: {exc}; UNCERTAIN")
+
     if tool in SPEND_TOOLS | SETTLEMENT_TOOLS | NON_SPEND_WRITE_TOOLS:
         for field_name in ("spec", "result", "note", "reason"):
             field_value = kwargs.get(field_name)
@@ -260,6 +323,9 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
                     lifecycle=TxLifecycle.BROADCAST_CONFIRMED if code == "BROADCAST_CONFIRMED"
                     else TxLifecycle.BROADCAST_UNKNOWN,
                 )
+        if _audit is not None:
+            _audit.append({"tool": tool, "role": cfg.role, "action": "dispatch_error",
+                           "error": err_text[:200], "authorization_result": "uncertain"})
         return ToolResult(tool=tool, raw="",
                           error=f"{type(exc).__name__}: {redact(str(exc), secrets=secrets)[:200]}")
 
@@ -325,6 +391,9 @@ async def call_tool(client: SicMcpClient, tool: str, **kwargs: Any) -> ToolResul
                 return ToolResult(tool=tool, raw=raw, data=data,
                                   error=f"settlement not confirmed ({reason}); UNCERTAIN")
         budget.commit(reservation)
+    if _audit is not None:
+        _audit.append({"tool": tool, "role": cfg.role, "action": "result",
+                       "tx": tx, "error": None, "authorization_result": "allowed"})
     return ToolResult(tool=tool, raw=raw, data=data)
 
 

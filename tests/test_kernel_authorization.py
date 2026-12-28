@@ -51,7 +51,8 @@ def make_kernel(role: str, allow_writes: bool = False, with_key: bool = False):
     client._mcp = FakeMcp()  # type: ignore[assignment]
     from sic_semantic_kernel.client import FrozenSecurityConfig
     client._frozen = FrozenSecurityConfig(role=role, allow_writes=allow_writes,
-                                          has_key=bool(with_key), chain_id=31337, network="local-anvil")
+                                          has_key=bool(with_key), chain_id=31337, network="local-anvil",
+                                          escrow=ADDR, usdc=ADDR)
     client._chain_prober = lambda _u: 31337
     guard = ProtectedKernelTools(client, SicTools(client))
     return guard.register(), guard, client

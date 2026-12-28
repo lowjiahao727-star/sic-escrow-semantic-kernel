@@ -33,6 +33,8 @@ def make(journal):
                      approval_required=True, approval_token=SECRET, approval_journal=str(journal))
     c._mcp = FakeMcp()
     c._chain_prober = lambda _u: 31337
+    from sic_semantic_kernel.pre_settlement import offline_task_reader
+    c._task_reader = offline_task_reader()
     return c
 
 

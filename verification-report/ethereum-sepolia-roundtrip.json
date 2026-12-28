@@ -1,0 +1,49 @@
+{
+  "network": "ethereum-sepolia",
+  "chain_id": 11155111,
+  "note": "Public testnet Ethereum Sepolia (11155111); zero real value. Deployed SICEscrow-0.3.0 fixture with TestUSDC (public mint, 6 decimals). Base mainnet NOT executed.",
+  "escrow": "0x7834F1A01F3917e167BCa3dCF3fC356fa1b7e448",
+  "usdc": "0xf558C71Ab689361d7EBA2aCbE1EB85A48Ad640Fc",
+  "poster": "0xf94b40bCCC8563EBA907AaBA4f6394c5AE15FEAa",
+  "worker": "0x3DbF5E02B28C6D844de26D85EB1eF81f70446684",
+  "task_id": "1",
+  "final_status": "Accepted",
+  "fee_bps": 50,
+  "transactions": [
+    {
+      "step": "post",
+      "tx": "0xf25352a3f4d2e7d431dcda23d141897451de17906daab7dd1997b37a42d1fba7",
+      "status": 1,
+      "block": 12427177,
+      "gas_used": 730592
+    },
+    {
+      "step": "claim",
+      "tx": "0x897774e68a57cb0fffd1e36d9570bffa1517153abb1c8f5172d4c9c92de6827a",
+      "status": 1,
+      "block": 12427181,
+      "gas_used": 144699
+    },
+    {
+      "step": "submit",
+      "tx": "0x93c575058b89aa99fde358c4c41bf69325bddd60d1b23592317061493ddc8523",
+      "status": 1,
+      "block": 12427183,
+      "gas_used": 145698
+    },
+    {
+      "step": "accept",
+      "tx": "0xb4a421786824aab188abbb1e395a606ec6b76bd1d5af11e9cf1fe0371f3d770e",
+      "status": 1,
+      "block": 12427184,
+      "gas_used": 96238
+    }
+  ],
+  "all_receipts_ok": true,
+  "balances_after_base_units": {
+    "poster": 16005000,
+    "worker": 1995000,
+    "escrow": 0
+  },
+  "expected": "worker +995000, treasury +5000, escrow 0"
+}

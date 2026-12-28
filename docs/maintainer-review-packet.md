@@ -26,6 +26,16 @@ pip install -e ".[dev]"
 | Upstream integration PR | [PR #126](https://github.com/siccfo/sic-escrow/pull/126) | Review the short README integration PR. |
 | Optional Base mainnet round trip | Explicitly **not claimed**; the issue marks it optional | No wallet funding or mainnet action is needed to evaluate this submission. |
 
+## 2026-12-28 hardening addendum
+
+- **Pre-settlement verification** (`src/sic_semantic_kernel/pre_settlement.py`) is enforced in `tools.call_tool` before any settlement broadcast, with live `getTask(uint256)` reads and a TOCTOU re-check.
+- **Evidence Manifest v1** (`src/sic_semantic_kernel/task_evidence.py`) and **Hash-chained audit** (`src/sic_semantic_kernel/hash_audit.py`) ship with independent CLI verifiers and negative tests (`tests/test_hardening_p0_p1.py`).
+- **Current tests**: 485 passed, 10 warnings; ruff/mypy clean; local Anvil Post→Claim→Submit→Accept passed with `SK_WRITES_PASS`.
+- **Executed testnet evidence**: Ethereum Sepolia (11155111) Post→Claim→Submit→Accept with 4 confirmed receipts (`docs/sepolia-testnet-verification-2026-12-28.md`, `verification-report/ethereum-sepolia-roundtrip.json`), zero real value.
+- **Base mainnet real-funds round trip**: NOT RUN. No mainnet transaction or private key was used.
+- **26-module status**: [`docs/hardening-audit-2026-12-28.md`](hardening-audit-2026-12-28.md).
+- **Independent audit**: not performed. Passing tests do not equal an independent security audit.
+
 ## Reproduce and inspect
 
 - Package: `pip install sic-escrow-semantic-kernel==0.2.2`
